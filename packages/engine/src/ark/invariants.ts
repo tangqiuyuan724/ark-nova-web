@@ -1,0 +1,51 @@
+// 不变量：任何时候局面都该满足的条件。测试里每走一步查一次，手动结算以后也查。
+// 返回发现的问题（中文），空数组就是没问题。
+import { BREAK_TRACK_LENGTH, MAX_X_TOKENS, REPUTATION_MAX, WORKERS_TOTAL, ACTION_TYPES } from "./constants.js";
+import { zooDeckCards } from "./cards.js";
+import type { CardId, GameState } from "./types.js";
+
+/** 牌都在哪：牌库、弃牌堆、展示区、手牌、开局待选的 */
+export function cardLocations(state: GameState): CardId[] {
+    const b = state.board;
+    return [
+        ...b.deck,
+        ...b.discard,
+        ...b.display.filter((c): c is CardId => c !== null),
+        ...state.players.flatMap((p) => p.hand),
+        ...state.pending.flatMap((d) => (d.kind === "keepCards" ? d.options : [])),
+    ];
+}
+
+export function checkInvariants(state: GameState): string[] {
+    const problems: string[] = [];
+    const all = cardLocations(state);
+    const expected = zooDeckCards(state.options);
+    if (all.length !== expected.length) problems.push(`牌数不对：现在 ${all.length} 张，应该 ${expected.length} 张`);
+    if (new Set(all).size !== all.length) problems.push("有牌同时出现在两个地方");
+    const expectedSet = new Set(expected);
+    const stray = all.filter((c) => !expectedSet.has(c));
+    if (stray.length > 0) problems.push(`有不该在这一局里的牌：${stray.join("、")}`);
+
+    const b = state.board;
+    if (b.breakRemaining < 0 || b.breakRemaining > BREAK_TRACK_LENGTH[state.options.playerCount]) {
+        problems.push(`休息标记出界：还剩 ${b.breakRemaining} 格`);
+    }
+
+    for (const p of state.players) {
+        const who = `座位 ${p.seat}`;
+        if (p.money < 0) problems.push(`${who} 的钱是负的`);
+        if (p.xTokens < 0 || p.xTokens > MAX_X_TOKENS) problems.push(`${who} 的 X 标记数不对：${p.xTokens}`);
+        if (p.reputation < 1 || p.reputation > REPUTATION_MAX) problems.push(`${who} 的声望出界：${p.reputation}`);
+        if (p.conservation < 0) problems.push(`${who} 的保护点是负的`);
+        const w = p.workers;
+        if (w.active < 0 || w.lying < 0 || w.onBoard < 0 || w.active + w.lying + w.onBoard !== WORKERS_TOTAL) {
+            problems.push(`${who} 的工人数不对`);
+        }
+        const types = p.actionSlots.map((s) => s.type).sort();
+        if (types.join() !== [...ACTION_TYPES].sort().join()) problems.push(`${who} 的行动卡不是正好五张各一`);
+    }
+
+    if (state.phase === "setup" && state.turn !== null) problems.push("开局选牌时不该轮到任何人");
+    if (state.phase === "actions" && state.turn === null) problems.push("行动阶段没有轮到任何人");
+    return problems;
+}

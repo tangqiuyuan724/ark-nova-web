@@ -1,0 +1,49 @@
+// 座位视图：发给某个座位的局面和事件，去掉他不该知道的东西（总计划 4.3 节）。
+//  - 随机数状态：知道它就能算出以后的牌
+//  - 牌库：只留张数（每张换成 HIDDEN）
+//  - 别人的手牌、终局计分卡：只留张数
+//  - 别人待决定里的牌（开局发给他的 8 张）
+//  - 展示区：开局翻开之前
+//  - 弃牌堆：背面朝上（你定的），只留张数
+// viewer 是 null 时是旁观的人：谁的手牌都看不到。
+import { clone } from "./clone.js";
+import { HIDDEN, type CardId, type Decision, type GameEvent, type GameState, type Seat } from "./types.js";
+
+const hide = (cards: readonly CardId[]): CardId[] => cards.map(() => HIDDEN);
+
+export function toPlayerView(state: GameState, viewer: Seat | null): GameState {
+    const b = state.board;
+    return {
+        ...state,
+        rng: 0,
+        board: {
+            ...b,
+            deck: hide(b.deck),
+            display: b.displayRevealed ? [...b.display] : b.display.map((c) => (c === null ? null : HIDDEN)),
+            discard: hide(b.discard),
+            finalScoringDeck: hide(b.finalScoringDeck),
+        },
+        players: state.players.map((p) =>
+            p.seat === viewer
+                ? clone(p)
+                : { ...clone(p), hand: hide(p.hand), finalScoring: hide(p.finalScoring) },
+        ),
+        pending: state.pending.map((d) => hideDecision(d, viewer)),
+    };
+}
+
+function hideDecision(d: Decision, viewer: Seat | null): Decision {
+    if (d.seat === viewer) return clone(d);
+    switch (d.kind) {
+        case "keepCards":
+            return { ...d, options: hide(d.options) };
+    }
+}
+
+/** 事件也按座位过滤：自己留了哪几张自己看得到，别人只看到"留了 4 张" */
+export function eventsForViewer(events: readonly GameEvent[], viewer: Seat | null): GameEvent[] {
+    return events.map((e) => {
+        if (e.type === "keptCards" && e.privateTo !== viewer) return { ...e, cards: hide(e.cards), discarded: hide(e.discarded) };
+        return e;
+    });
+}

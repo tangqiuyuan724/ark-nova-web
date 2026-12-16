@@ -1,0 +1,65 @@
+// 执行指令：validateMove 先查能不能走，applyMove 再走。都是纯函数，不改传进来的局面。
+// M1-1 只有开局选牌（keepCards）。
+import { clone } from "./clone.js";
+import type { Applied, CardId, GameEvent, GameState, Move, RuleError, Seat } from "./types.js";
+
+export function validateMove(state: GameState, seat: Seat, move: Move): RuleError | null {
+    if (state.phase === "ended") return "game-over";
+    switch (move.t) {
+        case "keepCards":
+            return validateKeepCards(state, seat, move.keep);
+    }
+}
+
+export function applyMove(before: GameState, seat: Seat, move: Move): Applied {
+    const err = validateMove(before, seat, move);
+    if (err !== null) throw new Error(`不能走这一步：${err}`);
+    const state = clone(before);
+    let events: GameEvent[];
+    switch (move.t) {
+        case "keepCards":
+            events = applyKeepCards(state, seat, move.keep);
+            break;
+    }
+    state.version += 1;
+    return { state, events };
+}
+
+// ---------- 开局选牌 ----------
+
+function keepDecision(state: GameState, seat: Seat) {
+    return state.pending.find((d) => d.kind === "keepCards" && d.seat === seat);
+}
+
+function validateKeepCards(state: GameState, seat: Seat, keep: CardId[]): RuleError | null {
+    if (state.phase !== "setup") return "wrong-phase";
+    const d = keepDecision(state, seat);
+    if (d === undefined) return "no-such-decision";
+    if (keep.length !== d.keep) return "wrong-count";
+    if (new Set(keep).size !== keep.length) return "duplicate-card";
+    if (!keep.every((c) => d.options.includes(c))) return "not-in-options";
+    return null;
+}
+
+function applyKeepCards(state: GameState, seat: Seat, keep: CardId[]): GameEvent[] {
+    const d = keepDecision(state, seat)!;
+    const discarded = d.options.filter((c) => !keep.includes(c));
+    state.players[seat].hand = [...keep];
+    // 弃牌堆背面朝上，弃了马上放进去，别人看不到弃了什么
+    state.board.discard.push(...discarded);
+    state.pending = state.pending.filter((x) => x !== d);
+    const events: GameEvent[] = [{ type: "keptCards", seat, cards: [...keep], discarded, privateTo: seat }];
+
+    // 还有人没选完：等
+    if (state.pending.some((x) => x.kind === "keepCards")) return events;
+
+    // 都选完了：翻开展示区，先手开始（规则书第 5 页 G）
+    state.board.displayRevealed = true;
+    state.phase = "actions";
+    state.turn = state.turnOrder[0];
+    events.push(
+        { type: "displayRevealed", cards: state.board.display.filter((c): c is CardId => c !== null) },
+        { type: "phase", phase: "actions", turn: state.turn },
+    );
+    return events;
+}
