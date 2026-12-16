@@ -12,9 +12,13 @@ import {
     pickRandomMove,
     seatsToAct,
     toPlayerView,
+    isKeepDecision,
     type GameState,
     type PlayerCount,
 } from "../src/ark/index.js";
+
+/** 开局选牌的待决定 */
+const keeps = (s: GameState) => s.pending.filter(isKeepDecision);
 
 const COUNTS: PlayerCount[] = [2, 3, 4];
 
@@ -53,7 +57,7 @@ describe("开局", () => {
         expect(s.board.display).toHaveLength(6);
         expect(s.board.displayRevealed).toBe(false);
         expect(s.pending).toHaveLength(n);
-        for (const d of s.pending) expect(d.options).toHaveLength(8);
+        for (const d of keeps(s)) expect(d.options).toHaveLength(8);
         for (const p of s.players) expect(p.finalScoring).toHaveLength(2);
         expect(s.board.finalScoringDeck).toHaveLength(11 - 2 * n);
         expect(s.board.baseProjects).toHaveLength(n === 4 ? 4 : 3);
@@ -92,14 +96,14 @@ describe("开局", () => {
     });
 
     it("不加推广牌时牌堆里没有水豚（341），加了才有", () => {
-        const all = (s: GameState) => [...s.board.deck, ...s.board.display, ...s.pending.flatMap((d) => d.options)];
+        const all = (s: GameState) => [...s.board.deck, ...s.board.display, ...keeps(s).flatMap((d) => d.options)];
         expect(all(createGame({ playerCount: 2 }, "p"))).not.toContain("341");
         expect(all(createGame({ playerCount: 2, promo: true }, "p"))).toContain("341");
     });
 
     it("海洋世界的牌不进基础版的牌堆", () => {
         const s = createGame({ playerCount: 4 }, "mw");
-        const all = [...s.board.deck, ...s.board.display, ...s.pending.flatMap((d) => d.options)];
+        const all = [...s.board.deck, ...s.board.display, ...keeps(s).flatMap((d) => d.options)];
         expect(all.filter((id) => Number(id) >= 529 && Number(id) <= 560)).toEqual([]);
     });
 });
@@ -107,9 +111,9 @@ describe("开局", () => {
 describe("开局选牌", () => {
     it("留的张数不对、留了没发给他的牌、留重复的，都不行", () => {
         const s = createGame({ playerCount: 2 }, "keep");
-        const seat = s.pending[0].seat;
-        const opts = s.pending[0].options;
-        const other = s.pending[1].options;
+        const seat = keeps(s)[0].seat;
+        const opts = keeps(s)[0].options;
+        const other = keeps(s)[1].options;
         const err = (keep: string[]) => {
             try {
                 applyMove(s, seat, { t: "keepCards", keep });
@@ -126,7 +130,7 @@ describe("开局选牌", () => {
 
     it("同一个人不能选两次；弃的牌马上背面朝上进弃牌堆；大家都选完才翻开展示区、先手开始", () => {
         let s = createGame({ playerCount: 3 }, "keep-flow");
-        const first = s.pending[0];
+        const first = keeps(s)[0];
         s = applyMove(s, first.seat, { t: "keepCards", keep: first.options.slice(0, 4) }).state;
         expect(() => applyMove(s, first.seat, { t: "keepCards", keep: first.options.slice(0, 4) })).toThrow("no-such-decision");
         expect(s.board.discard).toEqual(first.options.slice(4));
@@ -144,7 +148,7 @@ describe("开局选牌", () => {
 
     it("每个人有 70 种留法", () => {
         const s = createGame({ playerCount: 2 }, "legal");
-        expect(getLegalMoves(s, s.pending[0].seat)).toHaveLength(70);
+        expect(getLegalMoves(s, keeps(s)[0].seat)).toHaveLength(70);
     });
 });
 
@@ -152,7 +156,7 @@ describe("座位视图", () => {
     it.each(COUNTS)("%i 人局：视图里找不到别人的手牌、终局卡、待选的牌，也找不到牌库和随机数", (n) => {
         let s = createGame({ playerCount: n }, `view-${n}`);
         // 开局选到一半、和选完以后各查一次
-        const half = s.pending[0];
+        const half = keeps(s)[0];
         s = applyMove(s, half.seat, { t: "keepCards", keep: half.options.slice(0, 4) }).state;
         for (const state of [s, finishSetup(s, 7)]) {
             for (let viewer = 0; viewer < n; viewer++) {
@@ -164,7 +168,7 @@ describe("座位视图", () => {
                     ...state.board.finalScoringDeck.map((f) => `"${f}"`),
                     ...state.players.filter((p) => p.seat !== viewer).flatMap((p) => p.hand),
                     ...state.players.filter((p) => p.seat !== viewer).flatMap((p) => p.finalScoring.map((f) => `"${f}"`)),
-                    ...state.pending.filter((d) => d.seat !== viewer).flatMap((d) => d.options),
+                    ...keeps(state).filter((d) => d.seat !== viewer).flatMap((d) => d.options),
                     ...(state.board.displayRevealed ? [] : state.board.display.filter((c): c is string => c !== null)),
                 ];
                 // 公开的牌（翻开后的展示区）可能和某个编号碰巧一样，把它们拿掉再查
@@ -197,7 +201,7 @@ describe("座位视图", () => {
 
     it("事件：自己留了、弃了哪几张自己看得到，别人看到的都是 HIDDEN", () => {
         const s = createGame({ playerCount: 2 }, "events");
-        const d = s.pending[0];
+        const d = keeps(s)[0];
         const { events } = applyMove(s, d.seat, { t: "keepCards", keep: d.options.slice(0, 4) });
         const mine = eventsForViewer(events, d.seat)[0];
         const theirs = eventsForViewer(events, 1 - d.seat)[0];

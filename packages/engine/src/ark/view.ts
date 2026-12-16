@@ -37,6 +37,8 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
     switch (d.kind) {
         case "keepCards":
             return { ...d, options: hide(d.options) };
+        case "takeFromDisplay":
+            return clone(d);
     }
 }
 

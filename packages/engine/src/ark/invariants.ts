@@ -2,7 +2,9 @@
 // 返回发现的问题（中文），空数组就是没问题。
 import { BREAK_TRACK_LENGTH, MAX_X_TOKENS, REPUTATION_MAX, WORKERS_TOTAL, ACTION_TYPES } from "./constants.js";
 import { zooDeckCards } from "./cards.js";
+import { BUILDINGS } from "./buildings.js";
 import type { CardId, GameState } from "./types.js";
+import { mapHexes } from "./zoo.js";
 
 /** 牌都在哪：牌库、弃牌堆、展示区、手牌、开局待选的 */
 export function cardLocations(state: GameState): CardId[] {
@@ -41,11 +43,22 @@ export function checkInvariants(state: GameState): string[] {
         if (w.active < 0 || w.lying < 0 || w.onBoard < 0 || w.active + w.lying + w.onBoard !== WORKERS_TOTAL) {
             problems.push(`${who} 的工人数不对`);
         }
+        const map = mapHexes(p);
+        const covered = p.buildings.flatMap((bl) => bl.hexes);
+        if (new Set(covered).size !== covered.length) problems.push(`${who} 有建筑叠在一起`);
+        if (covered.some((h) => map.get(h)?.terrain !== "land")) problems.push(`${who} 有建筑盖在地图外、岩石或水上`);
+        for (const bl of p.buildings) {
+            if (bl.hexes.length !== BUILDINGS[bl.type].size) problems.push(`${who} 的 ${bl.type} 格数不对`);
+        }
+        for (const t of Object.keys(BUILDINGS) as (keyof typeof BUILDINGS)[]) {
+            if (BUILDINGS[t].unique && p.buildings.filter((bl) => bl.type === t).length > 1) problems.push(`${who} 有两个 ${t}`);
+        }
         const types = p.actionSlots.map((s) => s.type).sort();
         if (types.join() !== [...ACTION_TYPES].sort().join()) problems.push(`${who} 的行动卡不是正好五张各一`);
     }
 
     if (state.phase === "setup" && state.turn !== null) problems.push("开局选牌时不该轮到任何人");
+    if (state.pending.some((d) => d.kind !== "keepCards" && d.seat !== state.turn)) problems.push("有不是现在这个人的待决定");
     if (state.phase === "actions" && state.turn === null) problems.push("行动阶段没有轮到任何人");
     return problems;
 }

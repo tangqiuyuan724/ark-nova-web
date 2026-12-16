@@ -18,12 +18,20 @@ import {
     WORKERS_ACTIVE_AT_START,
     WORKERS_TOTAL,
 } from "./constants.js";
+import { BUILDINGS } from "./buildings.js";
+import { zooMap } from "./content/maps/index.js";
 import { randomInt, seedFromString, shuffle } from "./rng.js";
 import { CONTRACT_VERSION, type Decision, type GameState, type PlayerState, type Seat, type SetupOptions } from "./types.js";
 
 export function createGame(options: SetupOptions, seed: string): GameState {
     if (![2, 3, 4].includes(options.playerCount)) throw new Error(`人数只能是 2~4：${options.playerCount}`);
     const n = options.playerCount;
+    const mapId = options.map ?? "mA";
+    const startBuildings = zooMap(mapId).start.map((b) => ({
+        type: b.building,
+        hexes: [...b.hexes],
+        ...(BUILDINGS[b.building].standard ? { occupied: false } : {}),
+    }));
     let rng = seedFromString(seed);
 
     // 牌堆、基础项目、终局计分卡各自洗
@@ -61,6 +69,10 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             hand: [],
             finalScoring: [],
             leftTokens: LEFT_TOKENS,
+            map: mapId,
+            // 地图 A 开局就有一个空的 3 格饲养区和一个贩售亭（地图上印的）
+            buildings: startBuildings.map((b) => ({ ...b, hexes: [...b.hexes] })),
+            fullMapBonus: false,
         });
     }
     for (const seat of turnOrder) {
@@ -77,7 +89,9 @@ export function createGame(options: SetupOptions, seed: string): GameState {
         phase: "setup",
         turnOrder,
         turn: null,
+        acted: false,
         pending,
+        decisionSeq: 0,
         board: {
             deck,
             discard: [],

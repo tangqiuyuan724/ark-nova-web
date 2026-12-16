@@ -1,6 +1,16 @@
 // 能走哪些指令，和随机电脑（只给测试、陪练用）。
-// M1-1 只有开局选牌：从 8 张里留 4 张，一共 70 种。
-import type { GameState, Move, Seat } from "./types.js";
+//  - 开局选牌：从 8 张里留 4 张，70 种
+//  - 有待决定：只能回答待决定
+//  - 还没做主行动：X 标记行动、建造（只列"不花 X 标记、造 1 个建筑"的走法；造好几个、花 X 标记的走法
+//    validateMove 认，但不一个个列出来，组合太多。随机电脑够用，M6 的电脑再细挑）
+//  - 主行动做完：结束回合
+import { BUILD_COST_PER_HEX, BUILDING_TYPES, BUILDINGS } from "./buildings.js";
+import { takeableSlots } from "./decide.js";
+import { placements } from "./hex.js";
+import { ACTION_TYPES, MAX_X_TOKENS } from "./constants.js";
+import { isUpgraded, strengthOf } from "./turn.js";
+import { isKeepDecision, type BuildSpec, type GameState, type Move, type Seat } from "./types.js";
+import { buildableHexes, validatePlacement } from "./zoo.js";
 
 /** 从 items 里挑 k 个的所有组合（保持原来的顺序） */
 export function combinations<T>(items: readonly T[], k: number): T[][] {
@@ -12,11 +22,52 @@ export function combinations<T>(items: readonly T[], k: number): T[][] {
 
 export function getLegalMoves(state: GameState, seat: Seat): Move[] {
     if (state.phase === "setup") {
-        const d = state.pending.find((x) => x.kind === "keepCards" && x.seat === seat);
+        const d = state.pending.filter(isKeepDecision).find((x) => x.seat === seat);
         if (d === undefined) return [];
         return combinations(d.options, d.keep).map((keep) => ({ t: "keepCards", keep }));
     }
-    return [];
+    if (state.phase !== "actions" || state.turn !== seat) return [];
+
+    const mine = state.pending.filter((d) => d.seat === seat);
+    if (mine.length > 0) {
+        return mine.flatMap((d): Move[] => {
+            if (d.kind !== "takeFromDisplay") return [];
+            const slots = takeableSlots(state, d.range);
+            if (slots.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot: null } }];
+            return slots.map((slot) => ({ t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot } }));
+        });
+    }
+
+    if (state.acted) return [{ t: "endTurn" }];
+
+    const moves: Move[] = [];
+    if (state.players[seat].xTokens < MAX_X_TOKENS) {
+        for (const card of ACTION_TYPES) moves.push({ t: "xToken", card });
+    }
+    for (const b of singleBuildOptions(state, seat)) moves.push({ t: "build", x: 0, builds: [b] });
+    return moves;
+}
+
+/** 不花 X 标记时，能造的每一个建筑、每一种放法 */
+export function singleBuildOptions(state: GameState, seat: Seat): BuildSpec[] {
+    const p = state.players[seat];
+    const strength = strengthOf(state, seat, "build", 0);
+    const upgraded = isUpgraded(state, seat, "build");
+    const out: BuildSpec[] = [];
+    const seen = new Set<string>();
+    for (const building of BUILDING_TYPES) {
+        const info = BUILDINGS[building];
+        if (info.size > strength || info.size * BUILD_COST_PER_HEX > p.money) continue;
+        for (const at of buildableHexes(p)) {
+            for (const hexes of placements(info.shape, info.allowMirror, at)) {
+                const key = `${building}:${[...hexes].sort().join(" ")}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                if (validatePlacement(p, building, hexes, upgraded) === null) out.push({ building, hexes });
+            }
+        }
+    }
+    return out;
 }
 
 /** 现在有谁能走（开局选牌时是所有还没选的人） */

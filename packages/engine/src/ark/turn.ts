@@ -1,0 +1,86 @@
+// 回合的框架（规则书第 8 页 A Turn / The 5 Action Cards）：
+// 选一张行动卡 → 设 X 标记 → 做行动 → 这张卡挪到 1 号位，原来在它左边的往右挪一格 → 结束回合。
+import { MAX_X_TOKENS } from "./constants.js";
+import { refillDisplay } from "./display.js";
+import { gainXTokens } from "./resources.js";
+import type { ActionType, GameEvent, GameState, RuleError, Seat } from "./types.js";
+
+/** 这张行动卡在第几个位置（0 起，强度 = 位置 + 1） */
+export function slotOf(state: GameState, seat: Seat, card: ActionType): number {
+    return state.players[seat].actionSlots.findIndex((c) => c.type === card);
+}
+
+export function isUpgraded(state: GameState, seat: Seat, card: ActionType): boolean {
+    return state.players[seat].actionSlots[slotOf(state, seat, card)].upgraded;
+}
+
+/** 轮到 seat 做主行动了吗 */
+export function validateMainAction(state: GameState, seat: Seat, x: number): RuleError | null {
+    if (state.phase !== "actions") return "wrong-phase";
+    if (state.turn !== seat) return "not-your-turn";
+    if (state.acted) return "already-acted";
+    if (state.pending.some((d) => d.seat === seat)) return "decision-pending";
+    if (!Number.isInteger(x) || x < 0 || x > state.players[seat].xTokens) return "too-many-x";
+    return null;
+}
+
+/** 行动的强度：位置 + X 标记 */
+export function strengthOf(state: GameState, seat: Seat, card: ActionType, x: number): number {
+    return slotOf(state, seat, card) + 1 + x;
+}
+
+/** 行动做完：扣 X 标记，卡挪到 1 号位，记"主行动做过了" */
+export function finishMainAction(state: GameState, seat: Seat, card: ActionType, x: number, events: GameEvent[]) {
+    const p = state.players[seat];
+    const strength = strengthOf(state, seat, card, x);
+    p.xTokens -= x;
+    moveCardToFirstSlot(state, seat, card);
+    state.acted = true;
+    events.unshift({ type: "action", seat, card, strength, x });
+}
+
+export function moveCardToFirstSlot(state: GameState, seat: Seat, card: ActionType) {
+    const slots = state.players[seat].actionSlots;
+    const i = slots.findIndex((c) => c.type === card);
+    const [c] = slots.splice(i, 1);
+    slots.unshift(c);
+}
+
+// ---------- X 标记行动（规则书第 18 页） ----------
+
+export function validateXTokenAction(state: GameState, seat: Seat): RuleError | null {
+    const err = validateMainAction(state, seat, 0);
+    if (err !== null) return err;
+    if (state.players[seat].xTokens >= MAX_X_TOKENS) return "x-full";
+    return null;
+}
+
+export function applyXTokenAction(state: GameState, seat: Seat, card: ActionType): GameEvent[] {
+    const events: GameEvent[] = [{ type: "xTokenAction", seat, card }];
+    moveCardToFirstSlot(state, seat, card);
+    gainXTokens(state, seat, 1, "X 标记行动", events);
+    state.acted = true;
+    return events;
+}
+
+// ---------- 结束回合 ----------
+
+export function validateEndTurn(state: GameState, seat: Seat): RuleError | null {
+    if (state.phase !== "actions") return "wrong-phase";
+    if (state.turn !== seat) return "not-your-turn";
+    if (!state.acted) return "not-acted";
+    if (state.pending.some((d) => d.seat === seat)) return "decision-pending";
+    return null;
+}
+
+/** 补展示区，轮到下一个人。休息、终局在 M1-7、M1-8 加 */
+export function applyEndTurn(state: GameState, seat: Seat): GameEvent[] {
+    const events: GameEvent[] = [];
+    refillDisplay(state, events);
+    const order = state.turnOrder;
+    const next = order[(order.indexOf(seat) + 1) % order.length];
+    state.turn = next;
+    state.acted = false;
+    events.push({ type: "turn", seat: next });
+    return events;
+}

@@ -1,7 +1,10 @@
 // 引擎的类型：局面、指令、事件、规则错误。
 // 前后端之间的"合同"以这个文件为准；改这里要在《接口约定》记一条、CONTRACT_VERSION 加 1。
 
-export const CONTRACT_VERSION = 1;
+import type { BuildingType } from "./buildings.js";
+import type { HexId } from "./hex.js";
+
+export const CONTRACT_VERSION = 2;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -19,6 +22,8 @@ export type ActionType = "animals" | "cards" | "build" | "association" | "sponso
 /** 开局设置 */
 export interface SetupOptions {
     playerCount: PlayerCount;
+    /** 每人用哪张地图，现在只有地图 A（"mA"），不写就是地图 A */
+    map?: string;
     /** 加入推广牌（水豚等），默认不加 */
     promo?: boolean;
 }
@@ -27,6 +32,14 @@ export type Phase =
     | "setup" // 开局：大家同时选留哪 4 张
     | "actions" // 正常轮流
     | "ended";
+
+/** 地图上的一个建筑 */
+export interface PlacedBuilding {
+    type: BuildingType;
+    hexes: HexId[];
+    /** 标准饲养区里有没有动物（翻到"有动物"那面） */
+    occupied?: boolean;
+}
 
 /** 行动卡：哪一种、是 I 面还是 II 面。五个位置从左到右是强度 1~5 */
 export interface ActionCardState {
@@ -57,6 +70,11 @@ export interface PlayerState {
     finalScoring: FinalScoringId[];
     /** 地图左边还剩几个玩家标记 */
     leftTokens: number;
+    /** 用的哪张地图 */
+    map: string;
+    buildings: PlacedBuilding[];
+    /** 盖满整张地图的 +7 吸引力拿过了没有 */
+    fullMapBonus: boolean;
 }
 
 /** 待决定的事。按 id 认，同一个人的几个决定可以自己挑先后（大创的做法） */
@@ -68,7 +86,18 @@ export type Decision =
           /** 发给他的 8 张，从里面留 4 张 */
           options: CardId[];
           keep: number;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 从声望范围内的展示区拿 1 张（地图放置奖励等）。展示区里一张都拿不到时可以跳过 */
+          kind: "takeFromDisplay";
+          /** 能拿第 1~range 格（声望范围） */
+          range: number;
       };
+
+export type KeepCardsDecision = Extract<Decision, { kind: "keepCards" }>;
+export const isKeepDecision = (d: Decision): d is KeepCardsDecision => d.kind === "keepCards";
 
 export interface BoardState {
     /** 牌库，下标 0 是最上面 */
@@ -99,7 +128,11 @@ export interface GameState {
     turnOrder: Seat[];
     /** 现在轮到谁（开局选牌时是 null） */
     turn: Seat | null;
+    /** 这一回合的主行动做了没有（做了才能结束回合） */
+    acted: boolean;
     pending: Decision[];
+    /** 待决定的编号从这里取，用一个加一个（不能用模块里的计数器，重放时要一模一样） */
+    decisionSeq: number;
     board: BoardState;
     /** 下标 = 座位号 */
     players: PlayerState[];
@@ -107,7 +140,25 @@ export interface GameState {
 
 // ---------- 指令 ----------
 
-export type Move = { t: "keepCards"; keep: CardId[] };
+/** 造一个建筑：什么、占哪几格（顺序不要紧，引擎认形状，转过、翻过的都认） */
+export interface BuildSpec {
+    building: BuildingType;
+    hexes: HexId[];
+}
+
+export type Move =
+    | { t: "keepCards"; keep: CardId[] }
+    /** 建造行动：强度 = 建造卡所在的位置 + 花的 X 标记数。造哪几个（建造 I 只能 1 个），按顺序一个个造 */
+    | { t: "build"; x: number; builds: BuildSpec[] }
+    /** X 标记行动：这张行动卡挪到 1 号位，拿 1 个 X 标记 */
+    | { t: "xToken"; card: ActionType }
+    /** 回答一个待决定。choice 的样子看决定的种类 */
+    | { t: "decide"; id: string; choice: DecisionChoice }
+    | { t: "endTurn" };
+
+export type DecisionChoice =
+    /** 从展示区第 slot 格（0 起）拿；null 是不拿（只有一张都拿不到时才行） */
+    { kind: "takeFromDisplay"; slot: number | null };
 
 // ---------- 事件（给日志和动画用） ----------
 
@@ -124,7 +175,15 @@ export type GameEvent =
           privateTo: Seat;
       }
     | { type: "displayRevealed"; cards: CardId[] }
-    | { type: "phase"; phase: Phase; turn: Seat | null };
+    | { type: "phase"; phase: Phase; turn: Seat | null }
+    /** 用了一张行动卡：强度多少、花了几个 X 标记 */
+    | { type: "action"; seat: Seat; card: ActionType; strength: number; x: number }
+    | { type: "built"; seat: Seat; building: BuildingType; hexes: HexId[]; cost: number }
+    | { type: "gain"; seat: Seat; what: "money" | "appeal" | "reputation" | "xToken" | "worker" | "conservation"; amount: number; why: string }
+    | { type: "tookFromDisplay"; seat: Seat; slot: number; card: CardId }
+    | { type: "displayRefilled"; cards: (CardId | null)[] }
+    | { type: "xTokenAction"; seat: Seat; card: ActionType }
+    | { type: "turn"; seat: Seat };
 
 export interface Applied {
     state: GameState;
@@ -140,4 +199,27 @@ export type RuleError =
     | "no-such-decision"
     | "wrong-count"
     | "not-in-options"
-    | "duplicate-card";
+    | "duplicate-card"
+    | "already-acted"
+    | "not-acted"
+    | "decision-pending"
+    | "too-many-x"
+    | "x-full"
+    | "nothing-to-do"
+    | "too-many-buildings"
+    | "same-building-twice"
+    | "too-big"
+    | "not-enough-money"
+    | "needs-build-ii"
+    | "unique-building"
+    | "bad-shape"
+    | "off-map"
+    | "not-land"
+    | "covered"
+    | "build-ii-space"
+    | "not-adjacent"
+    | "not-on-border"
+    | "kiosk-too-close"
+    | "wrong-choice"
+    | "out-of-range"
+    | "empty-slot";

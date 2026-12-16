@@ -1,0 +1,83 @@
+.map-editor {
+  padding: 12px 20px 40px;
+}
+
+.map-editor header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.map-editor h1 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.map-editor select,
+.map-editor button {
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: white;
+}
+
+.map-editor-help {
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+  margin: 6px 0 10px;
+}
+
+.map-editor-svg {
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.map-editor .cell polygon {
+  stroke: #d00;
+  stroke-width: 5;
+  fill: transparent;
+  cursor: pointer;
+}
+
+.map-editor .cell.rock polygon {
+  fill: rgb(90 90 90 / 0.45);
+}
+
+.map-editor .cell.water polygon {
+  fill: rgb(0 90 255 / 0.35);
+}
+
+.map-editor .cell.b2 polygon {
+  fill: rgb(220 0 0 / 0.35);
+}
+
+.map-editor .cell.start polygon {
+  fill: rgb(255 200 0 / 0.45);
+}
+
+.map-editor .cell.off polygon {
+  stroke: #fff;
+  stroke-dasharray: 14 10;
+  stroke-width: 3;
+}
+
+.map-editor .cell:hover polygon {
+  stroke: #000;
+}
+
+.map-editor .cell text {
+  font: 700 34px system-ui, sans-serif;
+  fill: #b00;
+  pointer-events: none;
+}
+
+.map-editor .cell text.bonus {
+  font-size: 30px;
+  fill: #000;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 6px;
+}

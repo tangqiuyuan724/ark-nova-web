@@ -1,0 +1,328 @@
+{
+ "id": "mA",
+ "image": "plana",
+ "_note": "地图 A。坐标是轴坐标 q,r（平顶六角格）。layout 是格子在地图图片上的位置：q=0,r=0 的中心在 (x0,y0)，size 是格子中心到角的距离（像素，按 4038×2130 的原图）。数据是 Claude 对着 maps/plana.jpg 一格格看的，tools/maps 的标注页可以叠在图上核对",
+ "layout": { "x0": 724, "y0": 346, "size": 136 },
+ "hexes": [
+  {
+   "q": 0,
+   "r": 0,
+   "terrain": "land",
+   "bonus": "reputation2"
+  },
+  {
+   "q": 0,
+   "r": 1,
+   "terrain": "land",
+   "bonus": "xToken"
+  },
+  {
+   "q": 0,
+   "r": 2,
+   "terrain": "land"
+  },
+  {
+   "q": 0,
+   "r": 3,
+   "terrain": "land"
+  },
+  {
+   "q": 0,
+   "r": 4,
+   "terrain": "land"
+  },
+  {
+   "q": 0,
+   "r": 5,
+   "terrain": "land"
+  },
+  {
+   "q": 1,
+   "r": -1,
+   "terrain": "rock"
+  },
+  {
+   "q": 1,
+   "r": 0,
+   "terrain": "rock"
+  },
+  {
+   "q": 1,
+   "r": 1,
+   "terrain": "land"
+  },
+  {
+   "q": 1,
+   "r": 2,
+   "terrain": "land"
+  },
+  {
+   "q": 1,
+   "r": 3,
+   "terrain": "land"
+  },
+  {
+   "q": 1,
+   "r": 4,
+   "terrain": "land"
+  },
+  {
+   "q": 1,
+   "r": 5,
+   "terrain": "rock"
+  },
+  {
+   "q": 2,
+   "r": -1,
+   "terrain": "water"
+  },
+  {
+   "q": 2,
+   "r": 0,
+   "terrain": "rock"
+  },
+  {
+   "q": 2,
+   "r": 1,
+   "terrain": "land",
+   "bonus": "cardInRange"
+  },
+  {
+   "q": 2,
+   "r": 2,
+   "terrain": "land"
+  },
+  {
+   "q": 2,
+   "r": 3,
+   "terrain": "land",
+   "bonus": "money5"
+  },
+  {
+   "q": 2,
+   "r": 4,
+   "terrain": "water"
+  },
+  {
+   "q": 3,
+   "r": -2,
+   "terrain": "rock"
+  },
+  {
+   "q": 3,
+   "r": -1,
+   "terrain": "land",
+   "bonus": "money5"
+  },
+  {
+   "q": 3,
+   "r": 0,
+   "terrain": "land"
+  },
+  {
+   "q": 3,
+   "r": 1,
+   "terrain": "land"
+  },
+  {
+   "q": 3,
+   "r": 2,
+   "terrain": "land"
+  },
+  {
+   "q": 3,
+   "r": 3,
+   "terrain": "land"
+  },
+  {
+   "q": 3,
+   "r": 4,
+   "terrain": "water"
+  },
+  {
+   "q": 4,
+   "r": -2,
+   "terrain": "water"
+  },
+  {
+   "q": 4,
+   "r": -1,
+   "terrain": "land"
+  },
+  {
+   "q": 4,
+   "r": 0,
+   "terrain": "land"
+  },
+  {
+   "q": 4,
+   "r": 1,
+   "terrain": "land",
+   "bonus": "xToken"
+  },
+  {
+   "q": 4,
+   "r": 2,
+   "terrain": "land"
+  },
+  {
+   "q": 4,
+   "r": 3,
+   "terrain": "land"
+  },
+  {
+   "q": 5,
+   "r": -3,
+   "terrain": "land",
+   "bonus": "xToken"
+  },
+  {
+   "q": 5,
+   "r": -2,
+   "terrain": "land"
+  },
+  {
+   "q": 5,
+   "r": -1,
+   "terrain": "rock"
+  },
+  {
+   "q": 5,
+   "r": 0,
+   "terrain": "land",
+   "bonus": "cardInRange"
+  },
+  {
+   "q": 5,
+   "r": 1,
+   "terrain": "water"
+  },
+  {
+   "q": 5,
+   "r": 2,
+   "terrain": "land",
+   "bonus": "cardInRange"
+  },
+  {
+   "q": 5,
+   "r": 3,
+   "terrain": "land"
+  },
+  {
+   "q": 6,
+   "r": -3,
+   "terrain": "land"
+  },
+  {
+   "q": 6,
+   "r": -2,
+   "terrain": "land"
+  },
+  {
+   "q": 6,
+   "r": -1,
+   "terrain": "land"
+  },
+  {
+   "q": 6,
+   "r": 0,
+   "terrain": "water"
+  },
+  {
+   "q": 6,
+   "r": 1,
+   "terrain": "rock"
+  },
+  {
+   "q": 6,
+   "r": 2,
+   "terrain": "land"
+  },
+  {
+   "q": 7,
+   "r": -4,
+   "terrain": "water"
+  },
+  {
+   "q": 7,
+   "r": -3,
+   "terrain": "land",
+   "bonus": "worker"
+  },
+  {
+   "q": 7,
+   "r": -2,
+   "terrain": "land"
+  },
+  {
+   "q": 7,
+   "r": -1,
+   "terrain": "land"
+  },
+  {
+   "q": 7,
+   "r": 0,
+   "terrain": "land"
+  },
+  {
+   "q": 7,
+   "r": 1,
+   "terrain": "land",
+   "bonus": "reputation2"
+  },
+  {
+   "q": 7,
+   "r": 2,
+   "terrain": "land",
+   "buildII": true
+  },
+  {
+   "q": 8,
+   "r": -4,
+   "terrain": "water"
+  },
+  {
+   "q": 8,
+   "r": -3,
+   "terrain": "water"
+  },
+  {
+   "q": 8,
+   "r": -2,
+   "terrain": "land",
+   "bonus": "money10"
+  },
+  {
+   "q": 8,
+   "r": -1,
+   "terrain": "land"
+  },
+  {
+   "q": 8,
+   "r": 0,
+   "terrain": "land"
+  },
+  {
+   "q": 8,
+   "r": 1,
+   "terrain": "land",
+   "buildII": true
+  }
+ ],
+ "start": [
+  {
+   "building": "kiosk",
+   "hexes": [
+    "0,3"
+   ]
+  },
+  {
+   "building": "enclosure3",
+   "hexes": [
+    "0,4",
+    "1,4",
+    "0,5"
+   ]
+  }
+ ]
+}

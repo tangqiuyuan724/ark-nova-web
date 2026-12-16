@@ -1,13 +1,23 @@
 // 执行指令：validateMove 先查能不能走，applyMove 再走。都是纯函数，不改传进来的局面。
-// M1-1 只有开局选牌（keepCards）。
+import { applyBuild, validateBuild } from "./build.js";
 import { clone } from "./clone.js";
-import type { Applied, CardId, GameEvent, GameState, Move, RuleError, Seat } from "./types.js";
+import { applyDecide, validateDecide } from "./decide.js";
+import { applyEndTurn, applyXTokenAction, validateEndTurn, validateXTokenAction } from "./turn.js";
+import { isKeepDecision, type Applied, type CardId, type GameEvent, type GameState, type Move, type RuleError, type Seat } from "./types.js";
 
 export function validateMove(state: GameState, seat: Seat, move: Move): RuleError | null {
     if (state.phase === "ended") return "game-over";
     switch (move.t) {
         case "keepCards":
             return validateKeepCards(state, seat, move.keep);
+        case "build":
+            return validateBuild(state, seat, move.x, move.builds);
+        case "xToken":
+            return validateXTokenAction(state, seat);
+        case "decide":
+            return validateDecide(state, seat, move.id, move.choice);
+        case "endTurn":
+            return validateEndTurn(state, seat);
     }
 }
 
@@ -20,6 +30,18 @@ export function applyMove(before: GameState, seat: Seat, move: Move): Applied {
         case "keepCards":
             events = applyKeepCards(state, seat, move.keep);
             break;
+        case "build":
+            events = applyBuild(state, seat, move.x, move.builds);
+            break;
+        case "xToken":
+            events = applyXTokenAction(state, seat, move.card);
+            break;
+        case "decide":
+            events = applyDecide(state, seat, move.id, move.choice);
+            break;
+        case "endTurn":
+            events = applyEndTurn(state, seat);
+            break;
     }
     state.version += 1;
     return { state, events };
@@ -28,7 +50,7 @@ export function applyMove(before: GameState, seat: Seat, move: Move): Applied {
 // ---------- 开局选牌 ----------
 
 function keepDecision(state: GameState, seat: Seat) {
-    return state.pending.find((d) => d.kind === "keepCards" && d.seat === seat);
+    return state.pending.filter(isKeepDecision).find((d) => d.seat === seat);
 }
 
 function validateKeepCards(state: GameState, seat: Seat, keep: CardId[]): RuleError | null {
