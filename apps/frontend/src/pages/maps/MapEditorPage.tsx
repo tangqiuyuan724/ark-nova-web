@@ -4,19 +4,27 @@
 //  - 右边下拉框选好奖励再按住 Alt 点：放 / 拿掉放置奖励
 //  - 改好点"导出"，把 JSON 存成 packages/engine/src/ark/content/maps/<id>.json
 // 以后标新地图：先复制一份地图 A 的 JSON、改 id 和 image，再在这里点。
-import { hexId, ZOO_MAPS, type MapHex, type PlacementBonus, type Terrain, type ZooMapData } from "@ark/engine";
+import { hexId, MAP_BONUSES, ZOO_MAPS, type MapBonus, type MapHex, type Terrain, type ZooMapData } from "@ark/engine";
 import { useMemo, useState } from "react";
 
 import "./maps.css";
 
-const BONUSES: PlacementBonus[] = ["money5", "money10", "xToken", "reputation2", "worker", "cardInRange"];
-const BONUS_LABEL: Record<PlacementBonus, string> = {
+/** 地图奖励一套用到底（引擎的 MAP_BONUSES），格子上能填任何一种 */
+const BONUSES: readonly MapBonus[] = MAP_BONUSES;
+const BONUS_LABEL: Record<MapBonus, string> = {
     money5: "5元",
     money10: "10元",
+    money12: "12元",
     xToken: "X",
+    xToken3: "3X",
     reputation2: "声望+2",
+    conservation1: "保护+1",
+    conservation2: "保护+2",
     worker: "工人",
+    upgrade: "升级",
     cardInRange: "拿牌",
+    displayCard: "任拿",
+    enclosure2: "2格",
 };
 const TERRAIN_NEXT: Record<Terrain, Terrain | null> = { land: "rock", rock: "water", water: null };
 /** 原图尺寸（地图图片都是 4038×2130） */
@@ -27,7 +35,7 @@ export function MapEditorPage() {
     const ids = Object.keys(ZOO_MAPS);
     const [id, setId] = useState(ids[0]);
     const [data, setData] = useState<ZooMapData>(() => structuredClone(ZOO_MAPS[ids[0]]));
-    const [bonus, setBonus] = useState<PlacementBonus>("money5");
+    const [bonus, setBonus] = useState<MapBonus>("money5");
     const { x0, y0, size } = data.layout;
 
     const center = (q: number, r: number) => ({ x: x0 + 1.5 * size * q, y: y0 + Math.sqrt(3) * size * (r + q / 2) });
@@ -113,7 +121,7 @@ export function MapEditorPage() {
                 </span>
                 <label>
                     Alt+点放的奖励：
-                    <select value={bonus} onChange={(e) => setBonus(e.target.value as PlacementBonus)}>
+                    <select value={bonus} onChange={(e) => setBonus(e.target.value as MapBonus)}>
                         {BONUSES.map((b) => (
                             <option key={b} value={b}>
                                 {BONUS_LABEL[b]}

@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 4;
+export const CONTRACT_VERSION = 5;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -19,6 +19,18 @@ export type FinalScoringId = string;
 export const HIDDEN = "?";
 
 export type ActionType = "animals" | "cards" | "build" | "association" | "sponsors";
+
+/** 协会板上的四项任务（规则书第 14~15 页） */
+export type AssociationTaskType = "reputation" | "partnerZoo" | "university" | "project";
+
+/** 三种大学（协会板图）：手牌上限 5 + 1 声望；2 个科研图标；1 个科研图标 + 2 声望 */
+export type UniversityId = "handLimit" | "science2" | "science1reputation2";
+
+/** 一张保护项目和上面的标记。tokens 下标 0~2 是从左到右三档；"blocked" 是 2 人局挡住的 */
+export interface ProjectState {
+    card: CardId;
+    tokens: (Seat | "blocked" | null)[];
+}
 
 /** 开局设置 */
 export interface SetupOptions {
@@ -80,8 +92,8 @@ export interface PlayerState {
     actionSlots: ActionCardState[];
     hand: CardId[];
     finalScoring: FinalScoringId[];
-    /** 地图左边还剩几个玩家标记 */
-    leftTokens: number;
+    /** 地图左边已经拿走标记的格子（下标对着地图的 leftSide，从上到下 0~6）。拿走一个 = 支持过一次保护项目 */
+    leftTaken: number[];
     /** 用的哪张地图 */
     map: string;
     buildings: PlacedBuilding[];
@@ -91,8 +103,10 @@ export interface PlayerState {
     animals: PlayedAnimal[];
     /** 伙伴动物园（大洲），协会行动拿（M1-5） */
     partnerZoos: ContinentTag[];
-    /** 大学，协会行动拿（M1-5） */
-    universities: string[];
+    /** 大学 */
+    universities: UniversityId[];
+    /** 协会板上每项任务放着自己几个工人（休息时收回） */
+    workersOnTask: Record<AssociationTaskType, number>;
 }
 
 /** 待决定的事。按 id 认，同一个人的几个决定可以自己挑先后（大创的做法） */
@@ -137,6 +151,18 @@ export type Decision =
           /** 动物行动：还能再打几只（可以不打）。展示区能不能打、声望范围，按回答时的局面算 */
           kind: "playAnimal";
           remaining: number;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 升级一张行动卡（第 2 个伙伴动物园、第 2 所大学、保护点 2 格、声望 5 格……） */
+          kind: "upgradeAction";
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 免费造一个 2 格标准饲养区（地图左边的奖励）。照常的放置规则，不要钱；一个位置都没有时可以跳过 */
+          kind: "freeEnclosure2";
       };
 
 export type KeepCardsDecision = Extract<Decision, { kind: "keepCards" }>;
@@ -155,8 +181,15 @@ export interface BoardState {
     breakRemaining: number;
     /** 谁把休息标记推到了终点（叫休息）。这个回合结束后休息，休息完回到 null */
     breakCalledBy: Seat | null;
-    /** 协会板下方的基础保护项目 */
-    baseProjects: CardId[];
+    /** 协会板下方的基础保护项目（开局翻开的，一局都不动、不补） */
+    baseProjects: ProjectState[];
+    /** 协会板上方打出来的保护项目，下标 0 是最左边（最新的） */
+    projects: ProjectState[];
+    /** 协会板上现在还能拿的伙伴动物园、大学（休息时补齐） */
+    partnerZoos: ContinentTag[];
+    universities: UniversityId[];
+    /** 一共捐过几次（决定下一次多少钱） */
+    donations: number;
     /** 剩下的终局计分卡 */
     finalScoringDeck: FinalScoringId[];
 }
@@ -193,6 +226,28 @@ export interface BuildSpec {
     moveIn?: CardId[];
 }
 
+/** 协会行动里的一项任务 */
+export type AssociationTask =
+    | { task: "reputation" }
+    | { task: "partnerZoo"; continent: ContinentTag }
+    | { task: "university"; university: UniversityId }
+    | { task: "project"; support: ProjectSupport };
+
+/**
+ * 支持一个保护项目：
+ *  - card：哪张项目牌。from："board" 是已经在场上的（协会板上方或下方），"hand" 是从手牌新打出来，数字是展示区第几格（协会 II）
+ *  - slot：支持哪一档（0~2，从左到右）
+ *  - token：拿地图左边哪一格的标记（0~6，从上到下）
+ *  - release：放归野外的项目，放走哪只动物
+ */
+export interface ProjectSupport {
+    card: CardId;
+    from: "board" | "hand" | number;
+    slot: number;
+    token: number;
+    release?: CardId;
+}
+
 /** 打一只动物：哪张、从哪来（手牌，或者展示区第几格，0 起）、放进哪个饲养区（那个建筑的任意一格） */
 export interface AnimalPlay {
     card: CardId;
@@ -216,6 +271,11 @@ export type Move =
      * 能打两只的，第二只排成决定，打完第一只再选。reputation：II 面强度 ≥ 5 时先 +1 声望（行动一开始，声望范围马上变大）
      */
     | { t: "animals"; x: number; play: AnimalPlay; reputation?: boolean }
+    /**
+     * 协会行动：强度 = 协会卡所在的位置 + X 标记数。I 面做 1 项任务；II 面做几项不同的任务（任务强度加起来 ≤ 行动强度），
+     * 还可以捐 1 次（这次至少做了 1 项任务）。按写的顺序一项项做
+     */
+    | { t: "association"; x: number; tasks: AssociationTask[]; donate?: boolean }
     /** X 标记行动：这张行动卡挪到 1 号位，拿 1 个 X 标记 */
     | { t: "xToken"; card: ActionType }
     /** 回答一个待决定。choice 的样子看决定的种类 */
@@ -236,7 +296,11 @@ export type DecisionChoice =
     /** 弃哪几张手牌 */
     | { kind: "discardCards"; cards: CardId[] }
     /** 再打一只动物；null 是不打了 */
-    | { kind: "playAnimal"; play: AnimalPlay | null };
+    | { kind: "playAnimal"; play: AnimalPlay | null }
+    /** 升级哪张行动卡 */
+    | { kind: "upgradeAction"; card: ActionType }
+    /** 免费的 2 格饲养区放哪；null 是放不下、跳过 */
+    | { kind: "freeEnclosure2"; hexes: HexId[] | null };
 
 // ---------- 事件（给日志和动画用） ----------
 
@@ -274,6 +338,20 @@ export type GameEvent =
     | { type: "animalPlayed"; seat: Seat; card: CardId; from: "hand" | number; cost: number; housing: Housing; at: HexId }
     /** 造爬行馆、鸟禽馆时搬进去一只动物；flipped 是翻回空的那个标准饲养区（没有就是 null） */
     | { type: "animalMoved"; seat: Seat; card: CardId; housing: Housing; flipped: HexId[] | null }
+    /** 协会任务：放了几个工人 */
+    | { type: "associationTask"; seat: Seat; task: AssociationTaskType; workers: number }
+    | { type: "partnerZoo"; seat: Seat; continent: ContinentTag }
+    | { type: "university"; seat: Seat; university: UniversityId }
+    /** 打出一张保护项目牌（放到协会板上方最左边）；discarded 是被挤掉的最右边那张 */
+    | { type: "projectPlayed"; seat: Seat; card: CardId; from: "hand" | number; cost: number; discarded: CardId | null }
+    /** 支持保护项目：哪一档、拿了左边哪一格的标记 */
+    | { type: "projectSupported"; seat: Seat; card: CardId; slot: number; token: number }
+    /** 放归野外：放走的动物、吸引力退了多少 */
+    | { type: "released"; seat: Seat; card: CardId; appeal: number }
+    | { type: "donated"; seat: Seat; cost: number }
+    | { type: "upgraded"; seat: Seat; card: ActionType }
+    /** 休息时收回工人、补协会板 */
+    | { type: "associationReset"; partnerZoos: ContinentTag[]; universities: UniversityId[] }
     /** 休息。displayDiscarded：展示区第 1、2 格弃掉的牌（本来就翻开着，大家都看过） */
     | { type: "break"; calledBy: Seat; displayDiscarded: CardId[] }
     | { type: "displayRefilled"; cards: (CardId | null)[] }
@@ -330,4 +408,20 @@ export type RuleError =
     | "enclosure-full"
     | "needs-rock"
     | "needs-water"
-    | "cannot-move-animal";
+    | "cannot-move-animal"
+    | "same-task-twice"
+    | "too-many-tasks"
+    | "task-too-strong"
+    | "no-workers"
+    | "task-full"
+    | "not-available"
+    | "already-have"
+    | "too-many-partner-zoos"
+    | "needs-association-ii"
+    | "not-a-project"
+    | "slot-taken"
+    | "already-supported"
+    | "condition-not-met-project"
+    | "token-taken"
+    | "no-donation-without-task"
+    | "already-upgraded";

@@ -13,8 +13,6 @@ export const DISPLAY_SIZE = 6;
 /** 协会工人：一共 4 个，开局 1 个能用（规则书第 5 页 C3） */
 export const WORKERS_TOTAL = 4;
 export const WORKERS_ACTIVE_AT_START = 1;
-/** 地图左边放几个玩家标记（规则书第 5 页 C2） */
-export const LEFT_TOKENS = 7;
 /** X 标记最多几个（规则书第 8、18 页） */
 export const MAX_X_TOKENS = 5;
 /** 声望轨的起点、不升级卡牌时的上限、终点（规则书第 9 页） */
@@ -59,3 +57,34 @@ export const ANIMALS_II_COUNT = [1, 1, 2, 2, 2] as const;
 export const ANIMALS_II_REPUTATION_MIN = 5;
 /** 伙伴动物园：动物牌上每个同大洲图标便宜几元（规则书第 11 页、官方 FAQ） */
 export const PARTNER_ZOO_DISCOUNT = 3;
+
+/** 协会任务要多少强度（协会板图） */
+export const TASK_STRENGTH = { reputation: 2, partnerZoo: 3, university: 4, project: 5 } as const;
+/** 声望任务 +2 声望 */
+export const REPUTATION_TASK = 2;
+/** 伙伴动物园最多几个；第几个起要协会 II（第 3 个，下标 2） */
+export const MAX_PARTNER_ZOOS = 4;
+export const PARTNER_ZOO_NEEDS_II_FROM = 2;
+/** 协会板上方最多几张保护项目（规则书第 15 页） */
+export const MAX_PROJECTS_ABOVE: Record<PlayerCount, number> = { 2: 2, 3: 3, 4: 4 };
+/**
+ * 捐赠：一格一格从便宜的往上（协会板图），之后每次 12 元。每次 +1 保护点。
+ * 2 人局挡住左边一列的 5、7、10（规则书第 4 页 5c），剩 2、5、7、10
+ */
+export const DONATION_COSTS: Record<PlayerCount, readonly number[]> = {
+    2: [2, 5, 7, 10],
+    3: [2, 5, 5, 7, 7, 10, 10],
+    4: [2, 5, 5, 7, 7, 10, 10],
+};
+export const DONATION_AFTER = 12;
+/** 放归野外的项目：打出这张牌的人 +1 声望（卡面右下角） */
+export const RELEASE_PLAY_REPUTATION = 1;
+/** 放归野外三档要的标准饲养区大小：≥4、=3、≤2（卡面） */
+export const RELEASE_SIZE = [
+    (n: number) => n >= 4,
+    (n: number) => n === 3,
+    (n: number) => n <= 2,
+] as const;
+/** 手牌上限：3，有那所大学 5（规则书第 18 页，M1-7 用） */
+export const HAND_LIMIT = 3;
+export const HAND_LIMIT_UNIVERSITY = 5;

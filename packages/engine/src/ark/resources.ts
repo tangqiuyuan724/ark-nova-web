@@ -1,4 +1,4 @@
-// 加减钱、吸引力、声望、X 标记、工人。都在这里，事件也在这里记，免得各处写法不一样。
+// 加减钱、吸引力、保护点、声望、X 标记（唤醒工人在 bonuses.ts）。都在这里，事件也在这里记，免得各处写法不一样。
 // 声望轨上的奖励格（5、8、11……）在 M1-7 加，现在只管加减和上限。
 import { MAX_X_TOKENS, REPUTATION_CAP_WITHOUT_CARDS_II, REPUTATION_MAX } from "./constants.js";
 import type { GameEvent, GameState, Seat } from "./types.js";
@@ -25,15 +25,6 @@ export function gainXTokens(state: GameState, seat: Seat, amount: number, why: s
     const got = Math.min(amount, MAX_X_TOKENS - p.xTokens);
     p.xTokens += got;
     events.push({ type: "gain", seat, what: "xToken", amount: got, why });
-}
-
-/** 唤醒一个躺着的工人（没有躺着的就什么都不发生） */
-export function activateWorker(state: GameState, seat: Seat, why: string, events: GameEvent[]) {
-    const w = state.players[seat].workers;
-    if (w.lying === 0) return;
-    w.lying -= 1;
-    w.active += 1;
-    events.push({ type: "gain", seat, what: "worker", amount: 1, why });
 }
 
 /** 声望不升级卡牌时最多到 9；到 15 以后每多 1 改成 +1 吸引力（规则书第 9 页） */

@@ -75,7 +75,7 @@ describe("开局", () => {
             expect(p.reputation).toBe(1);
             expect(p.xTokens).toBe(0);
             expect(p.workers).toEqual({ active: 1, lying: 3, onBoard: 0 });
-            expect(p.leftTokens).toBe(7);
+            expect(p.leftTaken).toEqual([]);
         }
     });
 

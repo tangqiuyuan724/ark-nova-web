@@ -9,7 +9,6 @@ import {
     DISPLAY_SIZE,
     FINAL_SCORING_DEAL,
     FIRST_SLOT_ACTION,
-    LEFT_TOKENS,
     REPUTATION_START,
     START_APPEAL_BY_ORDER,
     START_DEAL,
@@ -68,7 +67,7 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             actionSlots: [FIRST_SLOT_ACTION, ...others].map((type) => ({ type, upgraded: false })),
             hand: [],
             finalScoring: [],
-            leftTokens: LEFT_TOKENS,
+            leftTaken: [],
             map: mapId,
             // 地图 A 开局就有一个空的 3 格饲养区和一个贩售亭（地图上印的）
             buildings: startBuildings.map((b) => ({ ...b, hexes: [...b.hexes] })),
@@ -76,6 +75,7 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             animals: [],
             partnerZoos: [],
             universities: [],
+            workersOnTask: { reputation: 0, partnerZoo: 0, university: 0, project: 0 },
         });
     }
     for (const seat of turnOrder) {
@@ -102,7 +102,15 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             displayRevealed: false,
             breakRemaining: BREAK_TRACK_LENGTH[n],
             breakCalledBy: null,
-            baseProjects: baseAll.slice(0, BASE_PROJECTS_SHOWN[n]),
+            // 2 人局：左边那张挡最左一档，中间那张挡中间一档，右边那张挡最右一档（规则书第 4 页 5c）
+            baseProjects: baseAll.slice(0, BASE_PROJECTS_SHOWN[n]).map((card, i) => ({
+                card,
+                tokens: [0, 1, 2].map((slot) => (n === 2 && slot === i ? ("blocked" as const) : null)),
+            })),
+            projects: [],
+            partnerZoos: ["africa", "americas", "asia", "australia", "europe"],
+            universities: ["handLimit", "science2", "science1reputation2"],
+            donations: 0,
             finalScoringDeck: finals,
         },
         players,

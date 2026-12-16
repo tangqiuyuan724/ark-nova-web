@@ -24,3 +24,6 @@ export * from "./breakTrack.js";
 export * from "./cardsAction.js";
 export * from "./icons.js";
 export * from "./animals.js";
+export * from "./bonuses.js";
+export * from "./projects.js";
+export * from "./association.js";

@@ -42,6 +42,8 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "drawCards":
         case "discardCards":
         case "playAnimal":
+        case "upgradeAction":
+        case "freeEnclosure2":
             return clone(d);
     }
 }

@@ -7,10 +7,17 @@
 //  - 卡牌 II 继续抽：从牌库抽 1 张、把剩下的都从牌库抽、拿声望范围内展示区的某一格
 //  - 弃牌：手牌里挑几张的所有组合
 //  - 动物：不花 X 标记时能打的每一只、每一个能住的饲养区（II 面强度 5 时都带上 +1 声望）；第二只的决定同样列，外加"不打了"
+//  - 协会：不花 X 标记、只做 1 项任务的每一种做法（II 面再各加一个"顺便捐一次"）；几项一起做的 validateMove 认，不列
+//  - 升级行动卡、免费 2 格饲养区的决定：每一种
 //  - 主行动做完：结束回合
 import { BUILD_COST_PER_HEX, BUILDING_TYPES, BUILDINGS } from "./buildings.js";
 import { animalPlayOptions, animalsCount } from "./animals.js";
 import { cardsTable } from "./cardsAction.js";
+import { donationCost, validateAssociation } from "./association.js";
+import { freeEnclosure2Options } from "./decide.js";
+import { projectById } from "./content/index.js";
+import { zooMap } from "./content/maps/index.js";
+import type { AssociationTask, ProjectSupport } from "./types.js";
 import { clone } from "./clone.js";
 import { gainReputation } from "./resources.js";
 import { ANIMALS_II_REPUTATION_MIN } from "./constants.js";
@@ -61,6 +68,15 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                         id: d.id,
                         choice: { kind: "playAnimal", play },
                     }));
+                case "upgradeAction":
+                    return state.players[seat].actionSlots
+                        .filter((c) => !c.upgraded)
+                        .map((c) => ({ t: "decide", id: d.id, choice: { kind: "upgradeAction", card: c.type } }));
+                case "freeEnclosure2": {
+                    const options = freeEnclosure2Options(state, seat);
+                    if (options.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "freeEnclosure2", hexes: null } }];
+                    return options.map((hexes) => ({ t: "decide", id: d.id, choice: { kind: "freeEnclosure2", hexes } }));
+                }
             }
         });
     }
@@ -73,6 +89,7 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
     }
     for (const b of singleBuildOptions(state, seat)) moves.push({ t: "build", x: 0, builds: [b] });
     moves.push(...animalMoves(state, seat));
+    moves.push(...associationMoves(state, seat));
     moves.push({ t: "cards", x: 0 });
     if (cardsTable(isUpgraded(state, seat, "cards"), strengthOf(state, seat, "cards", 0)).snap) {
         state.board.display.forEach((c, snap) => {
@@ -136,4 +153,53 @@ function animalMoves(state: GameState, seat: Seat): Move[] {
         gainReputation(view, seat, 1, "", []);
     }
     return animalPlayOptions(view, seat, upgraded).map((play) => ({ t: "animals", x: 0, play, ...(reputation ? { reputation: true } : {}) }));
+}
+
+/** 不花 X 标记、只做 1 项任务的协会行动（II 面再各加一个"顺便捐一次"） */
+function associationMoves(state: GameState, seat: Seat): Move[] {
+    const p = state.players[seat];
+    const upgraded = isUpgraded(state, seat, "association");
+    const tasks: AssociationTask[] = [{ task: "reputation" }];
+    for (const continent of state.board.partnerZoos) tasks.push({ task: "partnerZoo", continent });
+    for (const university of state.board.universities) tasks.push({ task: "university", university });
+    for (const support of projectSupportOptions(state, seat, upgraded)) tasks.push({ task: "project", support });
+    const out: Move[] = [];
+    for (const t of tasks) {
+        const move: Move = { t: "association", x: 0, tasks: [t] };
+        if (validateAssociation(state, seat, 0, [t]) !== null) continue;
+        out.push(move);
+        if (upgraded && p.money >= donationCost(state) && validateAssociation(state, seat, 0, [t], true) === null) {
+            out.push({ ...move, donate: true });
+        }
+    }
+    return out;
+}
+
+/** 支持保护项目的候选（左边的标记只列最上面那个还在的，再加一个最下面那个，免得太多） */
+function projectSupportOptions(state: GameState, seat: Seat, upgraded: boolean): ProjectSupport[] {
+    const p = state.players[seat];
+    const left = zooMap(p.map).leftSide.map((_, i) => i).filter((i) => !p.leftTaken.includes(i));
+    if (left.length === 0) return [];
+    const tokens = [...new Set([left[0], left[left.length - 1]])];
+    const sources: { card: string; from: ProjectSupport["from"] }[] = [
+        ...state.board.baseProjects.map((x) => ({ card: x.card, from: "board" as const })),
+        ...state.board.projects.map((x) => ({ card: x.card, from: "board" as const })),
+        ...p.hand.filter((c) => projectById(c) !== undefined).map((card) => ({ card, from: "hand" as const })),
+    ];
+    if (upgraded) {
+        state.board.display.forEach((c, i) => {
+            if (c !== null && projectById(c) !== undefined) sources.push({ card: c, from: i });
+        });
+    }
+    const out: ProjectSupport[] = [];
+    for (const src of sources) {
+        const card = projectById(src.card)!;
+        const releases = card.type === "Release" ? p.animals.map((a) => a.card) : [undefined];
+        for (let slot = 0; slot < card.slots.length; slot++) {
+            for (const token of tokens) {
+                for (const release of releases) out.push({ ...src, slot, token, ...(release ? { release } : {}) });
+            }
+        }
+    }
+    return out;
 }

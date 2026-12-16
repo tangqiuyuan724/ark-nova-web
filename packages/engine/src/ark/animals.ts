@@ -207,13 +207,23 @@ export function moveAnimalIn(state: GameState, seat: Seat, cardId: string, build
     const card = animalById(cardId)!;
     a.housing = building.type as Housing;
     a.tokens = specialTokens(card, building.type)!;
+    const flipped = flipEnclosureFor(p, card);
+    events.push({ type: "animalMoved", seat, card: cardId, housing: a.housing, flipped });
+}
 
+/**
+ * 一只住标准饲养区的动物离开（搬进特殊饲养区、放归野外）：翻一个标准饲养区回空的那面——
+ * 满足它全部要求（大小、岩石、水）的有动物的标准饲养区里最小的一个；没有就翻满足大小的最小一个；还没有就不翻（官方勘误）。
+ * 返回翻的那个的格子
+ */
+export function flipEnclosureFor(p: PlayerState, card: AnimalCard): HexId[] | null {
     const occupied = p.buildings
         .filter((b) => BUILDINGS[b.type].standard && b.occupied && b.hexes.length >= card.size)
         .sort((x, y) => x.hexes.length - y.hexes.length);
     const flip = occupied.find((b) => checkRockWater(p, b, card) === null) ?? occupied[0];
-    if (flip !== undefined) flip.occupied = false;
-    events.push({ type: "animalMoved", seat, card: cardId, housing: a.housing, flipped: flip === undefined ? null : [...flip.hexes] });
+    if (flip === undefined) return null;
+    flip.occupied = false;
+    return [...flip.hexes];
 }
 
 // ---------- 给随机电脑、合法走法用 ----------

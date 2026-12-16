@@ -15,6 +15,7 @@ export function cardLocations(state: GameState): CardId[] {
         ...b.display.filter((c): c is CardId => c !== null),
         ...state.players.flatMap((p) => p.hand),
         ...state.players.flatMap((p) => p.animals.map((a) => a.card)),
+        ...state.board.projects.map((x) => x.card),
         ...state.pending.flatMap((d) => (d.kind === "keepCards" ? d.options : [])),
     ];
 }
@@ -69,10 +70,21 @@ export function checkInvariants(state: GameState): string[] {
             if (p.animals.some((a) => a.housing === h) && !has) problems.push(`${who} 有动物住在没造的 ${h}`);
             if (used > BUILDINGS[h].size) problems.push(`${who} 的 ${h} 放了 ${used} 个标记，超了`);
         }
+        // 协会：板上的工人数对得上；地图左边拿走的标记不重复；伙伴动物园、大学不重复
+        const onTasks = Object.values(p.workersOnTask).reduce((s, n) => s + n, 0);
+        if (onTasks !== w.onBoard) problems.push(`${who} 协会板上的工人数对不上`);
+        if (Object.values(p.workersOnTask).some((n) => n > 3)) problems.push(`${who} 一项任务上放了 3 个以上工人`);
+        if (new Set(p.leftTaken).size !== p.leftTaken.length || p.leftTaken.some((i) => i < 0 || i > 6)) problems.push(`${who} 地图左边的标记不对`);
+        if (new Set(p.partnerZoos).size !== p.partnerZoos.length || p.partnerZoos.length > 4) problems.push(`${who} 的伙伴动物园不对`);
+        if (new Set(p.universities).size !== p.universities.length) problems.push(`${who} 有两所一样的大学`);
+        const supports = [...b.baseProjects, ...b.projects].filter((x) => x.tokens.includes(p.seat));
+        if (supports.some((x) => x.tokens.filter((t) => t === p.seat).length > 1)) problems.push(`${who} 一个项目支持了两次`);
+        if (supports.length > p.leftTaken.length) problems.push(`${who} 项目上的标记比地图左边拿走的多`);
         const types = p.actionSlots.map((s) => s.type).sort();
         if (types.join() !== [...ACTION_TYPES].sort().join()) problems.push(`${who} 的行动卡不是正好五张各一`);
     }
 
+    if (b.projects.length > ({ 2: 2, 3: 3, 4: 4 } as const)[state.options.playerCount]) problems.push("协会板上方的项目太多");
     if (state.phase === "setup" && state.turn !== null) problems.push("开局选牌时不该轮到任何人");
     if (state.pending.some((d) => d.kind !== "keepCards" && d.seat !== state.turn)) problems.push("有不是现在这个人的待决定");
     if (state.phase === "actions" && state.turn === null) problems.push("行动阶段没有轮到任何人");

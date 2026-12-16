@@ -1,7 +1,12 @@
 // 待决定。按 id 认；同一个人的几个决定可以自己挑先后。
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
 import { playAnimal, validateAnimalPlay } from "./animals.js";
+import { afterBuilding } from "./build.js";
+import { placements } from "./hex.js";
+import { BUILDINGS } from "./buildings.js";
 import { isUpgraded } from "./turn.js";
+import { buildableHexes, validatePlacement } from "./zoo.js";
+import type { HexId } from "./hex.js";
 import { applyDrawBatch, discardFromHand, queueDiscard, validateDiscardCards, validateDrawBatch } from "./cardsAction.js";
 import type { Decision, DecisionChoice, GameEvent, GameState, RuleError, Seat } from "./types.js";
 
@@ -39,6 +44,17 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             if (choice.kind !== "playAnimal") return "wrong-choice";
             if (choice.play === null) return null;
             return validateAnimalPlay(state, seat, choice.play, isUpgraded(state, seat, "animals"));
+        case "upgradeAction": {
+            if (choice.kind !== "upgradeAction") return "wrong-choice";
+            const c = state.players[seat].actionSlots.find((a) => a.type === choice.card);
+            if (c === undefined) return "wrong-choice";
+            return c.upgraded ? "already-upgraded" : null;
+        }
+        case "freeEnclosure2": {
+            if (choice.kind !== "freeEnclosure2") return "wrong-choice";
+            if (choice.hexes === null) return freeEnclosure2Options(state, seat).length === 0 ? null : "wrong-choice";
+            return validatePlacement(state.players[seat], "enclosure2", choice.hexes, isUpgraded(state, seat, "build"));
+        }
     }
 }
 
@@ -60,9 +76,36 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         else queueDiscard(state, seat, d.thenDiscard);
     }
     if (choice.kind === "discardCards") discardFromHand(state, seat, choice.cards, events);
+    if (choice.kind === "upgradeAction") {
+        state.players[seat].actionSlots.find((a) => a.type === choice.card)!.upgraded = true;
+        events.push({ type: "upgraded", seat, card: choice.card });
+    }
+    if (choice.kind === "freeEnclosure2" && choice.hexes !== null) {
+        const hexes = [...choice.hexes];
+        state.players[seat].buildings.push({ type: "enclosure2", hexes, occupied: false });
+        events.push({ type: "built", seat, building: "enclosure2", hexes: [...hexes], cost: 0 });
+        afterBuilding(state, seat, { building: "enclosure2", hexes }, events);
+    }
     if (choice.kind === "playAnimal" && d.kind === "playAnimal" && choice.play !== null) {
         playAnimal(state, seat, choice.play, events);
         if (d.remaining > 1) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining: d.remaining - 1 });
     }
     return events;
+}
+
+/** 免费的 2 格饲养区能放的每一种位置（照常的放置规则） */
+export function freeEnclosure2Options(state: GameState, seat: Seat): HexId[][] {
+    const p = state.players[seat];
+    const upgraded = isUpgraded(state, seat, "build");
+    const seen = new Set<string>();
+    const out: HexId[][] = [];
+    for (const at of buildableHexes(p)) {
+        for (const hexes of placements(BUILDINGS.enclosure2.shape, false, at)) {
+            const key = [...hexes].sort().join(" ");
+            if (seen.has(key)) continue;
+            seen.add(key);
+            if (validatePlacement(p, "enclosure2", hexes, upgraded) === null) out.push(hexes);
+        }
+    }
+    return out;
 }

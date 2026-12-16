@@ -1,0 +1,91 @@
+// 测试共用的小工具：开局、挪行动卡、发指定的牌、直接往动物园里放动物。
+// 直接改局面的工具只给测试搭场景用，都保证牌数不变、过不变量。
+import {
+    applyMove,
+    BUILDINGS,
+    createGame,
+    isKeepDecision,
+    mapHexes,
+    nextRandom,
+    type ActionType,
+    type BuildingType,
+    type GameState,
+    type HexId,
+    type Housing,
+    type PlayerCount,
+} from "../src/ark/index.js";
+
+export function seeded(seed: number) {
+    let s = seed;
+    return () => {
+        let r: number;
+        [r, s] = nextRandom(s);
+        return r;
+    };
+}
+
+/** 开好一局、大家留完牌，轮到先手 */
+export function started(n: PlayerCount = 2, seed = "test"): GameState {
+    let s = createGame({ playerCount: n }, seed);
+    while (s.phase === "setup") {
+        const d = s.pending.filter(isKeepDecision)[0];
+        s = applyMove(s, d.seat, { t: "keepCards", keep: d.options.slice(0, 4) }).state;
+    }
+    return s;
+}
+
+/** 把某张行动卡挪到某个位置（0 起，强度 = 位置 + 1），可以顺手升级 */
+export function putCard(s: GameState, seat: number, card: ActionType, slot: number, upgraded = false) {
+    const slots = s.players[seat].actionSlots;
+    const i = slots.findIndex((c) => c.type === card);
+    const [c] = slots.splice(i, 1);
+    c.upgraded = upgraded;
+    slots.splice(slot, 0, c);
+}
+
+/** 从牌库、弃牌堆、展示区或别人手里拿走这张牌（空出来的位置用牌库顶补上），牌数不变 */
+export function takeOut(s: GameState, id: string) {
+    const b = s.board;
+    if (b.deck.includes(id)) b.deck.splice(b.deck.indexOf(id), 1);
+    else if (b.discard.includes(id)) b.discard.splice(b.discard.indexOf(id), 1);
+    else if (b.display.includes(id)) b.display[b.display.indexOf(id)] = b.deck.shift()!;
+    else {
+        const owner = s.players.find((p) => p.hand.includes(id));
+        if (owner === undefined) throw new Error(`找不到牌 ${id}`);
+        owner.hand[owner.hand.indexOf(id)] = b.deck.shift()!;
+    }
+}
+
+export function give(s: GameState, seat: number, id: string) {
+    takeOut(s, id);
+    s.players[seat].hand.push(id);
+}
+
+/** 把一张牌放到展示区第 slot 格（原来那张放回牌库顶） */
+export function toDisplay(s: GameState, slot: number, id: string) {
+    const old = s.board.display[slot]!;
+    takeOut(s, id);
+    s.board.display[slot] = id;
+    s.board.deck.unshift(old);
+}
+
+/** 地图上还空着的能盖的格子 */
+function freeLand(s: GameState, seat: number): HexId[] {
+    const p = s.players[seat];
+    const covered = new Set(p.buildings.flatMap((b) => b.hexes));
+    return [...mapHexes(p).entries()].filter(([id, h]) => h.terrain === "land" && !covered.has(id) && !h.buildII).map(([id]) => id);
+}
+
+/** 直接放一个建筑（只管占格子，不管形状和相邻，给测试搭场景用） */
+export function addBuilding(s: GameState, seat: number, type: BuildingType, occupied?: boolean): HexId[] {
+    const hexes = freeLand(s, seat).slice(0, BUILDINGS[type].size);
+    s.players[seat].buildings.push({ type, hexes, ...(BUILDINGS[type].standard ? { occupied: occupied ?? false } : {}) });
+    return hexes;
+}
+
+/** 直接往动物园里放一只动物（标准饲养区会顺手放一个够大的、翻到有动物） */
+export function addAnimal(s: GameState, seat: number, id: string, size: number, housing: Housing = "standard", tokens = 0) {
+    takeOut(s, id);
+    if (housing === "standard") addBuilding(s, seat, `enclosure${Math.max(1, size)}` as BuildingType, true);
+    s.players[seat].animals.push({ card: id, housing, tokens });
+}

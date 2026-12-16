@@ -7,9 +7,8 @@
 import { moveAnimalIn, validateMoveIn } from "./animals.js";
 import { BUILD_COST_PER_HEX, BUILDINGS, FULL_MAP_APPEAL } from "./buildings.js";
 import { clone } from "./clone.js";
-import type { PlacementBonus } from "./content/maps/index.js";
-import { reputationRange } from "./display.js";
-import { activateWorker, gainAppeal, gainMoney, gainReputation, gainXTokens } from "./resources.js";
+import { takeMapBonus } from "./bonuses.js";
+import { gainAppeal } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, validateMainAction } from "./turn.js";
 import type { BuildSpec, GameEvent, GameState, RuleError, Seat } from "./types.js";
 import { isMapFull, mapHexes, validatePlacement } from "./zoo.js";
@@ -70,36 +69,10 @@ export function afterBuilding(state: GameState, seat: Seat, b: BuildSpec, events
     const map = mapHexes(p);
     for (const id of b.hexes) {
         const bonus = map.get(id)?.bonus;
-        if (bonus !== undefined) takePlacementBonus(state, seat, bonus, events);
+        if (bonus !== undefined) takeMapBonus(state, seat, bonus, "放置奖励", events);
     }
     if (!p.fullMapBonus && isMapFull(p)) {
         p.fullMapBonus = true;
         gainAppeal(state, seat, FULL_MAP_APPEAL, "盖满整张地图", events);
-    }
-}
-
-/** 地图上的放置奖励（地图 A 上有的这几种） */
-export function takePlacementBonus(state: GameState, seat: Seat, bonus: PlacementBonus, events: GameEvent[]) {
-    const why = "放置奖励";
-    switch (bonus) {
-        case "money5":
-            return gainMoney(state, seat, 5, why, events);
-        case "money10":
-            return gainMoney(state, seat, 10, why, events);
-        case "xToken":
-            return gainXTokens(state, seat, 1, why, events);
-        case "reputation2":
-            return gainReputation(state, seat, 2, why, events);
-        case "worker":
-            return activateWorker(state, seat, why, events);
-        case "cardInRange":
-            // 从声望范围内的展示区拿 1 张：要选，排成待决定。规则书说奖励马上拿，所以范围按盖住这一格时的声望算
-            state.pending.push({
-                id: `d${state.decisionSeq++}`,
-                seat,
-                kind: "takeFromDisplay",
-                range: reputationRange(state, seat),
-            });
-            return;
     }
 }
