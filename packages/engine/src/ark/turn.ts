@@ -1,6 +1,7 @@
 // 回合的框架（规则书第 8 页 A Turn / The 5 Action Cards）：
 // 选一张行动卡 → 设 X 标记 → 做行动 → 这张卡挪到 1 号位，原来在它左边的往右挪一格 → 结束回合。
 import { MAX_X_TOKENS } from "./constants.js";
+import { runBreak } from "./breakTrack.js";
 import { refillDisplay } from "./display.js";
 import { gainXTokens } from "./resources.js";
 import type { ActionType, GameEvent, GameState, RuleError, Seat } from "./types.js";
@@ -29,14 +30,21 @@ export function strengthOf(state: GameState, seat: Seat, card: ActionType, x: nu
     return slotOf(state, seat, card) + 1 + x;
 }
 
-/** 行动做完：扣 X 标记，卡挪到 1 号位，记"主行动做过了" */
-export function finishMainAction(state: GameState, seat: Seat, card: ActionType, x: number, events: GameEvent[]) {
-    const p = state.players[seat];
+/**
+ * 行动开始：算强度、花掉 X 标记（规则书第 8 页：X 标记在行动开始前定好，这次行动里新拿的不能用）。
+ * 一定要先花：不然手上 5 个、用掉 1 个、行动里又拿 1 个时，新拿的会因为"满 5 个"被丢掉。
+ */
+export function beginMainAction(state: GameState, seat: Seat, card: ActionType, x: number, events: GameEvent[]): number {
     const strength = strengthOf(state, seat, card, x);
-    p.xTokens -= x;
+    state.players[seat].xTokens -= x;
+    events.push({ type: "action", seat, card, strength, x });
+    return strength;
+}
+
+/** 行动做完：卡挪到 1 号位，记"主行动做过了" */
+export function endMainAction(state: GameState, seat: Seat, card: ActionType) {
     moveCardToFirstSlot(state, seat, card);
     state.acted = true;
-    events.unshift({ type: "action", seat, card, strength, x });
 }
 
 export function moveCardToFirstSlot(state: GameState, seat: Seat, card: ActionType) {
@@ -73,10 +81,11 @@ export function validateEndTurn(state: GameState, seat: Seat): RuleError | null 
     return null;
 }
 
-/** 补展示区，轮到下一个人。休息、终局在 M1-7、M1-8 加 */
+/** 补展示区；有人叫了休息就休息；轮到下一个人。终局在 M1-8 加 */
 export function applyEndTurn(state: GameState, seat: Seat): GameEvent[] {
     const events: GameEvent[] = [];
     refillDisplay(state, events);
+    runBreak(state, events);
     const order = state.turnOrder;
     const next = order[(order.indexOf(seat) + 1) % order.length];
     state.turn = next;

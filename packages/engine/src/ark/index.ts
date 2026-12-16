@@ -19,3 +19,6 @@ export * from "./turn.js";
 export * from "./build.js";
 export * from "./decide.js";
 export * from "./clone.js";
+export * from "./deck.js";
+export * from "./breakTrack.js";
+export * from "./cardsAction.js";

@@ -98,6 +98,7 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             display,
             displayRevealed: false,
             breakRemaining: BREAK_TRACK_LENGTH[n],
+            breakCalledBy: null,
             baseProjects: baseAll.slice(0, BASE_PROJECTS_SHOWN[n]),
             finalScoringDeck: finals,
         },

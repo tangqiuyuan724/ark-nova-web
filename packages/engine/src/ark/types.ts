@@ -4,7 +4,7 @@
 import type { BuildingType } from "./buildings.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 2;
+export const CONTRACT_VERSION = 3;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -94,6 +94,24 @@ export type Decision =
           kind: "takeFromDisplay";
           /** 能拿第 1~range 格（声望范围） */
           range: number;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 卡牌 II：还要抽几张。每次回答抽一批（从牌库几张 + 展示区哪几格），看了结果再抽下一批 */
+          kind: "drawCards";
+          remaining: number;
+          /** 展示区能拿第 1~range 格（声望范围） */
+          range: number;
+          /** 抽完以后要弃几张 */
+          thenDiscard: number;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 从手牌里弃 count 张（卡牌行动抽完以后） */
+          kind: "discardCards";
+          count: number;
       };
 
 export type KeepCardsDecision = Extract<Decision, { kind: "keepCards" }>;
@@ -110,6 +128,8 @@ export interface BoardState {
     displayRevealed: boolean;
     /** 休息标记还要走几格到终点 */
     breakRemaining: number;
+    /** 谁把休息标记推到了终点（叫休息）。这个回合结束后休息，休息完回到 null */
+    breakCalledBy: Seat | null;
     /** 协会板下方的基础保护项目 */
     baseProjects: CardId[];
     /** 剩下的终局计分卡 */
@@ -150,15 +170,32 @@ export type Move =
     | { t: "keepCards"; keep: CardId[] }
     /** 建造行动：强度 = 建造卡所在的位置 + 花的 X 标记数。造哪几个（建造 I 只能 1 个），按顺序一个个造 */
     | { t: "build"; x: number; builds: BuildSpec[] }
+    /**
+     * 卡牌行动：强度 = 卡牌卡所在的位置 + X 标记数。先推休息轨 2 格，然后：
+     *  - snap：精选，从展示区第 snap 格（0 起）拿 1 张，不看声望。I 面强度 ≥ 5、II 面强度 ≥ 3 才行
+     *  - 不精选：I 面从牌库抽，抽完要弃的排成决定；II 面可以先带一批 draw（牌库几张 + 展示区哪几格），
+     *    没抽完的排成"继续抽"的决定
+     */
+    | { t: "cards"; x: number; snap?: number; draw?: DrawBatch }
     /** X 标记行动：这张行动卡挪到 1 号位，拿 1 个 X 标记 */
     | { t: "xToken"; card: ActionType }
     /** 回答一个待决定。choice 的样子看决定的种类 */
     | { t: "decide"; id: string; choice: DecisionChoice }
     | { t: "endTurn" };
 
+/** 卡牌 II 抽一批：从牌库抽 deck 张，再从展示区拿 slots 这几格（0 起，要在声望范围内） */
+export interface DrawBatch {
+    deck: number;
+    slots: number[];
+}
+
 export type DecisionChoice =
     /** 从展示区第 slot 格（0 起）拿；null 是不拿（只有一张都拿不到时才行） */
-    { kind: "takeFromDisplay"; slot: number | null };
+    | { kind: "takeFromDisplay"; slot: number | null }
+    /** 卡牌 II 继续抽一批 */
+    | ({ kind: "drawCards" } & DrawBatch)
+    /** 弃哪几张手牌 */
+    | { kind: "discardCards"; cards: CardId[] };
 
 // ---------- 事件（给日志和动画用） ----------
 
@@ -180,7 +217,20 @@ export type GameEvent =
     | { type: "action"; seat: Seat; card: ActionType; strength: number; x: number }
     | { type: "built"; seat: Seat; building: BuildingType; hexes: HexId[]; cost: number }
     | { type: "gain"; seat: Seat; what: "money" | "appeal" | "reputation" | "xToken" | "worker" | "conservation"; amount: number; why: string }
-    | { type: "tookFromDisplay"; seat: Seat; slot: number; card: CardId }
+    /** 从展示区拿了一张（拿的是哪张大家都看得到）。snap 是精选 */
+    | { type: "tookFromDisplay"; seat: Seat; slot: number; card: CardId; snap?: boolean }
+    /** 从牌库抽了牌：只有本人看得到是哪几张，别人看到张数 */
+    | { type: "drewCards"; seat: Seat; cards: CardId[]; privateTo: Seat }
+    /** 弃了手牌（背面朝上进弃牌堆）：只有本人看得到是哪几张 */
+    | { type: "discardedCards"; seat: Seat; cards: CardId[]; privateTo: Seat }
+    /** 牌库抽完了，弃牌堆洗成新牌库 */
+    | { type: "deckReshuffled"; count: number }
+    /** 休息标记往前走了 steps 格，还剩 remaining 格 */
+    | { type: "breakAdvanced"; seat: Seat; steps: number; remaining: number }
+    /** 走到终点：叫休息（这个回合结束后休息） */
+    | { type: "breakCalled"; seat: Seat }
+    /** 休息。displayDiscarded：展示区第 1、2 格弃掉的牌（本来就翻开着，大家都看过） */
+    | { type: "break"; calledBy: Seat; displayDiscarded: CardId[] }
     | { type: "displayRefilled"; cards: (CardId | null)[] }
     | { type: "xTokenAction"; seat: Seat; card: ActionType }
     | { type: "turn"; seat: Seat };
@@ -222,4 +272,8 @@ export type RuleError =
     | "kiosk-too-close"
     | "wrong-choice"
     | "out-of-range"
-    | "empty-slot";
+    | "empty-slot"
+    | "snap-too-weak"
+    | "not-upgraded"
+    | "wrong-draw-count"
+    | "not-in-hand";

@@ -32,6 +32,11 @@ export function checkInvariants(state: GameState): string[] {
     if (b.breakRemaining < 0 || b.breakRemaining > BREAK_TRACK_LENGTH[state.options.playerCount]) {
         problems.push(`休息标记出界：还剩 ${b.breakRemaining} 格`);
     }
+    if ((b.breakRemaining === 0) !== (b.breakCalledBy !== null)) problems.push("休息标记在终点和“有人叫了休息”对不上");
+    if (b.display.length !== 6) problems.push(`展示区不是 6 格：${b.display.length}`);
+    if (state.phase === "actions" && !state.acted && b.display.some((c) => c === null) && b.deck.length + b.discard.length > 0) {
+        problems.push("回合开始时展示区有空格没补");
+    }
 
     for (const p of state.players) {
         const who = `座位 ${p.seat}`;

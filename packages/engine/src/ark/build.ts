@@ -9,7 +9,7 @@ import { clone } from "./clone.js";
 import type { PlacementBonus } from "./content/maps/index.js";
 import { reputationRange } from "./display.js";
 import { activateWorker, gainAppeal, gainMoney, gainReputation, gainXTokens } from "./resources.js";
-import { finishMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
+import { beginMainAction, endMainAction, isUpgraded, validateMainAction } from "./turn.js";
 import type { BuildSpec, GameEvent, GameState, RuleError, Seat } from "./types.js";
 import { isMapFull, mapHexes, validatePlacement } from "./zoo.js";
 
@@ -17,23 +17,25 @@ export function validateBuild(state: GameState, seat: Seat, x: number, builds: B
     const err = validateMainAction(state, seat, x);
     if (err !== null) return err;
     // 在拷贝上真的造一遍：钱是一个一个付的，前一个盖到的奖励可能给后一个付钱
-    return runBuild(clone(state), seat, x, builds, []);
+    const copy = clone(state);
+    const strength = beginMainAction(copy, seat, "build", x, []);
+    return runBuild(copy, seat, strength, builds, []);
 }
 
 export function applyBuild(state: GameState, seat: Seat, x: number, builds: BuildSpec[]): GameEvent[] {
     const events: GameEvent[] = [];
-    const err = runBuild(state, seat, x, builds, events);
+    const strength = beginMainAction(state, seat, "build", x, events);
+    const err = runBuild(state, seat, strength, builds, events);
     if (err !== null) throw new Error(`不能造：${err}`);
-    finishMainAction(state, seat, "build", x, events);
+    endMainAction(state, seat, "build");
     return events;
 }
 
-function runBuild(state: GameState, seat: Seat, x: number, builds: BuildSpec[], events: GameEvent[]): RuleError | null {
+function runBuild(state: GameState, seat: Seat, strength: number, builds: BuildSpec[], events: GameEvent[]): RuleError | null {
     if (builds.length === 0) return "nothing-to-do";
     const upgraded = isUpgraded(state, seat, "build");
     if (!upgraded && builds.length > 1) return "too-many-buildings";
     if (new Set(builds.map((b) => b.building)).size !== builds.length) return "same-building-twice";
-    const strength = strengthOf(state, seat, "build", x);
     if (builds.reduce((s, b) => s + BUILDINGS[b.building].size, 0) > strength) return "too-big";
 
     const p = state.players[seat];

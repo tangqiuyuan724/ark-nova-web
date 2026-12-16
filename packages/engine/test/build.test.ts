@@ -278,6 +278,19 @@ describe("建造行动", () => {
     });
 });
 
+describe("X 标记在行动开始前花掉（规则书第 8 页）", () => {
+    it("手上 5 个、用 1 个建造、盖到 +1 X 标记：最后还是 5 个（新拿的不会因为满了被丢掉）", () => {
+        const s = started(2);
+        const seat = s.turn!;
+        putCard(s, seat, "build", 0); // 强度 1，加 1 个 X 标记 = 2
+        s.players[seat].xTokens = 5;
+        // "0,1" 是 +1 X 标记的格子，"0,2" 挨着开局的贩售亭
+        const r = applyMove(s, seat, build(1, { building: "enclosure2", hexes: ["0,1", "0,2"] }));
+        expect(r.state.players[seat].xTokens).toBe(5);
+        expect(r.events[0]).toMatchObject({ type: "action", card: "build", strength: 2, x: 1 });
+    });
+});
+
 describe("X 标记行动（规则书第 18 页）", () => {
     it("任选一张行动卡挪到 1 号位，拿 1 个 X 标记；已经有 5 个就不行", () => {
         const s = started();
@@ -292,20 +305,15 @@ describe("X 标记行动（规则书第 18 页）", () => {
 });
 
 describe("随机走", () => {
-    // 现在只有建造和 X 标记行动：钱花光、X 标记攒满 5 个就没得走了（M1-3 有了卡牌行动就不会）。
-    // 走到这一步就停，并且确认确实是这个原因
-    it.each([2, 3, 4] as PlayerCount[])("%i 人局：随机电脑最多走 300 步，每一步都过不变量", (n) => {
+    // M1-3 有了卡牌行动，任何时候都有路可走（M1-2 时钱花光、X 标记攒满会卡住）
+    it.each([2, 3, 4] as PlayerCount[])("%i 人局：随机电脑走 300 步，每一步都有路可走、都过不变量", (n) => {
         for (const seed of [1, 2, 3]) {
             const random = seeded(seed * 100 + n);
             let s = createGame({ playerCount: n }, `random-${n}-${seed}`);
             for (let step = 0; step < 300; step++) {
                 const seat = seatsToAct(s)[0];
                 const moves = getLegalMoves(s, seat);
-                if (moves.length === 0) {
-                    expect(s.players[seat].xTokens).toBe(5);
-                    expect(s.acted).toBe(false);
-                    break;
-                }
+                expect(moves.length).toBeGreaterThan(0);
                 s = applyMove(s, seat, pickRandomMove(moves, random)).state;
                 expect(checkInvariants(s)).toEqual([]);
             }

@@ -1,5 +1,6 @@
 // 执行指令：validateMove 先查能不能走，applyMove 再走。都是纯函数，不改传进来的局面。
 import { applyBuild, validateBuild } from "./build.js";
+import { applyCards, validateCards } from "./cardsAction.js";
 import { clone } from "./clone.js";
 import { applyDecide, validateDecide } from "./decide.js";
 import { applyEndTurn, applyXTokenAction, validateEndTurn, validateXTokenAction } from "./turn.js";
@@ -12,6 +13,8 @@ export function validateMove(state: GameState, seat: Seat, move: Move): RuleErro
             return validateKeepCards(state, seat, move.keep);
         case "build":
             return validateBuild(state, seat, move.x, move.builds);
+        case "cards":
+            return validateCards(state, seat, move.x, move.snap, move.draw);
         case "xToken":
             return validateXTokenAction(state, seat);
         case "decide":
@@ -32,6 +35,9 @@ export function applyMove(before: GameState, seat: Seat, move: Move): Applied {
             break;
         case "build":
             events = applyBuild(state, seat, move.x, move.builds);
+            break;
+        case "cards":
+            events = applyCards(state, seat, move.x, move.snap, move.draw);
             break;
         case "xToken":
             events = applyXTokenAction(state, seat, move.card);

@@ -1,5 +1,6 @@
 // 待决定。按 id 认；同一个人的几个决定可以自己挑先后。
-// 现在只有"从声望范围内的展示区拿 1 张"。
+// 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
+import { applyDrawBatch, discardFromHand, queueDiscard, validateDiscardCards, validateDrawBatch } from "./cardsAction.js";
 import type { Decision, DecisionChoice, GameEvent, GameState, RuleError, Seat } from "./types.js";
 
 export function findDecision(state: GameState, seat: Seat, id: string): Decision | undefined {
@@ -26,6 +27,12 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             if (state.board.display[choice.slot] === null) return "empty-slot";
             return null;
         }
+        case "drawCards":
+            if (choice.kind !== "drawCards") return "wrong-choice";
+            return validateDrawBatch(state, choice, d.remaining, d.range);
+        case "discardCards":
+            if (choice.kind !== "discardCards") return "wrong-choice";
+            return validateDiscardCards(state, seat, choice.cards, d.count);
     }
 }
 
@@ -39,5 +46,13 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         state.players[seat].hand.push(card);
         events.push({ type: "tookFromDisplay", seat, slot: choice.slot, card });
     }
+    if (choice.kind === "drawCards" && d.kind === "drawCards") {
+        applyDrawBatch(state, seat, choice, events);
+        const remaining = d.remaining - choice.deck - choice.slots.length;
+        // 还没抽完：换一个新编号的决定接着抽（旧的已经拿掉了）；抽完了：要弃的排上
+        if (remaining > 0) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining });
+        else queueDiscard(state, seat, d.thenDiscard);
+    }
+    if (choice.kind === "discardCards") discardFromHand(state, seat, choice.cards, events);
     return events;
 }

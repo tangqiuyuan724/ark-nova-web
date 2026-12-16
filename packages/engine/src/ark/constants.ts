@@ -36,3 +36,18 @@ export const FIRST_SLOT_ACTION: ActionType = "animals";
 
 /** 吸引力按座次的起点：先手 0，第二位 1……（规则书第 5 页 C1） */
 export const START_APPEAL_BY_ORDER = [0, 1, 2, 3] as const;
+
+/** 卡牌行动：强度 1~5（5 以上按 5）抽几张、弃几张（基础行动卡的图） */
+export const CARDS_I_DRAW = [1, 1, 2, 2, 3] as const;
+export const CARDS_I_DISCARD = [1, 0, 1, 0, 1] as const;
+export const CARDS_II_DRAW = [1, 2, 2, 3, 4] as const;
+export const CARDS_II_DISCARD = [0, 1, 0, 1, 1] as const;
+/** 精选要多少强度：I 面 5，II 面 3（规则书第 9 页） */
+export const SNAP_MIN_I = 5;
+export const SNAP_MIN_II = 3;
+/** 卡牌行动先推休息轨几格（规则书第 9 页） */
+export const CARDS_BREAK_STEPS = 2;
+/** 叫休息的人拿几个 X 标记（规则书第 7 页 The Break Track） */
+export const BREAK_CALLER_X_TOKENS = 1;
+/** 休息时展示区弃掉前几格（规则书第 18 页） */
+export const BREAK_DISPLAY_DISCARD = 2;

@@ -5,6 +5,7 @@
 //  - 别人待决定里的牌（开局发给他的 8 张）
 //  - 展示区：开局翻开之前
 //  - 弃牌堆：背面朝上（你定的），只留张数
+//  - 事件：别人抽到、弃掉的是哪几张（从展示区拿的是公开的）
 // viewer 是 null 时是旁观的人：谁的手牌都看不到。
 import { clone } from "./clone.js";
 import { HIDDEN, type CardId, type Decision, type GameEvent, type GameState, type Seat } from "./types.js";
@@ -38,6 +39,8 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "keepCards":
             return { ...d, options: hide(d.options) };
         case "takeFromDisplay":
+        case "drawCards":
+        case "discardCards":
             return clone(d);
     }
 }
@@ -46,6 +49,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
 export function eventsForViewer(events: readonly GameEvent[], viewer: Seat | null): GameEvent[] {
     return events.map((e) => {
         if (e.type === "keptCards" && e.privateTo !== viewer) return { ...e, cards: hide(e.cards), discarded: hide(e.discarded) };
+        if ((e.type === "drewCards" || e.type === "discardedCards") && e.privateTo !== viewer) return { ...e, cards: hide(e.cards) };
         return e;
     });
 }

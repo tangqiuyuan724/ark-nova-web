@@ -2,9 +2,13 @@
 //  - 开局选牌：从 8 张里留 4 张，70 种
 //  - 有待决定：只能回答待决定
 //  - 还没做主行动：X 标记行动、建造（只列"不花 X 标记、造 1 个建筑"的走法；造好几个、花 X 标记的走法
-//    validateMove 认，但不一个个列出来，组合太多。随机电脑够用，M6 的电脑再细挑）
+//    validateMove 认，但不一个个列出来，组合太多。随机电脑够用，M6 的电脑再细挑）、
+//    卡牌（不花 X 标记：普通抽牌一种，能精选时每个有牌的格子一种）
+//  - 卡牌 II 继续抽：从牌库抽 1 张、把剩下的都从牌库抽、拿声望范围内展示区的某一格
+//  - 弃牌：手牌里挑几张的所有组合
 //  - 主行动做完：结束回合
 import { BUILD_COST_PER_HEX, BUILDING_TYPES, BUILDINGS } from "./buildings.js";
+import { cardsTable } from "./cardsAction.js";
 import { takeableSlots } from "./decide.js";
 import { placements } from "./hex.js";
 import { ACTION_TYPES, MAX_X_TOKENS } from "./constants.js";
@@ -31,10 +35,22 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
     const mine = state.pending.filter((d) => d.seat === seat);
     if (mine.length > 0) {
         return mine.flatMap((d): Move[] => {
-            if (d.kind !== "takeFromDisplay") return [];
-            const slots = takeableSlots(state, d.range);
-            if (slots.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot: null } }];
-            return slots.map((slot) => ({ t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot } }));
+            switch (d.kind) {
+                case "keepCards":
+                    return [];
+                case "takeFromDisplay": {
+                    const slots = takeableSlots(state, d.range);
+                    if (slots.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot: null } }];
+                    return slots.map((slot) => ({ t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot } }));
+                }
+                case "drawCards": {
+                    const batches = [{ deck: 1, slots: [] as number[] }, ...takeableSlots(state, d.range).map((s) => ({ deck: 0, slots: [s] }))];
+                    if (d.remaining > 1) batches.push({ deck: d.remaining, slots: [] });
+                    return batches.map((b) => ({ t: "decide", id: d.id, choice: { kind: "drawCards", ...b } }));
+                }
+                case "discardCards":
+                    return combinations(state.players[seat].hand, d.count).map((cards) => ({ t: "decide", id: d.id, choice: { kind: "discardCards", cards } }));
+            }
         });
     }
 
@@ -45,6 +61,12 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
         for (const card of ACTION_TYPES) moves.push({ t: "xToken", card });
     }
     for (const b of singleBuildOptions(state, seat)) moves.push({ t: "build", x: 0, builds: [b] });
+    moves.push({ t: "cards", x: 0 });
+    if (cardsTable(isUpgraded(state, seat, "cards"), strengthOf(state, seat, "cards", 0)).snap) {
+        state.board.display.forEach((c, snap) => {
+            if (c !== null) moves.push({ t: "cards", x: 0, snap });
+        });
+    }
     return moves;
 }
 
