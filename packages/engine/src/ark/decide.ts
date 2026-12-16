@@ -2,13 +2,21 @@
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
 import { playAnimal, validateAnimalPlay } from "./animals.js";
 import { afterBuilding } from "./build.js";
+import { checkPartnerZoo, checkUniversity, gainPartnerZoo, gainUniversity } from "./association.js";
+import { activateWorker } from "./bonuses.js";
+import { continueBreak } from "./breakTrack.js";
+import { gainMoney } from "./resources.js";
+import { takeBonusTile } from "./tiles.js";
+import { CONSERVATION_TILE_MONEY } from "./tracks.js";
+import type { ContinentTag } from "./content/index.js";
 import { playSponsor, validateSponsorPlay } from "./sponsors.js";
 import { sponsorById } from "./content/index.js";
 import { isUpgraded } from "./turn.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
 import type { HexId } from "./hex.js";
+import type { BuildingType } from "./buildings.js";
 import { applyDrawBatch, discardFromHand, queueDiscard, validateDiscardCards, validateDrawBatch } from "./cardsAction.js";
-import type { Decision, DecisionChoice, GameEvent, GameState, RuleError, Seat } from "./types.js";
+import type { Decision, DecisionChoice, GameEvent, GameState, RuleError, Seat, UniversityId } from "./types.js";
 
 export function findDecision(state: GameState, seat: Seat, id: string): Decision | undefined {
     return state.pending.find((d) => d.id === id && d.seat === seat);
@@ -23,7 +31,43 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
     if (state.phase === "ended") return "game-over";
     const d = findDecision(state, seat, id);
     if (d === undefined) return "no-such-decision";
+    const p = state.players[seat];
     switch (d.kind) {
+        case "conservation2":
+            if (choice.kind !== "conservation2") return "wrong-choice";
+            if (choice.upgrade !== undefined) {
+                const c = p.actionSlots.find((a) => a.type === choice.upgrade);
+                if (c === undefined) return "wrong-choice";
+                return c.upgraded ? "already-upgraded" : null;
+            }
+            return p.workers.lying > 0 ? null : "wrong-choice";
+        case "conservationTile":
+            if (choice.kind !== "conservationTile") return "wrong-choice";
+            if (choice.tile === null) return null;
+            return Number.isInteger(choice.tile) && choice.tile >= 0 && choice.tile < state.board.bonusTiles[d.space].length ? null : "wrong-choice";
+        case "placeMultiplier":
+            if (choice.kind !== "placeMultiplier") return "wrong-choice";
+            return p.actionSlots.some((a) => a.type === choice.card) ? null : "wrong-choice";
+        case "takeUniversity":
+            if (choice.kind !== "takeUniversity") return "wrong-choice";
+            if (choice.university === null) return universityOptions(state, seat).length === 0 ? null : "wrong-choice";
+            return checkUniversity(state, seat, choice.university);
+        case "takePartnerZoo":
+            if (choice.kind !== "takePartnerZoo") return "wrong-choice";
+            if (choice.continent === null) return partnerZooOptions(state, seat).length === 0 ? null : "wrong-choice";
+            return checkPartnerZoo(state, seat, choice.continent, isUpgraded(state, seat, "association"));
+        case "sponsorForMoney": {
+            if (choice.kind !== "sponsorForMoney") return "wrong-choice";
+            if (choice.play === null) return null;
+            if (choice.play.from !== "hand") return "wrong-choice";
+            const card = sponsorById(choice.play.card);
+            if (card === undefined) return "not-a-sponsor";
+            if (p.money < card.strength) return "not-enough-money";
+            return validateSponsorPlay(state, seat, choice.play, isUpgraded(state, seat, "sponsors"), Number.MAX_SAFE_INTEGER);
+        }
+        case "discardFinalScoring":
+            if (choice.kind !== "discardFinalScoring") return "wrong-choice";
+            return p.finalScoring.includes(choice.card) ? null : "not-in-hand";
         case "keepCards":
             return "wrong-choice"; // 开局选牌用 keepCards 指令
         case "takeFromDisplay": {
@@ -56,10 +100,10 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return validateSponsorPlay(state, seat, choice.play, isUpgraded(state, seat, "sponsors"), d.budget);
         case "manual":
             return choice.kind === "manualDone" ? null : "wrong-choice";
-        case "freeEnclosure2": {
-            if (choice.kind !== "freeEnclosure2") return "wrong-choice";
-            if (choice.hexes === null) return freeEnclosure2Options(state, seat).length === 0 ? null : "wrong-choice";
-            return validatePlacement(state.players[seat], "enclosure2", choice.hexes, isUpgraded(state, seat, "build"));
+        case "freeEnclosure": {
+            if (choice.kind !== "freeEnclosure") return "wrong-choice";
+            if (choice.hexes === null) return freeEnclosureOptions(state, seat, d.size).length === 0 ? null : "wrong-choice";
+            return validatePlacement(state.players[seat], enclosureOf(d.size), choice.hexes, isUpgraded(state, seat, "build"));
         }
     }
 }
@@ -87,26 +131,79 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         const budget = d.budget - sponsorById(choice.play.card)!.strength;
         if (budget > 0) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, budget });
     }
+    if (choice.kind === "conservation2") {
+        if (choice.upgrade !== undefined) {
+            state.players[seat].actionSlots.find((a) => a.type === choice.upgrade)!.upgraded = true;
+            events.push({ type: "upgraded", seat, card: choice.upgrade });
+        } else {
+            activateWorker(state, seat, "保护点 2 格", events);
+        }
+    }
+    if (choice.kind === "conservationTile" && d.kind === "conservationTile") {
+        if (choice.tile === null) {
+            gainMoney(state, seat, CONSERVATION_TILE_MONEY, `保护点 ${d.space} 格`, events);
+        } else {
+            const [tile] = state.board.bonusTiles[d.space].splice(choice.tile, 1); // 拿走的板块移出游戏
+            events.push({ type: "bonusTile", seat, tile, space: d.space });
+            takeBonusTile(state, seat, tile, events);
+        }
+    }
+    if (choice.kind === "placeMultiplier") {
+        const c = state.players[seat].actionSlots.find((a) => a.type === choice.card)!;
+        c.multipliers = (c.multipliers ?? 0) + 1;
+    }
+    if (choice.kind === "takeUniversity" && choice.university !== null) gainUniversity(state, seat, choice.university, events);
+    if (choice.kind === "takePartnerZoo" && choice.continent !== null) gainPartnerZoo(state, seat, choice.continent, events);
+    if (choice.kind === "sponsorForMoney" && choice.play !== null) {
+        const level = sponsorById(choice.play.card)!.strength;
+        state.players[seat].money -= level;
+        events.push({ type: "gain", seat, what: "money", amount: -level, why: "奖励板块：付钱打赞助商" });
+        playSponsor(state, seat, choice.play, events);
+    }
+    if (choice.kind === "discardFinalScoring") {
+        const p = state.players[seat];
+        p.finalScoring = p.finalScoring.filter((c) => c !== choice.card);
+        state.board.finalScoringDeck.push(choice.card); // 背面朝上放到剩下那叠的底下
+        events.push({ type: "finalScoringDiscarded", seat, card: choice.card, privateTo: seat });
+    }
     if (choice.kind === "upgradeAction") {
         state.players[seat].actionSlots.find((a) => a.type === choice.card)!.upgraded = true;
         events.push({ type: "upgraded", seat, card: choice.card });
     }
-    if (choice.kind === "freeEnclosure2" && choice.hexes !== null) {
+    if (choice.kind === "freeEnclosure" && d.kind === "freeEnclosure" && choice.hexes !== null) {
         const hexes = [...choice.hexes];
-        state.players[seat].buildings.push({ type: "enclosure2", hexes, occupied: false });
-        events.push({ type: "built", seat, building: "enclosure2", hexes: [...hexes], cost: 0 });
-        afterBuilding(state, seat, { building: "enclosure2", hexes }, events);
+        const building = enclosureOf(d.size);
+        state.players[seat].buildings.push({ type: building, hexes, occupied: false });
+        events.push({ type: "built", seat, building, hexes: [...hexes], cost: 0 });
+        afterBuilding(state, seat, { building, hexes }, events);
     }
     if (choice.kind === "playAnimal" && d.kind === "playAnimal" && choice.play !== null) {
         playAnimal(state, seat, choice.play, events);
         if (d.remaining > 1) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining: d.remaining - 1 });
     }
+    // 休息里：这一步的都选完了就往下走
+    if (state.phase === "break") continueBreak(state, events);
     return events;
 }
 
-/** 免费的 2 格饲养区能放的每一种位置（照常的放置规则） */
-export function freeEnclosure2Options(state: GameState, seat: Seat): HexId[][] {
+/** size 格的标准饲养区 */
+export const enclosureOf = (size: number) => `enclosure${size}` as BuildingType;
+
+/** 免费的 size 格标准饲养区能放的每一种位置（照常的放置规则） */
+export function freeEnclosureOptions(state: GameState, seat: Seat, size: number): HexId[][] {
     const p = state.players[seat];
     const upgraded = isUpgraded(state, seat, "build");
-    return candidatePlacements(p, "enclosure2").filter((hexes) => validatePlacement(p, "enclosure2", hexes, upgraded) === null);
+    const building = enclosureOf(size);
+    return candidatePlacements(p, building).filter((hexes) => validatePlacement(p, building, hexes, upgraded) === null);
+}
+
+/** 奖励板块"拿一所大学"能拿的 */
+export function universityOptions(state: GameState, seat: Seat): UniversityId[] {
+    return state.board.universities.filter((u) => checkUniversity(state, seat, u) === null);
+}
+
+/** 奖励板块"拿一个伙伴动物园"能拿的 */
+export function partnerZooOptions(state: GameState, seat: Seat): ContinentTag[] {
+    const upgraded = isUpgraded(state, seat, "association");
+    return state.board.partnerZoos.filter((c) => checkPartnerZoo(state, seat, c, upgraded) === null);
 }

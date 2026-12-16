@@ -250,17 +250,35 @@ describe("休息轨（规则书第 7、9、18 页）", () => {
         expect(r.events).toContainEqual({ type: "breakCalled", seat });
         expect(checkInvariants(r.state)).toEqual([]);
 
-        // 结束回合：先补展示区，再休息：第 1、2 格弃掉，其余往前挪，补满；休息标记回起点
+        // 结束回合：先补展示区，再休息。① 手牌超过 3 张的先弃（两个人都超了，同时弃）
         const display = r.state.board.display;
         const discardBefore = r.state.board.discard.length;
         const deckTop = r.state.board.deck.slice(0, 2);
         r = applyMove(r.state, seat, { t: "endTurn" });
-        expect(r.state.board.display).toEqual([...display.slice(2), ...deckTop]);
-        expect(r.state.board.discard).toHaveLength(discardBefore + 2);
-        expect(r.state.board.breakRemaining).toBe(BREAK_TRACK_LENGTH[2]);
-        expect(r.state.board.breakCalledBy).toBeNull();
-        expect(r.events).toContainEqual({ type: "break", calledBy: seat, displayDiscarded: display.slice(0, 2) });
+        expect(r.state.phase).toBe("break");
+        expect(r.state.turn).toBeNull();
+        const discards = r.state.pending.filter((d) => d.kind === "discardCards");
+        expect(discards.map((d) => d.seat).sort()).toEqual([0, 1]);
         expect(checkInvariants(r.state)).toEqual([]);
+        let t = r.state;
+        const events = [];
+        for (const d of discards) {
+            const hand = t.players[d.seat].hand;
+            const count = (d as { count: number }).count;
+            const rr = applyMove(t, d.seat, { t: "decide", id: d.id, choice: { kind: "discardCards", cards: hand.slice(0, count) } });
+            events.push(...rr.events);
+            t = rr.state;
+        }
+        // 都弃完：④ 展示区第 1、2 格弃掉，其余往前挪，补满；⑥ 休息标记回起点，轮到下一个人
+        expect(t.players.every((p) => p.hand.length <= 3)).toBe(true);
+        expect(t.board.display).toEqual([...display.slice(2), ...deckTop]);
+        expect(t.board.discard).toHaveLength(discardBefore + 2 + discards.reduce((n, d) => n + (d as { count: number }).count, 0));
+        expect(t.board.breakRemaining).toBe(BREAK_TRACK_LENGTH[2]);
+        expect(t.board.breakCalledBy).toBeNull();
+        expect(t.phase).toBe("actions");
+        expect(t.turn).toBe((seat + 1) % 2);
+        expect(events).toContainEqual({ type: "break", calledBy: seat, displayDiscarded: display.slice(0, 2) });
+        expect(checkInvariants(t)).toEqual([]);
     });
 
     it("已经有人叫了休息，同一回合再推也不动、不再拿 X 标记", () => {

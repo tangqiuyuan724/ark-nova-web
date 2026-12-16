@@ -11,7 +11,7 @@ import type { GameEvent, GameState, Seat } from "./types.js";
 
 /** 拿一个地图奖励。要选的（拿哪张牌、升级哪张卡、饲养区放哪）排成决定 */
 export function takeMapBonus(state: GameState, seat: Seat, bonus: MapBonus, why: string, events: GameEvent[]) {
-    const decide = (d: { kind: "takeFromDisplay"; range: number } | { kind: "upgradeAction" } | { kind: "freeEnclosure2" }) =>
+    const decide = (d: { kind: "takeFromDisplay"; range: number } | { kind: "upgradeAction" } | { kind: "freeEnclosure"; size: number }) =>
         state.pending.push({ id: `d${state.decisionSeq++}`, seat, ...d });
     switch (bonus) {
         case "money5":
@@ -41,7 +41,7 @@ export function takeMapBonus(state: GameState, seat: Seat, bonus: MapBonus, why:
         case "displayCard":
             return void decide({ kind: "takeFromDisplay", range: DISPLAY_SIZE });
         case "enclosure2":
-            return void decide({ kind: "freeEnclosure2" });
+            return void decide({ kind: "freeEnclosure", size: 2 });
     }
 }
 

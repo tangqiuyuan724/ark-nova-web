@@ -1,7 +1,7 @@
 // 回合的框架（规则书第 8 页 A Turn / The 5 Action Cards）：
 // 选一张行动卡 → 设 X 标记 → 做行动 → 这张卡挪到 1 号位，原来在它左边的往右挪一格 → 结束回合。
 import { MAX_X_TOKENS } from "./constants.js";
-import { runBreak } from "./breakTrack.js";
+import { startBreak } from "./breakTrack.js";
 import { refillDisplay } from "./display.js";
 import { gainXTokens } from "./resources.js";
 import type { ActionType, GameEvent, GameState, RuleError, Seat } from "./types.js";
@@ -81,13 +81,16 @@ export function validateEndTurn(state: GameState, seat: Seat): RuleError | null 
     return null;
 }
 
-/** 补展示区；有人叫了休息就休息；轮到下一个人。终局在 M1-8 加 */
+/** 补展示区；有人叫了休息就进休息（休息完才轮到下一个人）；不然轮到下一个人。终局在 M1-8 加 */
 export function applyEndTurn(state: GameState, seat: Seat): GameEvent[] {
     const events: GameEvent[] = [];
     refillDisplay(state, events);
-    runBreak(state, events);
     const order = state.turnOrder;
     const next = order[(order.indexOf(seat) + 1) % order.length];
+    if (state.board.breakCalledBy !== null) {
+        startBreak(state, next, events);
+        return events;
+    }
     state.turn = next;
     state.acted = false;
     events.push({ type: "turn", seat: next });

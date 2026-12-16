@@ -44,9 +44,16 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "discardCards":
         case "playAnimal":
         case "upgradeAction":
-        case "freeEnclosure2":
+        case "freeEnclosure":
         case "playSponsor":
         case "manual":
+        case "conservation2":
+        case "conservationTile":
+        case "placeMultiplier":
+        case "takeUniversity":
+        case "takePartnerZoo":
+        case "sponsorForMoney":
+        case "discardFinalScoring":
             return clone(d);
     }
 }
@@ -57,6 +64,7 @@ export function eventsForViewer(events: readonly GameEvent[], viewer: Seat | nul
         if (e.type === "keptCards" && e.privateTo !== viewer) return { ...e, cards: hide(e.cards), discarded: hide(e.discarded) };
         if ((e.type === "drewCards" || e.type === "discardedCards") && e.privateTo !== viewer) return { ...e, cards: hide(e.cards) };
         if (e.type === "manual" && e.seat !== viewer) return { ...e, op: hideManualOp(e.op) };
+        if (e.type === "finalScoringDiscarded" && e.privateTo !== viewer) return { ...e, card: HIDDEN };
         return e;
     });
 }

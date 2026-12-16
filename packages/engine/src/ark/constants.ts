@@ -88,3 +88,6 @@ export const RELEASE_SIZE = [
 /** 手牌上限：3，有那所大学 5（规则书第 18 页，M1-7 用） */
 export const HAND_LIMIT = 3;
 export const HAND_LIMIT_UNIVERSITY = 5;
+
+/** 基础版 9 块奖励板块（你 12-17 确认的；5 元、唤醒工人、升级是轨道上固定的奖励，不是板块） */
+export const BONUS_TILES = ["reputation2", "xToken3", "enclosure3", "draw3", "money10", "multiplier", "university", "partnerZoo", "sponsorMoney"] as const;

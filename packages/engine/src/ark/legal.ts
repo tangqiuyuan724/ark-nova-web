@@ -8,7 +8,7 @@
 //  - 弃牌：手牌里挑几张的所有组合
 //  - 动物：不花 X 标记时能打的每一只、每一个能住的饲养区（II 面强度 5 时都带上 +1 声望）；第二只的决定同样列，外加"不打了"
 //  - 协会：不花 X 标记、只做 1 项任务的每一种做法（II 面再各加一个"顺便捐一次"）；几项一起做的 validateMove 认，不列
-//  - 升级行动卡、免费 2 格饲养区的决定：每一种
+//  - 升级行动卡、免费饲养区的决定：每一种
 //  - 赞助商：推休息标记拿钱一种；不花 X 标记能打的每一张（带独特建筑的列出每一种放法）；再打一张的决定同样列，外加"不打了"
 //  - 手动结算的决定：只列"结算完了"（工具箱的每一步 validateMove 认，不列）
 //  - 主行动做完：结束回合
@@ -20,10 +20,11 @@ import { clone } from "./clone.js";
 import { ACTION_TYPES, ANIMALS_II_REPUTATION_MIN, MAX_X_TOKENS } from "./constants.js";
 import { projectById, sponsorById } from "./content/index.js";
 import { zooMap } from "./content/maps/index.js";
-import { freeEnclosure2Options, takeableSlots } from "./decide.js";
+import { freeEnclosureOptions, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
 import { reputationRange } from "./display.js";
 import { gainReputation } from "./resources.js";
 import { validateSponsorPlay } from "./sponsors.js";
+import { waitingForFinalDiscards } from "./move.js";
 import { isUpgraded, strengthOf } from "./turn.js";
 import { isKeepDecision, type AssociationTask, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
@@ -42,9 +43,12 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
         if (d === undefined) return [];
         return combinations(d.options, d.keep).map((keep) => ({ t: "keepCards", keep }));
     }
-    if (state.phase !== "actions" || state.turn !== seat) return [];
-
-    const mine = state.pending.filter((d) => d.seat === seat);
+    // 大家要弃终局计分卡时，弃完之前只能弃这张
+    const waiting = waitingForFinalDiscards(state);
+    // 自己有待决定（不管是不是轮到自己：休息里、别人到了保护点 10 时）就先回答
+    const mine = state.pending.filter((d) => d.seat === seat && (!waiting || d.kind === "discardFinalScoring"));
+    if (waiting && mine.length === 0) return [];
+    if (mine.length === 0 && (state.phase !== "actions" || state.turn !== seat)) return [];
     if (mine.length > 0) {
         return mine.flatMap((d): Move[] => {
             switch (d.kind) {
@@ -80,10 +84,35 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                     }));
                 case "manual":
                     return [{ t: "decide", id: d.id, choice: { kind: "manualDone" } }];
-                case "freeEnclosure2": {
-                    const options = freeEnclosure2Options(state, seat);
-                    if (options.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "freeEnclosure2", hexes: null } }];
-                    return options.map((hexes) => ({ t: "decide", id: d.id, choice: { kind: "freeEnclosure2", hexes } }));
+                case "conservation2": {
+                    const p = state.players[seat];
+                    const out: Move[] = p.actionSlots.filter((c) => !c.upgraded).map((c) => ({ t: "decide", id: d.id, choice: { kind: "conservation2", upgrade: c.type } }));
+                    if (p.workers.lying > 0) out.push({ t: "decide", id: d.id, choice: { kind: "conservation2" } });
+                    return out;
+                }
+                case "conservationTile":
+                    return [null, ...state.board.bonusTiles[d.space].map((_, i) => i)].map((tile) => ({ t: "decide", id: d.id, choice: { kind: "conservationTile", tile } }));
+                case "placeMultiplier":
+                    return ACTION_TYPES.map((card) => ({ t: "decide", id: d.id, choice: { kind: "placeMultiplier", card } }));
+                case "takeUniversity": {
+                    const opts = universityOptions(state, seat);
+                    return (opts.length === 0 ? [null] : opts).map((university) => ({ t: "decide", id: d.id, choice: { kind: "takeUniversity", university } }));
+                }
+                case "takePartnerZoo": {
+                    const opts = partnerZooOptions(state, seat);
+                    return (opts.length === 0 ? [null] : opts).map((continent) => ({ t: "decide", id: d.id, choice: { kind: "takePartnerZoo", continent } }));
+                }
+                case "sponsorForMoney": {
+                    const p = state.players[seat];
+                    const plays = sponsorPlayOptions(state, seat, Number.MAX_SAFE_INTEGER).filter((x) => x.from === "hand" && p.money >= sponsorById(x.card)!.strength);
+                    return [null, ...plays].map((play) => ({ t: "decide", id: d.id, choice: { kind: "sponsorForMoney", play } }));
+                }
+                case "discardFinalScoring":
+                    return state.players[seat].finalScoring.map((card) => ({ t: "decide", id: d.id, choice: { kind: "discardFinalScoring", card } }));
+                case "freeEnclosure": {
+                    const options = freeEnclosureOptions(state, seat, d.size);
+                    if (options.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "freeEnclosure", hexes: null } }];
+                    return options.map((hexes) => ({ t: "decide", id: d.id, choice: { kind: "freeEnclosure", hexes } }));
                 }
             }
         });
@@ -126,9 +155,16 @@ export function singleBuildOptions(state: GameState, seat: Seat): BuildSpec[] {
 }
 
 /** 现在有谁能走（开局选牌时是所有还没选的人） */
+/**
+ * 现在有谁能走：开局选牌时是还没选的人；休息里是有待决定的人；大家要弃终局计分卡时是还没弃的人；
+ * 行动阶段是轮到的人，再加上有待决定的别人（排在前面，随机电脑先替他们答掉）
+ */
 export function seatsToAct(state: GameState): Seat[] {
-    if (state.phase === "setup") return state.pending.filter((d) => d.kind === "keepCards").map((d) => d.seat);
-    if (state.phase === "actions" && state.turn !== null) return [state.turn];
+    if (waitingForFinalDiscards(state)) return [...new Set(state.pending.filter((d) => d.kind === "discardFinalScoring").map((d) => d.seat))];
+    const withPending = [...new Set(state.pending.map((d) => d.seat))];
+    if (state.phase === "setup") return withPending;
+    if (state.phase === "break") return withPending;
+    if (state.phase === "actions" && state.turn !== null) return [...withPending.filter((s) => s !== state.turn), state.turn];
     return [];
 }
 

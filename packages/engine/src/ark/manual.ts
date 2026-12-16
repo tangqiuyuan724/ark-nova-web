@@ -32,8 +32,12 @@ const MAX_DRAW = 10;
 const MAX_DELTA = 50;
 
 export function validateManual(state: GameState, seat: Seat, op: ManualOp): RuleError | null {
-    if (state.phase !== "actions") return "wrong-phase";
-    if (state.turn !== seat) return "not-your-turn";
+    // 自己回合里随时能用；休息时有自己的手动结算（带收入的赞助商）也能用
+    const hasManual = state.pending.some((d) => d.seat === seat && d.kind === "manual");
+    if (!hasManual) {
+        if (state.phase !== "actions") return "wrong-phase";
+        if (state.turn !== seat) return "not-your-turn";
+    }
     const p = state.players[seat];
     const b = state.board;
     switch (op.op) {

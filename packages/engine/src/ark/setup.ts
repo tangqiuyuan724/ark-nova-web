@@ -2,6 +2,7 @@
 // 地图 A 开局放的建筑在 M1-2 加，保护点 5、8 旁边的奖励板块在 M1-7 加。
 import { baseProjectCards, finalScoringCards, zooDeckCards } from "./cards.js";
 import {
+    BONUS_TILES,
     ACTION_TYPES,
     BASE_PROJECTS_SHOWN,
     BREAK_TRACK_LENGTH,
@@ -20,7 +21,7 @@ import {
 import { BUILDINGS } from "./buildings.js";
 import { zooMap } from "./content/maps/index.js";
 import { randomInt, seedFromString, shuffle } from "./rng.js";
-import { CONTRACT_VERSION, type Decision, type GameState, type PlayerState, type Seat, type SetupOptions } from "./types.js";
+import { CONTRACT_VERSION, type BonusTile, type Decision, type GameState, type PlayerState, type Seat, type SetupOptions } from "./types.js";
 
 export function createGame(options: SetupOptions, seed: string): GameState {
     if (![2, 3, 4].includes(options.playerCount)) throw new Error(`人数只能是 2~4：${options.playerCount}`);
@@ -77,6 +78,8 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             partnerZoos: [],
             universities: [],
             workersOnTask: { reputation: 0, partnerZoo: 0, university: 0, project: 0 },
+            conservationBonuses: [],
+            reputationBonuses: [],
         });
     }
     for (const seat of turnOrder) {
@@ -84,6 +87,10 @@ export function createGame(options: SetupOptions, seed: string): GameState {
         pending.push({ id: `keep-${seat}`, seat, kind: "keepCards", options: dealt, keep: START_KEEP });
         players[seat].finalScoring = finals.splice(0, FINAL_SCORING_DEAL);
     }
+
+    // 奖励板块：9 块洗混，4 块翻开放在保护点 5、8 格旁边，各 2 块（规则书第 4 页 2）。放在最后洗，前面的发牌不受影响
+    let tiles: BonusTile[];
+    [tiles, rng] = shuffle([...BONUS_TILES], rng);
 
     return {
         contractVersion: CONTRACT_VERSION,
@@ -112,6 +119,11 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             partnerZoos: ["africa", "americas", "asia", "australia", "europe"],
             universities: ["handLimit", "science2", "science1reputation2"],
             donations: 0,
+            bonusTiles: { 5: tiles.slice(0, 2), 8: tiles.slice(2, 4) },
+            conservation10: false,
+            breakStage: null,
+            breakNextTurn: null,
+            breakDisplayQueue: [],
             finalScoringDeck: finals,
         },
         players,

@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 6;
+export const CONTRACT_VERSION = 7;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -22,6 +22,21 @@ export type ActionType = "animals" | "cards" | "build" | "association" | "sponso
 
 /** 协会板上的四项任务（规则书第 14~15 页） */
 export type AssociationTaskType = "reputation" | "partnerZoo" | "university" | "project";
+
+/**
+ * 奖励板块（基础版 9 块，你 12-17 确认的）。开局随机 4 块翻开放在保护点轨 5、8 格旁边，各 2 块。
+ * 走到 5、8 格可以拿 5 元或者旁边的一块（拿走的板块移出游戏）
+ */
+export type BonusTile =
+    | "reputation2" // 声望 +2
+    | "xToken3" // 3 个 X 标记
+    | "enclosure3" // 免费造一个 3 格标准饲养区
+    | "draw3" // 拿 3 张：每张从牌库抽，或者从声望范围内的展示区拿
+    | "money10" // 10 元
+    | "multiplier" // 倍数标记放在一张行动卡上（效果先手动，休息时拿掉）
+    | "university" // 拿一所协会板上有的大学
+    | "partnerZoo" // 拿一个协会板上有的伙伴动物园（第 3 个要协会 II）
+    | "sponsorMoney"; // 从手牌打一张赞助商牌，付和等级一样多的钱（条件照查）
 
 /** 三种大学（协会板图）：手牌上限 5 + 1 声望；2 个科研图标；1 个科研图标 + 2 声望 */
 export type UniversityId = "handLimit" | "science2" | "science1reputation2";
@@ -44,6 +59,7 @@ export interface SetupOptions {
 export type Phase =
     | "setup" // 开局：大家同时选留哪 4 张
     | "actions" // 正常轮流
+    | "break" // 休息：有要选的（弃到手牌上限、收入里要选的）大家同时选，都选完才轮到下一个人
     | "ended";
 
 /** 地图上的一个建筑 */
@@ -58,6 +74,8 @@ export interface PlacedBuilding {
 export interface ActionCardState {
     type: ActionType;
     upgraded: boolean;
+    /** 卡上放着几个倍数标记（休息第 ② 步拿掉）。倍数的效果先手动结算 */
+    multipliers?: number;
 }
 
 /** 动物住在哪：标准饲养区，或者三种特殊饲养区之一 */
@@ -109,6 +127,10 @@ export interface PlayerState {
     universities: UniversityId[];
     /** 协会板上每项任务放着自己几个工人（休息时收回） */
     workersOnTask: Record<AssociationTaskType, number>;
+    /** 保护点轨上已经拿过的奖励格（2、5、8），每格只拿一次 */
+    conservationBonuses: number[];
+    /** 声望轨上已经拿过的奖励格（5、8、11~15），每格只拿一次 */
+    reputationBonuses: number[];
 }
 
 /** 待决定的事。按 id 认，同一个人的几个决定可以自己挑先后（大创的做法） */
@@ -163,8 +185,9 @@ export type Decision =
     | {
           id: string;
           seat: Seat;
-          /** 免费造一个 2 格标准饲养区（地图左边的奖励）。照常的放置规则，不要钱；一个位置都没有时可以跳过 */
-          kind: "freeEnclosure2";
+          /** 免费造一个 size 格标准饲养区（地图左边的 2 格、奖励板块的 3 格）。照常的放置规则，不要钱；一个位置都没有时可以跳过 */
+          kind: "freeEnclosure";
+          size: number;
       }
     | {
           id: string;
@@ -172,6 +195,43 @@ export type Decision =
           /** 赞助商 II：还能再打几级的赞助商牌（可以不打） */
           kind: "playSponsor";
           budget: number;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 保护点 2 格：升级一张行动卡，或者唤醒一个工人 */
+          kind: "conservation2";
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 保护点 5、8 格：拿 5 元，或者旁边的一块奖励板块 */
+          kind: "conservationTile";
+          space: 5 | 8;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 奖励板块：倍数标记放在哪张行动卡上 */
+          kind: "placeMultiplier";
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 奖励板块：拿一所大学 / 一个伙伴动物园（板上没有能拿的就跳过） */
+          kind: "takeUniversity" | "takePartnerZoo";
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 奖励板块：从手牌打一张赞助商牌，付等级那么多钱（可以不打） */
+          kind: "sponsorForMoney";
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 弃一张终局计分卡（第一次有人到保护点 10 时，所有人都弃；背面朝上放到剩下那叠的底下） */
+          kind: "discardFinalScoring";
       }
     | {
           id: string;
@@ -209,6 +269,16 @@ export interface BoardState {
     universities: UniversityId[];
     /** 一共捐过几次（决定下一次多少钱） */
     donations: number;
+    /** 保护点轨 5、8 格旁边还剩的奖励板块 */
+    bonusTiles: { 5: BonusTile[]; 8: BonusTile[] };
+    /** 有人到过保护点 10 了没有（第一次到时所有人弃一张终局计分卡） */
+    conservation10: boolean;
+    /** 休息进行到哪一步：discard = ① 弃到手牌上限；income = ⑤ 收入里要选的。不在休息时是 null */
+    breakStage: "discard" | "income" | null;
+    /** 休息完轮到谁 */
+    breakNextTurn: Seat | null;
+    /** 休息收入里"从展示区任意拿 1 张"的人，按叫休息的人起顺时针一个个来，每拿完一个补展示区 */
+    breakDisplayQueue: Seat[];
     /** 剩下的终局计分卡 */
     finalScoringDeck: FinalScoringId[];
 }
@@ -356,11 +426,20 @@ export type DecisionChoice =
     /** 升级哪张行动卡 */
     | { kind: "upgradeAction"; card: ActionType }
     /** 免费的 2 格饲养区放哪；null 是放不下、跳过 */
-    | { kind: "freeEnclosure2"; hexes: HexId[] | null }
+    | { kind: "freeEnclosure"; hexes: HexId[] | null }
     /** 再打一张赞助商牌；null 是不打了 */
     | { kind: "playSponsor"; play: SponsorPlay | null }
     /** 手动结算完了 */
-    | { kind: "manualDone" };
+    | { kind: "manualDone" }
+    /** 保护点 2 格：upgrade 写升级哪张；不写就是唤醒工人 */
+    | { kind: "conservation2"; upgrade?: ActionType }
+    /** 保护点 5、8 格：拿第几块板块（0 起）；null 是拿 5 元 */
+    | { kind: "conservationTile"; tile: number | null }
+    | { kind: "placeMultiplier"; card: ActionType }
+    | { kind: "takeUniversity"; university: UniversityId | null }
+    | { kind: "takePartnerZoo"; continent: ContinentTag | null }
+    | { kind: "sponsorForMoney"; play: SponsorPlay | null }
+    | { kind: "discardFinalScoring"; card: FinalScoringId };
 
 // ---------- 事件（给日志和动画用） ----------
 
@@ -417,6 +496,16 @@ export type GameEvent =
     | { type: "sponsorBreak"; seat: Seat; steps: number; money: number }
     /** 手动结算的一步（抽牌的具体牌在 drewCards 事件里，只有本人看得到） */
     | { type: "manual"; seat: Seat; op: ManualOp }
+    /** 拿了一块奖励板块 */
+    | { type: "bonusTile"; seat: Seat; tile: BonusTile; space: 5 | 8 }
+    /** 第一次有人到保护点 10：所有人要弃一张终局计分卡 */
+    | { type: "conservation10"; seat: Seat }
+    /** 弃了一张终局计分卡：只有本人看得到是哪张 */
+    | { type: "finalScoringDiscarded"; seat: Seat; card: FinalScoringId; privateTo: Seat }
+    /** 休息收入：吸引力那份、贩售亭那份 */
+    | { type: "income"; seat: Seat; appeal: number; kiosks: number }
+    /** 休息进到下一步 / 结束 */
+    | { type: "breakStage"; stage: "discard" | "income" | "done" }
     /** 休息。displayDiscarded：展示区第 1、2 格弃掉的牌（本来就翻开着，大家都看过） */
     | { type: "break"; calledBy: Seat; displayDiscarded: CardId[] }
     | { type: "displayRefilled"; cards: (CardId | null)[] }
@@ -493,4 +582,5 @@ export type RuleError =
     | "wrong-building"
     | "not-a-sponsor"
     | "level-too-high"
-    | "wrong-amount";
+    | "wrong-amount"
+    | "not-your-decision";

@@ -14,7 +14,7 @@ import {
     type PlayerCount,
     type ProjectSupport,
 } from "../src/ark/index.js";
-import { addAnimal, addBuilding, give, putCard, seeded, started, takeOut, toDisplay } from "./helpers.js";
+import { addAnimal, addBuilding, give, putCard, seeded, settle, started, takeOut, toDisplay } from "./helpers.js";
 
 /** 协会卡放在强度 strength 的位置，钱多给一点，4 个工人都能用 */
 function assocAt(strength: number, upgraded = false, n: PlayerCount = 2): GameState {
@@ -90,7 +90,7 @@ describe("协会 I（规则书第 14 页）", () => {
         let r = go(s, assoc([rep]));
         expect(r.state.players[s.turn!].workersOnTask.reputation).toBe(3);
         expect(r.state.players[s.turn!].workers.active).toBe(1);
-        s = r.state;
+        s = settle(r.state); // 声望到 5：升级一张行动卡（M1-7 的声望轨奖励）
         nextAction(s, 2);
         expect(err(s, assoc([rep]))).toBe("task-full");
         expect(err(s, assoc([{ task: "partnerZoo", continent: "asia" }]))).toBe("task-too-strong");
@@ -144,12 +144,12 @@ describe("伙伴动物园（规则书第 14 页、地图右边）", () => {
         expect(r.state.players[seat].workers.lying).toBe(0);
         expect(r.state.players[seat].conservation).toBe(2);
 
-        t = r.state;
+        t = settle(r.state); // 保护点到 2：升级或唤醒工人（M1-7）
         nextAction(t, 5, true, true);
         r = go(t, assoc([{ task: "partnerZoo", continent: "americas" }]));
         expect(r.state.players[seat].conservation).toBe(2 + 2); // 第 4 个伙伴动物园 +2
 
-        t = r.state;
+        t = settle(r.state);
         nextAction(t, 5, true);
         t.players[seat].workers = { active: 4, lying: 0, onBoard: 0 };
         t.players[seat].workersOnTask.partnerZoo = 0;
@@ -236,7 +236,8 @@ describe("协会 II、捐赠（规则书第 16 页、协会板图）", () => {
                 s.players[s.turn!].reputation = 1;
                 const r = go(s, assoc([rep], 0, true));
                 out.push((r.events.find((e) => e.type === "donated") as { cost: number }).cost);
-                s = r.state;
+                s = settle(r.state); // 保护点走过 2、5、8 的奖励
+                s.players[s.turn!].money = 100;
             }
             return out;
         };
@@ -305,9 +306,9 @@ describe("保护项目（规则书第 15 页）", () => {
         addAnimal(s, seat, "405", 1);
         addAnimal(s, seat, "404", 2);
         const r0 = go(s, assoc([project({ card: "103", from: "board", slot: 2, token: 0 })]));
-        expect(r0.state.pending).toMatchObject([{ kind: "takeFromDisplay", range: 6 }]);
+        expect(r0.state.pending.filter((d) => d.kind === "takeFromDisplay")).toMatchObject([{ kind: "takeFromDisplay", range: 6 }]);
         const r1 = go(s, assoc([project({ card: "103", from: "board", slot: 2, token: 1 })]));
-        const d = r1.state.pending.find((x) => x.kind === "freeEnclosure2")!;
+        const d = r1.state.pending.find((x) => x.kind === "freeEnclosure")!;
         const moves = getLegalMoves(r1.state, seat).filter((m) => m.t === "decide" && m.id === d.id);
         expect(moves.length).toBeGreaterThan(0);
         const r1b = applyMove(r1.state, seat, moves[0]);
@@ -407,12 +408,14 @@ describe("休息第 ③ 步", () => {
         const up = r.state.pending.find((d) => d.kind === "upgradeAction")!; // 第 2 个伙伴动物园：升级一张行动卡
         r = applyMove(r.state, seat, { t: "decide", id: up.id, choice: { kind: "upgradeAction", card: "cards" } });
         r = applyMove(r.state, seat, { t: "endTurn" });
-        const p = r.state.players[seat];
+        const after = settle(r.state); // 休息里要选的（弃到手牌上限、收入里的）都答掉
+        expect(after.phase).toBe("actions");
+        const p = after.players[seat];
         expect(p.workers.onBoard).toBe(0);
         expect(p.workers.active).toBe(4);
         expect(p.workersOnTask.partnerZoo).toBe(0);
-        expect(r.state.board.partnerZoos).toEqual(["africa", "americas", "asia", "australia"]); // 欧洲两人都有了
-        expect(checkInvariants(r.state)).toEqual([]);
+        expect(after.board.partnerZoos).toEqual(["africa", "americas", "asia", "australia"]); // 欧洲两人都有了
+        expect(checkInvariants(after)).toEqual([]);
     });
 });
 

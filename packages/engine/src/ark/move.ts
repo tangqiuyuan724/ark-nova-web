@@ -10,8 +10,19 @@ import { applyDecide, validateDecide } from "./decide.js";
 import { applyEndTurn, applyXTokenAction, validateEndTurn, validateXTokenAction } from "./turn.js";
 import { isKeepDecision, type Applied, type CardId, type GameEvent, type GameState, type Move, type RuleError, type Seat } from "./types.js";
 
+/**
+ * 第一次有人到保护点 10、大家要弃终局计分卡时：弃完之前谁都只能弃这张（你 12-17 定的"大家弃完才能继续"）
+ */
+export function waitingForFinalDiscards(state: GameState): boolean {
+    return state.pending.some((d) => d.kind === "discardFinalScoring");
+}
+
 export function validateMove(state: GameState, seat: Seat, move: Move): RuleError | null {
     if (state.phase === "ended") return "game-over";
+    if (waitingForFinalDiscards(state)) {
+        const d = move.t === "decide" ? state.pending.find((x) => x.id === move.id) : undefined;
+        if (d?.kind !== "discardFinalScoring") return "decision-pending";
+    }
     switch (move.t) {
         case "keepCards":
             return validateKeepCards(state, seat, move.keep);

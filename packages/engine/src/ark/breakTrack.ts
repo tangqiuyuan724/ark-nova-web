@@ -1,13 +1,25 @@
-// 休息轨（规则书第 7 页 The Break Track、第 18 页 Break）。
+// 休息轨和休息（规则书第 7 页 The Break Track、第 18 页 Break）。
 //  - 推休息标记：走到终点就叫休息，叫的人拿 1 个 X 标记；多出来的格数不算
-//  - 这个回合结束后休息，休息完标记回到起点
-// 休息一共六步，现在做了 ③ 收回工人、补协会板（M1-5）、④ 展示区、⑥ 标记回起点；
-// ① 弃到手牌上限、② 拿掉行动卡上的标记、⑤ 收入，M1-7 再加。
+//  - 叫休息的那个回合结束后休息。休息有要选的东西，局面进到"休息"阶段，大家同时选，都选完才轮到下一个人：
+//      ① 手牌弃到上限（3 张，有那所大学 5 张）—— 大家同时弃
+//      ② 拿掉行动卡上的倍数标记（毒液、缠绕以后有了再加）
+//      ③ 工人收回，协会板补齐
+//      ④ 展示区第 1、2 格弃掉，其余往前挪，补满
+//      ⑤ 收入：吸引力对着的钱、贩售亭、地图左边拿走标记的紫色格子再拿一次、带收入的赞助商（手动结算）。
+//         "从展示区任意拿 1 张"从叫休息的人起顺时针一个个来，每拿完一个补展示区（官方 FAQ）
+//      ⑥ 休息标记回到起点
 import { resetAssociation } from "./association.js";
-import { BREAK_CALLER_X_TOKENS, BREAK_DISPLAY_DISCARD, BREAK_TRACK_LENGTH } from "./constants.js";
+import { takeMapBonus } from "./bonuses.js";
+import { BUILDINGS } from "./buildings.js";
+import { BREAK_CALLER_X_TOKENS, BREAK_DISPLAY_DISCARD, BREAK_TRACK_LENGTH, DISPLAY_SIZE, HAND_LIMIT, HAND_LIMIT_UNIVERSITY } from "./constants.js";
+import { sponsorById } from "./content/index.js";
+import { zooMap } from "./content/maps/index.js";
 import { refillDisplay } from "./display.js";
-import { gainXTokens } from "./resources.js";
-import type { CardId, GameEvent, GameState, Seat } from "./types.js";
+import { neighbors } from "./hex.js";
+import { queueManual } from "./manual.js";
+import { gainMoney, gainXTokens } from "./resources.js";
+import { appealIncome } from "./tracks.js";
+import type { CardId, GameEvent, GameState, PlayerState, Seat } from "./types.js";
 
 /** 推休息标记 steps 格。已经在终点（这一轮已经有人叫了休息）就不动 */
 export function advanceBreak(state: GameState, seat: Seat, steps: number, events: GameEvent[]) {
@@ -23,25 +35,122 @@ export function advanceBreak(state: GameState, seat: Seat, steps: number, events
     }
 }
 
-/** 休息（在叫休息的那个回合结束、补完展示区以后） */
-export function runBreak(state: GameState, events: GameEvent[]) {
-    const b = state.board;
-    const calledBy = b.breakCalledBy;
-    if (calledBy === null) return;
+export const handLimit = (p: PlayerState) => (p.universities.includes("handLimit") ? HAND_LIMIT_UNIVERSITY : HAND_LIMIT);
 
-    // ④ 要弃的展示区前两格先记下来，"休息"事件排在最前面
-    const displayDiscarded = b.display.slice(0, BREAK_DISPLAY_DISCARD).filter((c): c is CardId => c !== null);
-    events.push({ type: "break", calledBy, displayDiscarded });
+/** 从叫休息的人起顺时针的座位顺序 */
+function fromCaller(state: GameState): Seat[] {
+    const order = state.turnOrder;
+    const start = order.indexOf(state.board.breakCalledBy!);
+    return order.map((_, i) => order[(start + i) % order.length]);
+}
+
+/** 开始休息（叫休息的那个回合结束、补完展示区以后）。nextTurn：休息完轮到谁 */
+export function startBreak(state: GameState, nextTurn: Seat, events: GameEvent[]) {
+    const b = state.board;
+    state.phase = "break";
+    state.turn = null;
+    state.acted = false;
+    b.breakNextTurn = nextTurn;
+    b.breakStage = "discard";
+    events.push({ type: "phase", phase: "break", turn: null }, { type: "breakStage", stage: "discard" });
+    // ① 手牌超过上限的，大家同时弃
+    for (const seat of fromCaller(state)) {
+        const p = state.players[seat];
+        const over = p.hand.length - handLimit(p);
+        if (over > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "discardCards", count: over });
+    }
+    continueBreak(state, events);
+}
+
+/** 休息里每回答完一个决定都调一下：这一步的都选完了就往下走 */
+export function continueBreak(state: GameState, events: GameEvent[]) {
+    const b = state.board;
+    if (state.phase !== "break") return;
+    if (b.breakStage === "discard") {
+        if (state.pending.some((d) => d.kind === "discardCards")) return;
+        b.breakStage = "income";
+        events.push({ type: "breakStage", stage: "income" });
+        runIncomeStage(state, events);
+    }
+    if (b.breakStage === "income") {
+        if (state.pending.length > 0) return;
+        // "从展示区任意拿 1 张"一个个来：补满展示区，轮到下一个
+        if (b.breakDisplayQueue.length > 0) {
+            refillDisplay(state, events);
+            const seat = b.breakDisplayQueue.shift()!;
+            state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "takeFromDisplay", range: DISPLAY_SIZE });
+            return;
+        }
+        finishBreak(state, events);
+    }
+}
+
+/** ②~⑤：没有要选的直接做；要选的排成决定 */
+function runIncomeStage(state: GameState, events: GameEvent[]) {
+    const b = state.board;
+    const calledBy = b.breakCalledBy!;
+
+    // ② 行动卡上的倍数标记拿掉
+    for (const p of state.players) for (const c of p.actionSlots) delete c.multipliers;
 
     // ③ 工人收回，协会板补齐
     resetAssociation(state, events);
 
-    // ④ 展示区第 1、2 格的牌弃掉，其余往下挪，补满
+    // ④ 展示区第 1、2 格弃掉，其余往前挪，补满
+    const displayDiscarded = b.display.slice(0, BREAK_DISPLAY_DISCARD).filter((c): c is CardId => c !== null);
+    events.push({ type: "break", calledBy, displayDiscarded });
     for (let i = 0; i < BREAK_DISPLAY_DISCARD; i++) b.display[i] = null;
     b.discard.push(...displayDiscarded);
     refillDisplay(state, events);
 
-    // ⑥ 休息标记回到起点
+    // ⑤ 收入，从叫休息的人起顺时针
+    for (const seat of fromCaller(state)) {
+        const p = state.players[seat];
+        const appeal = appealIncome(p.appeal);
+        const kiosks = kioskIncome(p);
+        events.push({ type: "income", seat, appeal, kiosks });
+        gainMoney(state, seat, appeal + kiosks, "休息收入", events);
+        // 地图左边拿走了标记的紫色格子，再拿一次
+        const left = zooMap(p.map).leftSide;
+        for (const i of [...p.leftTaken].sort((x, y) => x - y)) {
+            if (!left[i].recurring) continue;
+            if (left[i].bonus === "displayCard") b.breakDisplayQueue.push(seat);
+            else takeMapBonus(state, seat, left[i].bonus, "地图左边的收入", events);
+        }
+        // 带收入的赞助商牌：效果先手动
+        for (const id of p.sponsors) {
+            if ((sponsorById(id)!.effects ?? []).some((e) => e.effectType === "income")) queueManual(state, seat, id);
+        }
+    }
+}
+
+/** ⑥ 休息标记回到起点，轮到下一个人 */
+function finishBreak(state: GameState, events: GameEvent[]) {
+    const b = state.board;
+    refillDisplay(state, events);
     b.breakRemaining = BREAK_TRACK_LENGTH[state.options.playerCount];
     b.breakCalledBy = null;
+    b.breakStage = null;
+    state.phase = "actions";
+    state.turn = b.breakNextTurn;
+    b.breakNextTurn = null;
+    state.acted = false;
+    events.push({ type: "breakStage", stage: "done" }, { type: "phase", phase: "actions", turn: state.turn }, { type: "turn", seat: state.turn! });
+}
+
+/**
+ * 贩售亭收入（规则书第 18 页）：每个贩售亭分开算，挨着它（共一条边）的每个独特建筑、特殊饲养区（空的也算）、
+ * 有动物的标准饲养区、休憩亭 1 元
+ */
+export function kioskIncome(p: PlayerState): number {
+    let total = 0;
+    for (const kiosk of p.buildings.filter((b) => b.type === "kiosk")) {
+        const around = new Set(kiosk.hexes.flatMap((h) => neighbors(h)));
+        for (const b of p.buildings) {
+            if (b === kiosk || !b.hexes.some((h) => around.has(h))) continue;
+            const info = BUILDINGS[b.type];
+            if (info.sponsor !== undefined || info.special || b.type === "pavilion" || (info.standard && b.occupied)) total += 1;
+        }
+    }
+    return total;
 }

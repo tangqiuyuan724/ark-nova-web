@@ -4,9 +4,11 @@ import {
     applyMove,
     BUILDINGS,
     createGame,
+    getLegalMoves,
     isKeepDecision,
     mapHexes,
     nextRandom,
+    seatsToAct,
     type ActionType,
     type BuildingType,
     type GameState,
@@ -88,4 +90,21 @@ export function addAnimal(s: GameState, seat: number, id: string, size: number, 
     takeOut(s, id);
     if (housing === "standard") addBuilding(s, seat, `enclosure${Math.max(1, size)}` as BuildingType, true);
     s.players[seat].animals.push({ card: id, housing, tokens });
+}
+
+/**
+ * 把待决定都答掉（每个都挑第一种合法的回答），休息也会一路走完。
+ * 只给"不关心这些选择"的测试用；seat 给了就只答这个人的
+ */
+export function settle(s: GameState, seat?: number): GameState {
+    for (let guard = 0; guard < 200; guard++) {
+        const who = seat ?? seatsToAct(s).find((x) => s.pending.some((d) => d.seat === x));
+        if (who === undefined) return s;
+        const d = s.pending.find((x) => x.seat === who);
+        if (d === undefined) return s;
+        const move = getLegalMoves(s, who).find((m) => m.t === "decide");
+        if (move === undefined) throw new Error(`答不了 ${d.kind}`);
+        s = applyMove(s, who, move).state;
+    }
+    throw new Error("待决定答不完");
 }

@@ -85,7 +85,13 @@ export function checkInvariants(state: GameState): string[] {
 
     if (b.projects.length > ({ 2: 2, 3: 3, 4: 4 } as const)[state.options.playerCount]) problems.push("协会板上方的项目太多");
     if (state.phase === "setup" && state.turn !== null) problems.push("开局选牌时不该轮到任何人");
-    if (state.pending.some((d) => d.kind !== "keepCards" && d.seat !== state.turn)) problems.push("有不是现在这个人的待决定");
+    // 别人的待决定：开局选牌、休息里、"弃终局计分卡"（第一次有人到保护点 10 时所有人都弃）可以有
+    const othersOk = (d: (typeof state.pending)[number]) => d.kind === "keepCards" || d.kind === "discardFinalScoring" || state.phase === "break";
+    if (state.pending.some((d) => d.seat !== state.turn && !othersOk(d))) problems.push("有不是现在这个人的待决定");
     if (state.phase === "actions" && state.turn === null) problems.push("行动阶段没有轮到任何人");
+    if (state.phase === "break" && (state.turn !== null || b.breakStage === null || b.breakCalledBy === null)) problems.push("休息的状态不对");
+    if (state.phase !== "break" && b.breakStage !== null) problems.push("不在休息却有休息的步骤");
+    const finals = [...b.finalScoringDeck, ...state.players.flatMap((p) => p.finalScoring)];
+    if (new Set(finals).size !== finals.length) problems.push("终局计分卡重复了");
     return problems;
 }

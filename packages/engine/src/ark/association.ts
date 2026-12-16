@@ -85,51 +85,68 @@ function checkTask(state: GameState, seat: Seat, t: AssociationTask, upgraded: b
         case "reputation":
             return null;
         case "partnerZoo":
-            if (!(CONTINENT_TAGS as readonly string[]).includes(t.continent)) return "wrong-choice";
-            if (p.partnerZoos.includes(t.continent)) return "already-have";
-            if (!state.board.partnerZoos.includes(t.continent)) return "not-available";
-            if (p.partnerZoos.length >= MAX_PARTNER_ZOOS) return "too-many-partner-zoos";
-            if (p.partnerZoos.length >= PARTNER_ZOO_NEEDS_II_FROM && !upgraded) return "needs-association-ii";
-            return null;
+            return checkPartnerZoo(state, seat, t.continent, upgraded);
         case "university":
-            if (!ALL_UNIVERSITIES.includes(t.university)) return "wrong-choice";
-            if (p.universities.includes(t.university)) return "already-have";
-            if (!state.board.universities.includes(t.university)) return "not-available";
-            return null;
+            return checkUniversity(state, seat, t.university);
         case "project":
             return validateSupport(state, seat, t.support, upgraded);
     }
 }
 
 function doTask(state: GameState, seat: Seat, t: AssociationTask, events: GameEvent[]) {
-    const p = state.players[seat];
-    const map = zooMap(p.map);
     switch (t.task) {
         case "reputation":
             return gainReputation(state, seat, REPUTATION_TASK, "协会：声望", events);
-        case "partnerZoo": {
-            state.board.partnerZoos = state.board.partnerZoos.filter((c) => c !== t.continent);
-            const index = p.partnerZoos.length;
-            p.partnerZoos.push(t.continent);
-            events.push({ type: "partnerZoo", seat, continent: t.continent });
-            const bonus = map.partnerZooSpaces[index];
-            if (bonus) takeMapBonus(state, seat, bonus, `第 ${index + 1} 个伙伴动物园`, events);
-            return;
-        }
-        case "university": {
-            state.board.universities = state.board.universities.filter((u) => u !== t.university);
-            const index = p.universities.length;
-            p.universities.push(t.university);
-            events.push({ type: "university", seat, university: t.university });
-            if (t.university === "handLimit") gainReputation(state, seat, 1, "大学", events);
-            if (t.university === "science1reputation2") gainReputation(state, seat, 2, "大学", events);
-            const bonus = map.universitySpaces[index];
-            if (bonus) takeMapBonus(state, seat, bonus, `第 ${index + 1} 所大学`, events);
-            return;
-        }
+        case "partnerZoo":
+            return gainPartnerZoo(state, seat, t.continent, events);
+        case "university":
+            return gainUniversity(state, seat, t.university, events);
         case "project":
             return supportProject(state, seat, t.support, events);
     }
+}
+
+/** 能不能拿这个伙伴动物园（协会任务、奖励板块共用）。associationUpgraded：第 3、4 个要协会 II */
+export function checkPartnerZoo(state: GameState, seat: Seat, continent: ContinentTag, associationUpgraded: boolean): RuleError | null {
+    const p = state.players[seat];
+    if (!(CONTINENT_TAGS as readonly string[]).includes(continent)) return "wrong-choice";
+    if (p.partnerZoos.includes(continent)) return "already-have";
+    if (!state.board.partnerZoos.includes(continent)) return "not-available";
+    if (p.partnerZoos.length >= MAX_PARTNER_ZOOS) return "too-many-partner-zoos";
+    if (p.partnerZoos.length >= PARTNER_ZOO_NEEDS_II_FROM && !associationUpgraded) return "needs-association-ii";
+    return null;
+}
+
+export function checkUniversity(state: GameState, seat: Seat, university: UniversityId): RuleError | null {
+    const p = state.players[seat];
+    if (!ALL_UNIVERSITIES.includes(university)) return "wrong-choice";
+    if (p.universities.includes(university)) return "already-have";
+    if (!state.board.universities.includes(university)) return "not-available";
+    return null;
+}
+
+/** 拿一个伙伴动物园：板上拿走，放到地图右边最下面的空格，那格印着奖励就拿 */
+export function gainPartnerZoo(state: GameState, seat: Seat, continent: ContinentTag, events: GameEvent[]) {
+    const p = state.players[seat];
+    state.board.partnerZoos = state.board.partnerZoos.filter((c) => c !== continent);
+    const index = p.partnerZoos.length;
+    p.partnerZoos.push(continent);
+    events.push({ type: "partnerZoo", seat, continent });
+    const bonus = zooMap(p.map).partnerZooSpaces[index];
+    if (bonus) takeMapBonus(state, seat, bonus, `第 ${index + 1} 个伙伴动物园`, events);
+}
+
+/** 拿一所大学：板上拿走，大学自己的声望，地图右边那格印着奖励就拿 */
+export function gainUniversity(state: GameState, seat: Seat, university: UniversityId, events: GameEvent[]) {
+    const p = state.players[seat];
+    state.board.universities = state.board.universities.filter((u) => u !== university);
+    const index = p.universities.length;
+    p.universities.push(university);
+    events.push({ type: "university", seat, university });
+    if (university === "handLimit") gainReputation(state, seat, 1, "大学", events);
+    if (university === "science1reputation2") gainReputation(state, seat, 2, "大学", events);
+    const bonus = zooMap(p.map).universitySpaces[index];
+    if (bonus) takeMapBonus(state, seat, bonus, `第 ${index + 1} 所大学`, events);
 }
 
 /** 休息第 ③ 步：工人都收回；协会板上的伙伴动物园、大学补齐（每种一个；所有人都有了的不用补） */
