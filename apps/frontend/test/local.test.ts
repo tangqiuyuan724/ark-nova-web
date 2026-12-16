@@ -16,6 +16,8 @@ import {
     useLocalGame,
 } from "../src/local/localGame";
 import { promptOf } from "../src/local/prompt";
+import { scoreFromVp, scoreOf, SCORE_END } from "../src/local/score";
+import { createGame, markersMet, victoryPoints } from "@ark/engine";
 
 /** 假的浏览器存储 */
 function fakeStorage() {
@@ -178,5 +180,25 @@ describe("提示条", () => {
         runAutoNow("end");
         s = g().state!;
         expect(promptOf(s, null, names).text).toMatch(/^游戏结束，.+第一$/);
+    });
+});
+
+describe("分数（一个数字）", () => {
+    it("开局：先手 −14，第二位 −13，第三位 −12，第四位 −11", () => {
+        const s = createGame({ playerCount: 4 }, "score");
+        expect(s.turnOrder.map((seat) => scoreOf(s.players[seat]))).toEqual([-14, -13, -12, -11]);
+    });
+    it("保护点：前 10 个每个 2 分，第 11 个起每个 3 分；吸引力每个 1 分", () => {
+        expect(scoreOf({ appeal: 0, conservation: 10 })).toBe(-14 + 20);
+        expect(scoreOf({ appeal: 0, conservation: 12 })).toBe(-14 + 20 + 6);
+        expect(scoreOf({ appeal: 30, conservation: 5 })).toBe(-14 + 10 + 30);
+    });
+    it("到 100 就是两个标记碰上（触发结束）；分数 = 100 + 胜利分", () => {
+        for (let cp = 0; cp <= 30; cp++) {
+            for (let appeal = 0; appeal <= 120; appeal += 7) {
+                expect(scoreOf({ appeal, conservation: cp }) >= SCORE_END).toBe(markersMet(appeal, cp));
+                expect(scoreOf({ appeal, conservation: cp })).toBe(scoreFromVp(victoryPoints(appeal, cp)));
+            }
+        }
     });
 });

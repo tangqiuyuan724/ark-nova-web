@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { playerColor } from "./colors";
 import type { Names } from "./describe";
+import { scoreFromVp } from "./score";
 
 export function ResultSheet({ result, names, onClose }: { result: GameResult; names: Names; onClose: () => void }) {
     useEffect(() => {
@@ -29,8 +30,7 @@ export function ResultSheet({ result, names, onClose }: { result: GameResult; na
                             <th>名字</th>
                             <th>吸引力</th>
                             <th>保护点</th>
-                            <th>目标数</th>
-                            <th>胜利分</th>
+                            <th>分数</th>
                             <th>支持项目</th>
                         </tr>
                     </thead>
@@ -43,14 +43,13 @@ export function ResultSheet({ result, names, onClose }: { result: GameResult; na
                                 </td>
                                 <td className="lp-num">{r.appeal}</td>
                                 <td className="lp-num">{r.conservation}</td>
-                                <td className="lp-num">{r.target}</td>
-                                <td className="lp-num lp-vp">{r.victoryPoints}</td>
+                                <td className="lp-num lp-vp">{scoreFromVp(r.victoryPoints)}</td>
                                 <td className="lp-num">{r.supports}</td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
-                <p className="lp-hint">胜利分 = 吸引力 − 目标数（目标数看保护点）。胜利分一样时，支持保护项目多的排前面。</p>
+                <p className="lp-hint">分数 = 吸引力 + 保护点换的分（前 10 个每个 2 分，第 11 个起每个 3 分）− 14。分数一样时，支持保护项目多的排前面。</p>
                 <button className="lp-btn lp-btn-main" onClick={onClose}>
                     收起，看最后的局面
                 </button>

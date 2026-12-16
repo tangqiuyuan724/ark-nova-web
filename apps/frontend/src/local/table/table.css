@@ -1,0 +1,489 @@
+/* 桌面上的几块（地图、分数、玩家、协会板）和桌面的摆法（布局 A）。颜色变量在 local.css 的 .lp 上 */
+
+/* ---------- 动物园地图 ---------- */
+
+.zb {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: #e9f2ec;
+}
+.zb-edge {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 5;
+  pointer-events: none;
+}
+.zb-b polygon {
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-linejoin: round;
+}
+.zb-empty polygon {
+  fill: rgb(31 157 107 / 0.42);
+}
+.zb-full polygon {
+  fill: rgb(20 116 79 / 0.82);
+}
+.zb-kiosk polygon {
+  fill: rgb(255 201 74 / 0.9);
+}
+.zb-pavilion polygon {
+  fill: rgb(232 96 79 / 0.75);
+}
+.zb-special polygon {
+  fill: rgb(45 143 203 / 0.8);
+}
+.zb-unique polygon {
+  fill: rgb(138 111 216 / 0.8);
+}
+.zb-label {
+  fill: #fff;
+  font-size: 78px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgb(24 58 48 / 0.55);
+  stroke-width: 12px;
+  pointer-events: none;
+}
+.zb-kiosk .zb-label {
+  fill: #5c3d00;
+  stroke: rgb(255 255 255 / 0.6);
+}
+.zb-token {
+  fill: var(--who);
+  stroke: #fff;
+  stroke-width: 14;
+}
+.zb-note text {
+  fill: #2a3c66;
+  font-size: 100px;
+  font-family: "PingFang SC", sans-serif;
+  font-weight: 600;
+}
+.zb-note-dim {
+  fill: #8a95b3;
+}
+.zb-str {
+  fill: #fff;
+  stroke: var(--who);
+  stroke-width: 14;
+}
+.zb-str-n {
+  fill: var(--ink);
+  font-family: Espera, sans-serif;
+  font-size: 92px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.zb-mult {
+  fill: var(--coral);
+  font-family: Espera, sans-serif;
+  font-size: 120px;
+  text-anchor: middle;
+}
+
+/* ---------- 玩家（紧凑） ---------- */
+
+.pm {
+  display: grid;
+  gap: 6px;
+}
+.pm-row {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.pm-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--who);
+}
+.pm-row.on {
+  border-color: var(--who);
+  background: color-mix(in srgb, var(--who) 7%, #fff);
+}
+.pm-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.pm-nums {
+  display: flex;
+  justify-content: space-between;
+}
+.pm-num {
+  display: grid;
+  justify-items: center;
+}
+.pm-num b {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.pm-num small {
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+/* ---------- 牌、打出的牌、协会板 ---------- */
+
+.tb-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tb-h3,
+.tb-tableau h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.tb-h3 small,
+.tb-tableau h3 small {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+.tb-tableau {
+  display: grid;
+  gap: 4px;
+}
+.tb-assoc {
+  display: grid;
+  gap: 6px;
+}
+.tb-assoc-img {
+  width: 100%;
+  border-radius: 10px;
+}
+.tb-assoc-facts {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.tb-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tb-project {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+}
+
+/* ---------- 桌面（布局 A：全摆开） ---------- */
+
+.da {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  padding: 12px 20px 30px;
+  align-items: start;
+}
+.da-main {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.da-public {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.da-display .lp-panel {
+  border: 0;
+  padding: 0;
+}
+.da-display .lp-row-display {
+  --arkNovaZooCardScale: 0.26;
+}
+.da-display .lp-row-display .lp-card-empty {
+  width: calc(0.26 * 375px);
+  height: calc(0.26 * 522px);
+}
+.da-assoc {
+  min-width: 0;
+  max-width: 560px;
+}
+.da-mine {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.da-zoo,
+.da-side {
+  min-width: 0;
+}
+.da-aside {
+  display: grid;
+  gap: 14px;
+  position: sticky;
+  top: 72px;
+}
+
+@media (max-width: 1359px) {
+  .da {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .da-aside {
+    position: static;
+  }
+}
+
+/* ---------- 分数：一个数字 ---------- */
+
+.sc {
+  display: grid;
+  gap: 6px;
+}
+.sc li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  padding: 6px 12px 6px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--who) 8%, #fff);
+  border-left: 5px solid var(--who);
+}
+.sc-name {
+  font-weight: 700;
+  color: var(--who);
+}
+.sc-n {
+  grid-row: span 2;
+  align-self: center;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--ink);
+}
+.sc-left {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+/* ---------- 桌面 A 里的几处 ---------- */
+
+.da-public {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.da-facts {
+  grid-column: 1 / -1;
+}
+.da-facts .lp-panel {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.da-aside .lp-log {
+  position: static;
+  max-height: 46vh;
+}
+.da-acting {
+  margin-top: 8px;
+}
+.da-dev {
+  border: 1px dashed var(--line);
+  border-radius: var(--r-panel);
+  background: rgb(255 255 255 / 0.6);
+}
+.da-dev > summary {
+  padding: 10px 16px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.da-dev > .lp-panel {
+  border: 0;
+  background: transparent;
+}
+
+/* ---------- 地图上能点的东西 ---------- */
+
+.zb-card-ring {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+}
+.zb-card.ready {
+  cursor: pointer;
+}
+.zb-card.ready .zb-card-ring {
+  stroke: var(--leaf);
+}
+.zb-card.ready:hover .zb-card-ring,
+.zb-card.ready:focus-visible .zb-card-ring {
+  stroke: var(--leaf-deep);
+  stroke-width: 34;
+}
+.zb-card.on .zb-card-ring {
+  stroke: var(--sun);
+  stroke-width: 34;
+}
+.zb-card:focus-visible {
+  outline: none;
+}
+.zt-legal {
+  fill: rgb(226 244 235 / 0.35);
+  stroke: var(--leaf);
+  stroke-width: 10;
+  pointer-events: none;
+}
+.zt-ghost {
+  pointer-events: none;
+}
+.zt-ghost.ok {
+  opacity: 0.88;
+}
+.zt-ghost-edge {
+  fill: none;
+  stroke-width: 16;
+}
+.zt-ghost.ok .zt-ghost-edge {
+  stroke: var(--leaf-deep);
+}
+.zt-ghost.bad .zt-ghost-edge {
+  fill: rgb(224 83 63 / 0.25);
+  stroke: var(--coral);
+  stroke-dasharray: 30 18;
+}
+.zt-planned {
+  opacity: 0.9;
+}
+.zt-planned .zb-edge {
+  stroke: var(--sun);
+  stroke-width: 14;
+}
+
+/* ---------- 地图上面那一条（建造、放免费饲养区） ---------- */
+
+.zt {
+  display: grid;
+  gap: 10px;
+}
+.zt-bar {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--leaf);
+  border-radius: 14px;
+  background: var(--leaf-soft);
+}
+.zt-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--leaf-deep);
+}
+.zt-title small {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.zt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.zt-x {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.zt-x .lp-btn {
+  padding: 2px 10px;
+}
+.zt-x b {
+  min-width: 1.2em;
+  text-align: center;
+  font-size: 18px;
+}
+.zt-x small,
+.zt-err {
+  color: var(--ink-2);
+}
+.zt-err {
+  color: var(--coral);
+}
+.zt-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.zt-pick {
+  display: grid;
+  padding: 5px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-btn);
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.zt-pick b {
+  font-size: 14px;
+}
+.zt-pick small {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.zt-pick:hover:not(:disabled) {
+  border-color: var(--leaf);
+}
+.zt-pick.on {
+  border-color: var(--leaf-deep);
+  background: var(--leaf);
+  color: #fff;
+}
+.zt-pick.on small {
+  color: rgb(255 255 255 / 0.85);
+}
+.zt-pick:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.zt-where {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.zt-planned-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.zt-planned-list .lp-chip button {
+  margin-left: 4px;
+  color: var(--coral);
+}
+
+/* 建造面板放在地图右边那栏：建筑按钮排两列 */
+.da-side .zt-palette {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.da-side .zt-bar {
+  position: sticky;
+  top: 80px;
+}

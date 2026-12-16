@@ -23,6 +23,7 @@ import {
     PHASE_LABEL,
     UNIVERSITY_LABEL,
 } from "./labels";
+import { scoreFromVp } from "./score";
 
 /** 座位号 → 名字 */
 export type Names = readonly string[];
@@ -247,10 +248,10 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "turn":
             return `轮到${who(e.seat)}`;
         case "gameEndTriggered":
-            return `${who(e.seat)}的吸引力和保护点碰上了，游戏进入结束：${e.lastTurns.map(who).join("、")}各再走一回合`;
+            return `${who(e.seat)}的分数到了 100，游戏进入结束：${e.lastTurns.map(who).join("、")}各再走一回合`;
         case "finalScore":
             return `${who(e.seat)}终局计分：${choice({ kind: "finalScore", scoringCards: e.scoringCards, conservation: e.conservation, appeal: e.appeal })}`;
         case "gameEnded":
-            return `游戏结束：${e.result.winners.map(who).join("、")}${e.result.winners.length > 1 ? "并列" : ""}第一（${e.result.players[0].victoryPoints} 分）`;
+            return `游戏结束：${e.result.winners.map(who).join("、")}${e.result.winners.length > 1 ? "并列" : ""}第一（${scoreFromVp(e.result.players[0].victoryPoints)} 分）`;
     }
 }

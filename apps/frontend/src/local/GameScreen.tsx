@@ -1,14 +1,22 @@
-// 本地试玩的桌面（M2-1 的临时摆法）：顶上导览牌，左边玩家，中间能做的（万能按钮）、展示区、手牌、公共信息、保护项目，右边日志。
+// 本地试玩的桌面（布局 A：全摆开，你 12-17 选的）：
+//   顶上导览牌
+//   左边大栏：公共的（展示区、协会板和保护项目、公共信息）在上，某个人的动物园（地图、手牌、打出的牌）在下，
+//             最下面"能做的"（万能按钮，还没搬到桌面上的操作先在这里点）
+//   右边窄栏：分数、每个人的概况（点了看他的动物园）、日志
 import { seatsToAct, toPlayerView, type Seat } from "@ark/engine";
 import { useEffect, useMemo, useState } from "react";
 
+import { playerColor } from "./colors";
 import { LogPanel } from "./LogPanel";
 import { actorOf, clearNotice, useLocalGame } from "./localGame";
 import { MovesPanel } from "./MovesPanel";
-import { PlayersPanel } from "./PlayersPanel";
 import { ResultSheet } from "./ResultSheet";
 import { SignBar } from "./SignBar";
-import { BoardStrip, CardZoom, DisplayRow, HandRow, ProjectsRow } from "./TablePanels";
+import { BoardStrip, CardZoom, DisplayRow } from "./TablePanels";
+import { AssociationPanel, CardRow, PlayerMini, Tableau } from "./table/Pieces";
+import { Scores } from "./table/ScoreRace";
+import { PlacePanel, usePlacingFor, ZooTable } from "./table/ZooTable";
+import "./table/table.css";
 
 export function GameScreen() {
     const start = useLocalGame((s) => s.start)!;
@@ -22,9 +30,13 @@ export function GameScreen() {
     const actor = actorOf(state, viewer, picked);
     const acting = seatsToAct(state);
 
-    // 中间看谁的手牌：某个人的视角下就是他；上帝视角下点左边的人换，不点就跟着现在操作的人
+    // 看谁的动物园：点右边的人换；没点过就跟着现在操作的人（某个人的视角下默认是他自己）
     const [focus, setFocus] = useState<Seat | null>(null);
-    const focusSeat = viewer !== "all" ? viewer : (focus ?? actor ?? state.turn ?? state.turnOrder[0]);
+    useEffect(() => setFocus(null), [actor, viewer]);
+    const seat = focus ?? (viewer !== "all" ? viewer : (actor ?? state.turn ?? state.turnOrder[0]));
+    const me = view.players[seat];
+    const placing = usePlacingFor(seat, actor);
+    const color = playerColor(seat);
 
     // 打完了自动打开成绩表；撤销回打完之前就关掉
     const ended = state.phase === "ended";
@@ -44,16 +56,67 @@ export function GameScreen() {
                     </button>
                 </div>
             )}
-            <div className="lp-table">
-                <PlayersPanel view={view} names={names} focus={focusSeat} onFocus={viewer === "all" ? setFocus : null} acting={acting} />
-                <section className="lp-center">
-                    <MovesPanel state={state} actor={actor} names={names} />
-                    <DisplayRow view={view} seat={focusSeat} names={names} />
-                    <HandRow view={view} seat={focusSeat} names={names} />
-                    <BoardStrip view={view} names={names} />
-                    <ProjectsRow view={view} names={names} />
-                </section>
-                <LogPanel names={names} />
+            <div className="da">
+                <div className="da-main">
+                    <section className="lp-panel da-public" aria-label="公共的">
+                        <div className="da-display">
+                            <DisplayRow view={view} seat={seat} names={names} />
+                        </div>
+                        <div className="da-assoc">
+                            <h2 className="lp-h">协会和保护项目</h2>
+                            <AssociationPanel view={view} names={names} scale={0.24} />
+                        </div>
+                        <div className="da-facts">
+                            <BoardStrip view={view} names={names} />
+                        </div>
+                    </section>
+
+                    <section className="lp-panel da-mine" style={{ "--who": color } as React.CSSProperties} aria-label={`${names[seat]}的动物园`}>
+                        <div className="da-zoo">
+                            <h2 className="lp-h">
+                                <span style={{ color }}>{names[seat]}</span>的动物园
+                                {seat !== actor && actor !== null && <small>现在是{names[actor]}操作；点右边的名字换着看</small>}
+                            </h2>
+                            <ZooTable state={state} view={view} seat={seat} actor={actor} color={color} />
+                        </div>
+                        <div className="da-side">
+                            {placing ? (
+                                <PlacePanel state={state} seat={seat} />
+                            ) : (
+                                <>
+                                    <h3 className="tb-h3">
+                                        手牌<small>{me.hand.length} 张</small>
+                                    </h3>
+                                    <CardRow ids={me.hand} scale={0.3} empty="没有手牌" />
+                                    <h3 className="tb-h3">
+                                        终局计分卡<small>{me.finalScoring.length} 张</small>
+                                    </h3>
+                                    <CardRow ids={me.finalScoring} scale={0.22} kind="endgame" />
+                                    <Tableau p={me} scale={0.22} />
+                                </>
+                            )}
+                        </div>
+                    </section>
+
+                    <details className="da-dev" open>
+                        <summary>能做的（全部列出来；还没搬到桌面上的操作先在这里点）</summary>
+                        <MovesPanel state={state} actor={actor} names={names} />
+                    </details>
+                </div>
+
+                <aside className="da-aside">
+                    <section className="lp-panel">
+                        <h2 className="lp-h">
+                            分数<small>到 100 触发结束</small>
+                        </h2>
+                        <Scores view={view} names={names} />
+                    </section>
+                    <section className="lp-panel">
+                        <PlayerMini view={view} names={names} focus={seat} onPick={setFocus} />
+                        {acting.length > 0 && <p className="lp-hint da-acting">要操作的：{acting.map((s) => names[s]).join("、")}</p>}
+                    </section>
+                    <LogPanel names={names} />
+                </aside>
             </div>
             <CardZoom />
             {ended && showResult && <ResultSheet result={state.result!} names={names} onClose={() => setShowResult(false)} />}
