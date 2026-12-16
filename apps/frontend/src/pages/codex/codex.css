@@ -1,0 +1,120 @@
+.codex {
+  /* E神的卡面按 375×522 设计，图鉴里缩到 0.6 */
+  --arkNovaZooCardScale: 0.6;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+}
+
+.codex-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: hsl(78 25% 97% / 0.95);
+  backdrop-filter: blur(6px);
+  padding: 8px 0 12px;
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.codex-head h1 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.codex-tabs,
+.codex-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.codex-filters {
+  margin-top: 8px;
+}
+
+.codex-tabs button,
+.codex-filters button {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--border));
+  background: white;
+  font-size: 14px;
+}
+
+.codex-tabs button.on {
+  background: #4c7d39;
+  border-color: #4c7d39;
+  color: white;
+}
+
+.codex-filters button.on {
+  background: #eaece4;
+  border-color: #788566;
+}
+
+.codex-filters input {
+  margin-left: 8px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid hsl(var(--border));
+  width: 180px;
+  font-size: 14px;
+}
+
+.codex-count {
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(375px * 0.6), 1fr));
+  gap: 18px 14px;
+  margin-top: 16px;
+  justify-items: center;
+}
+
+.codex-grid-maps {
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+}
+
+.codex-grid-actions {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.codex-item figcaption {
+  text-align: center;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+  margin-top: 4px;
+}
+
+.codex-map img {
+  width: 100%;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+
+.codex-map-name {
+  font-weight: 700;
+  margin: 6px 0 2px;
+}
+
+.codex-map ul {
+  font-size: 13px;
+  list-style: disc;
+  padding-left: 18px;
+  color: hsl(var(--foreground) / 0.85);
+}
+
+.codex-action {
+  font-size: 12px;
+  text-align: center;
+}
+
+.codex-action img {
+  width: 100%;
+  border-radius: 6px;
+}

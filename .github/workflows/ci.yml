@@ -1,0 +1,32 @@
+name: CI
+
+# 每次 push、每个 PR：装依赖 → 测试 → 类型检查 → 打包网页。
+# 部署（等你批准再部署）M3 才加，照大创的 deploy.yml。
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 测试、类型检查、打包
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 测试
+        run: npm test
+      - name: 类型检查
+        run: npm run typecheck
+      - name: 打包网页
+        run: npm run build -w apps/frontend

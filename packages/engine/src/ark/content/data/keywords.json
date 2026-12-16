@@ -1,0 +1,286 @@
+[
+  {
+    "id": "CLEVER",
+    "descriptionKey": "abilities.clever_description"
+  },
+  {
+    "id": "SUN_BATHING",
+    "descriptionKey": "abilities.sun_bathing_description"
+  },
+  {
+    "id": "POUCH",
+    "descriptionKey": "abilities.pouch_description"
+  },
+  {
+    "id": "HUNTER",
+    "descriptionKey": "abilities.hunter_description"
+  },
+  {
+    "id": "SPRINT",
+    "descriptionKey": "abilities.sprint_description"
+  },
+  {
+    "id": "PACK",
+    "descriptionKey": "abilities.pack_description"
+  },
+  {
+    "id": "PACK_PREHISTORIC",
+    "descriptionKey": "abilities.pack_prehistoric_description"
+  },
+  {
+    "id": "JUMPING",
+    "descriptionKey": "abilities.jumping_description"
+  },
+  {
+    "id": "INVENTIVE",
+    "descriptionKey": "abilities.inventive_description"
+  },
+  {
+    "id": "INVENTIVE_BEAR",
+    "descriptionKey": "abilities.inventive_bear_description"
+  },
+  {
+    "id": "INVENTIVE_PRIMARY",
+    "descriptionKey": "abilities.inventive_primary_description"
+  },
+  {
+    "id": "BOOST_ASSOCIATION",
+    "descriptionKey": "abilities.boost_association_description"
+  },
+  {
+    "id": "BOOST_BUILDING",
+    "descriptionKey": "abilities.boost_building_description"
+  },
+  {
+    "id": "BOOST_CARD",
+    "descriptionKey": "abilities.boost_card_description"
+  },
+  {
+    "id": "BOOST_SPONSORS",
+    "descriptionKey": "abilities.boost_sponsors_description"
+  },
+  {
+    "id": "BOOST_ANIMAL",
+    "descriptionKey": "abilities.boost_animal_description"
+  },
+  {
+    "id": "ACTION_ASSOCIATION",
+    "descriptionKey": "abilities.action_association_description"
+  },
+  {
+    "id": "ACTION_BUILDING",
+    "descriptionKey": "abilities.action_building_description"
+  },
+  {
+    "id": "ACTION_CARDS",
+    "descriptionKey": "abilities.action_cards_description"
+  },
+  {
+    "id": "ACTION_SPONSORS",
+    "descriptionKey": "abilities.action_sponsors_description"
+  },
+  {
+    "id": "ACTION_ANIMAL",
+    "descriptionKey": "abilities.action_animal_description"
+  },
+  {
+    "id": "MULTIPLIER_ASSOCIATION",
+    "descriptionKey": "abilities.multiplier_association_description"
+  },
+  {
+    "id": "MULTIPLIER_BUILDING",
+    "descriptionKey": "abilities.multiplier_building_description"
+  },
+  {
+    "id": "MULTIPLIER_CARD",
+    "descriptionKey": "abilities.multiplier_card_description"
+  },
+  {
+    "id": "MULTIPLIER_SPONSORS",
+    "descriptionKey": "abilities.multiplier_sponsors_description"
+  },
+  {
+    "id": "MULTIPLIER_ANIMAL",
+    "descriptionKey": "abilities.multiplier_animal_description"
+  },
+  {
+    "id": "FULL_THROATED",
+    "descriptionKey": "abilities.full_throated_description"
+  },
+  {
+    "id": "ICONIC_ANIMAL",
+    "descriptionKey": "abilities.iconic_animal_description"
+  },
+  {
+    "id": "RESISTANCE",
+    "descriptionKey": "abilities.resistance_description"
+  },
+  {
+    "id": "ASSERTION",
+    "descriptionKey": "abilities.assertion_description"
+  },
+  {
+    "id": "DIGGING",
+    "descriptionKey": "abilities.digging_description"
+  },
+  {
+    "id": "SPONSOR_MAGNET",
+    "descriptionKey": "abilities.sponsor_magnet_description"
+  },
+  {
+    "id": "FLOCK_ANIMAL",
+    "descriptionKey": "abilities.flock_animal_description"
+  },
+  {
+    "id": "DOMINANCE",
+    "descriptionKey": "abilities.dominance_description"
+  },
+  {
+    "id": "PILFERING_1",
+    "descriptionKey": "abilities.pilfering_1_description"
+  },
+  {
+    "id": "PILFERING_2",
+    "descriptionKey": "abilities.pilfering_2_description"
+  },
+  {
+    "id": "SNAPPING_1",
+    "descriptionKey": "abilities.snapping_1_description"
+  },
+  {
+    "id": "SNAPPING_2",
+    "descriptionKey": "abilities.snapping_2_description"
+  },
+  {
+    "id": "VENOM",
+    "descriptionKey": "abilities.venom_description"
+  },
+  {
+    "id": "CONSTRICTION",
+    "descriptionKey": "abilities.constriction_description"
+  },
+  {
+    "id": "HYPNOSIS",
+    "descriptionKey": "abilities.hypnosis_description"
+  },
+  {
+    "id": "SCAVENGING",
+    "descriptionKey": "abilities.scavenging_description"
+  },
+  {
+    "id": "POSTURING",
+    "descriptionKey": "abilities.posturing_description"
+  },
+  {
+    "id": "PERCEPTION_2",
+    "descriptionKey": "abilities.perception_2_description"
+  },
+  {
+    "id": "PERCEPTION_4",
+    "descriptionKey": "abilities.perception_4_description"
+  },
+  {
+    "id": "DETERMINATION",
+    "descriptionKey": "abilities.determination_description"
+  },
+  {
+    "id": "PEACOCKING",
+    "descriptionKey": "abilities.peacocking_description"
+  },
+  {
+    "id": "PETTING_ZOO_ANIMAL",
+    "descriptionKey": "abilities.petting_zoo_animal_description"
+  },
+  {
+    "id": "MARK",
+    "descriptionKey": "abilities.mark_description"
+  },
+  {
+    "id": "TRADE",
+    "descriptionKey": "abilities.trade_description"
+  },
+  {
+    "id": "SEA_ANIMAL_MAGNET",
+    "descriptionKey": "abilities.sea_animal_magnet_description"
+  },
+  {
+    "id": "REEF_MONEY",
+    "descriptionKey": "abilities.reef_money_description"
+  },
+  {
+    "id": "SYMBIOSIS",
+    "descriptionKey": "abilities.symbiosis_description"
+  },
+  {
+    "id": "HELPFUL",
+    "descriptionKey": "abilities.helpful_description"
+  },
+  {
+    "id": "TAKE_CARD_IN_RANGE",
+    "descriptionKey": "abilities.take_card_in_range_description"
+  },
+  {
+    "id": "REPUTATION",
+    "descriptionKey": "abilities.reputation_description"
+  },
+  {
+    "id": "CONSERVATION_POINT",
+    "descriptionKey": "abilities.conservation_point_description"
+  },
+  {
+    "id": "EXTRA_SHIFT",
+    "descriptionKey": "abilities.extra_shift_description"
+  },
+  {
+    "id": "GLIDE",
+    "descriptionKey": "abilities.glide_description"
+  },
+  {
+    "id": "SHARK_ATTACK",
+    "descriptionKey": "abilities.shark_attack_description"
+  },
+  {
+    "id": "CUT_DOWN",
+    "descriptionKey": "abilities.cut_down_description"
+  },
+  {
+    "id": "CAMOUFLAGE",
+    "descriptionKey": "abilities.camouflage_description"
+  },
+  {
+    "id": "SCUBA_DIVE",
+    "descriptionKey": "abilities.scuba_dive_description"
+  },
+  {
+    "id": "MARKETING",
+    "descriptionKey": "abilities.marketing_description"
+  },
+  {
+    "id": "ADAPT",
+    "descriptionKey": "abilities.adapt_description"
+  },
+  {
+    "id": "MONKEY_GANG",
+    "descriptionKey": "abilities.monkey_gang_description"
+  },
+  {
+    "id": "APPEAL",
+    "descriptionKey": "abilities.appeal_description"
+  },
+  {
+    "id": "WATER_AFFINITY",
+    "descriptionKey": "abilities.water_affinity_description"
+  },
+  {
+    "id": "RALLY",
+    "descriptionKey": "abilities.rally_description"
+  },
+  {
+    "id": "RUMBLING",
+    "descriptionKey": "abilities.rumbling_description"
+  },
+  {
+    "id": "ANCESTOR",
+    "descriptionKey": "abilities.ancestor_description"
+  }
+]

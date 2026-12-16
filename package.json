@@ -1,0 +1,25 @@
+{
+  "name": "ark-nova-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "方舟动物园网页版：和朋友联机玩 Ark Nova（非官方、非商业）",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/frontend",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "data:convert": "tsx --tsconfig tools/data/tsconfig.json tools/data/convert-ender.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">= 22.0.0"
+  }
+}

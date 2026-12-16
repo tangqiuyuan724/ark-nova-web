@@ -1,0 +1,2225 @@
+[
+  {
+    "id": "201",
+    "name": "SCIENCE LAB",
+    "nameKey": "SCIENCE LAB",
+    "imageKey": "S201_ScienceLab",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "sponsorsII"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s201_desc1"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s201_desc2",
+        "display": false
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s201_desc3"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "202",
+    "name": "SPOKESPERSON",
+    "nameKey": "SPOKESPERSON",
+    "imageKey": "S202_Spokesperson",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s202_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "203",
+    "name": "VETERINARIAN",
+    "nameKey": "VETERINARIAN",
+    "imageKey": "S203_Veterinarian",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s203_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "204",
+    "name": "SCIENCE MUSEUM",
+    "nameKey": "SCIENCE MUSEUM",
+    "imageKey": "S204_ScienceMuseum",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "science",
+      "science",
+      "science",
+      "science"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s204_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "205",
+    "name": "GORILLA FIELD RESEARCH",
+    "nameKey": "GORILLA FIELD RESEARCH",
+    "imageKey": "S205_GorillaFieldResearch",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "science",
+      "science",
+      "science"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [],
+    "reputation": 2,
+    "appeal": 0,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "206",
+    "name": "MEDICAL BREAKTHROUGH",
+    "nameKey": "MEDICAL BREAKTHROUGH",
+    "imageKey": "S206_MedicalBreakthrough",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "science",
+      "science",
+      "science",
+      "science"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s206_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "207",
+    "name": "BASIC RESEARCH",
+    "nameKey": "BASIC RESEARCH",
+    "imageKey": "S207_BasicResearch",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "sponsorsII",
+      "appeal"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s207_desc1",
+        "fontSize": "sm"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "208",
+    "name": "SCIENCE LIBRARY",
+    "nameKey": "SCIENCE LIBRARY",
+    "imageKey": "S208_ScienceLibrary",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s208_desc1"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s208_desc2",
+        "display": false
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s208_desc3"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "209",
+    "name": "TECHNOLOGY INSTITUTE",
+    "nameKey": "TECHNOLOGY INSTITUTE",
+    "imageKey": "S209_TechnologyInstitute",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s209_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "210",
+    "name": "EXPERT ON THE AMERICAS",
+    "nameKey": "EXPERT ON THE AMERICAS",
+    "imageKey": "S210_ExpertOnTheAmericas",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "americas"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s210_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "211",
+    "name": "EXPERT ON EUROPE",
+    "nameKey": "EXPERT ON EUROPE",
+    "imageKey": "S211_ExpertOnEurope",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "europe"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s211_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "212",
+    "name": "EXPERT ON AUSTRALIA",
+    "nameKey": "EXPERT ON AUSTRALIA",
+    "imageKey": "S212_ExpertOnAustralia",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "australia"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s212_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "213",
+    "name": "EXPERT ON ASIA",
+    "nameKey": "EXPERT ON ASIA",
+    "imageKey": "S213_ExpertOnAsia",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "asia"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s213_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "214",
+    "name": "EXPERT ON AFRICA",
+    "nameKey": "EXPERT ON AFRICA",
+    "imageKey": "S214_ExpertOnAfrica",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "africa"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s214_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "215",
+    "name": "BREEDING COOPERATION",
+    "nameKey": "BREEDING COOPERATION",
+    "imageKey": "S215_BreedingCooperation",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "Partner Zoo",
+      "Partner Zoo"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s215_desc1",
+        "fontSize": "md"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s215_desc2",
+        "fontSize": "md"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "216",
+    "name": "TALENTED COMMUNICATOR",
+    "nameKey": "TALENTED COMMUNICATOR",
+    "imageKey": "S216_TalentedCommunicator",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "sponsorsII"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s216_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "217",
+    "name": "ENGINEER",
+    "nameKey": "ENGINEER",
+    "imageKey": "S217_Engineer",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s217_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "218",
+    "name": "BREEDING PROGRAM",
+    "nameKey": "BREEDING PROGRAM",
+    "imageKey": "S218_BreedingProgram",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "science",
+      "science"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s218_desc1",
+        "fontSize": "md"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s218_desc2",
+        "fontSize": "md"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "219",
+    "name": "DIVERSITY RESEARCHER",
+    "nameKey": "DIVERSITY RESEARCHER",
+    "imageKey": "S219_DiversityResearcher",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "sponsorsII"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s219_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s219_desc2",
+        "fontSize": "md"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "220",
+    "name": "FEDERAL GRANTS",
+    "nameKey": "FEDERAL GRANTS",
+    "imageKey": "S220_FederalGrants",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s220_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "221",
+    "name": "ARCHEOLOGIST",
+    "nameKey": "ARCHEOLOGIST",
+    "imageKey": "S221_Archeologist",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s221_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "222",
+    "name": "RELEASE OF PATENTS",
+    "nameKey": "RELEASE OF PATENTS",
+    "imageKey": "S222_ReleaseOfPatents",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "appeal"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s222_desc1",
+        "fontSize": "sm"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "223",
+    "name": "SCIENCE INSTITUTE",
+    "nameKey": "SCIENCE INSTITUTE",
+    "imageKey": "S223_ScienceInstitute",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "science",
+      "science"
+    ],
+    "effects": [],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "224",
+    "name": "MIGRATION RECORDING",
+    "nameKey": "MIGRATION RECORDING",
+    "imageKey": "S224_MigrationRecording",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s224_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "225",
+    "name": "QUARANTINE LAB",
+    "nameKey": "QUARANTINE LAB",
+    "imageKey": "S225_QuarantineLab",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s225_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s225_desc2",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "226",
+    "name": "FOREIGN INSTITUTE",
+    "nameKey": "FOREIGN INSTITUTE",
+    "imageKey": "S226_ForeignInstitute",
+    "strength": 6,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s226_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 2,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "227",
+    "name": "WAZA SPECIAL ASSIGNMENT",
+    "nameKey": "WAZA SPECIAL ASSIGNMENT",
+    "imageKey": "S227_WazaSpecialAssignment",
+    "strength": 6,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "reputation"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s227_desc1",
+        "fontSize": "sm",
+        "start": 1
+      },
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s227_desc2",
+        "fontSize": "sm",
+        "start": 1
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "228",
+    "name": "WAZA SMALL ANIMAL PROGRAM",
+    "nameKey": "WAZA SMALL ANIMAL PROGRAM",
+    "imageKey": "S228_WazaSmallAnimalProgram",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "reputation"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s228_desc1",
+        "fontSize": "md"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "229",
+    "name": "EXPERT IN SMALL ANIMALS",
+    "nameKey": "EXPERT IN SMALL ANIMALS",
+    "imageKey": "S229_ExpertInSmallAnimals",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s229_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "230",
+    "name": "EXPERT IN LARGE ANIMALS",
+    "nameKey": "EXPERT IN LARGE ANIMALS",
+    "imageKey": "S230_ExpertInLargeAnimals",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s230_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "231",
+    "name": "SPONSORSHIP: PRIMATES",
+    "nameKey": "SPONSORSHIP: PRIMATES",
+    "imageKey": "S231_SponsorshipPrimates",
+    "strength": 3,
+    "requirements": [
+      "primate"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s231_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s231_desc2",
+        "display": false
+      }
+    ],
+    "source": "Base"
+  },
+  {
+    "id": "232",
+    "name": "SPONSORSHIP: REPTILES",
+    "nameKey": "SPONSORSHIP: REPTILES",
+    "imageKey": "S232_SponsorshipReptiles",
+    "strength": 3,
+    "requirements": [
+      "reptile"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s232_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s232_desc2",
+        "display": false
+      }
+    ],
+    "source": "Base"
+  },
+  {
+    "id": "233",
+    "name": "SPONSORSHIP: VULTURES",
+    "nameKey": "SPONSORSHIP: VULTURES",
+    "imageKey": "S233_SponsorshipVultures",
+    "strength": 3,
+    "requirements": [
+      "bird"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s233_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s233_desc2",
+        "display": false
+      }
+    ],
+    "source": "Base"
+  },
+  {
+    "id": "234",
+    "name": "SPONSORSHIP: LIONS",
+    "nameKey": "SPONSORSHIP: LIONS",
+    "imageKey": "S234_SponsorshipLions",
+    "strength": 3,
+    "requirements": [
+      "predator"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s234_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s234_desc2",
+        "display": false
+      }
+    ],
+    "source": "Base"
+  },
+  {
+    "id": "235",
+    "name": "SPONSORSHIP: ELEPHANTS",
+    "nameKey": "SPONSORSHIP: ELEPHANTS",
+    "imageKey": "S235_SponsorshipElephants",
+    "strength": 3,
+    "requirements": [
+      "herbivore"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s235_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s235_desc2",
+        "display": false
+      }
+    ],
+    "source": "Base"
+  },
+  {
+    "id": "236",
+    "name": "PRIMATOLOGIST",
+    "nameKey": "PRIMATOLOGIST",
+    "imageKey": "S236_Primatologist",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "primate"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s236_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "237",
+    "name": "HERPETOLOGIST",
+    "nameKey": "HERPETOLOGIST",
+    "imageKey": "S237_Herpetologist",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "reptile"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s237_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "238",
+    "name": "ORNITHOLOGIST",
+    "nameKey": "ORNITHOLOGIST",
+    "imageKey": "S238_Ornithologist",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "bird"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s238_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "239",
+    "name": "EXPERT IN PREDATORS",
+    "nameKey": "EXPERT IN PREDATORS",
+    "imageKey": "S239_ExpertInPredators",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "predator"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s239_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "240",
+    "name": "EXPERT IN HERBIVORES",
+    "nameKey": "EXPERT IN HERBIVORES",
+    "imageKey": "S240_ExpertInHerbivores",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "herbivore"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s240_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "241",
+    "name": "HYDROLOGIST",
+    "nameKey": "HYDROLOGIST",
+    "imageKey": "S241_Hydrologist",
+    "strength": 5,
+    "rock": 0,
+    "water": 1,
+    "requirements": [],
+    "tags": [
+      "water"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s241_desc1"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s241_desc2",
+        "display": false
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s241_desc3"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "242",
+    "name": "GEOLOGIST",
+    "nameKey": "GEOLOGIST",
+    "imageKey": "S242_Geologist",
+    "strength": 5,
+    "rock": 1,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "rock"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s242_desc1"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s242_desc2",
+        "display": false
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s242_desc3"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "243",
+    "name": "MEERKAT DEN",
+    "nameKey": "MEERKAT DEN",
+    "imageKey": "S243_MeerkatDen",
+    "strength": 5,
+    "rock": 1,
+    "water": 0,
+    "requirements": [
+      "reputation"
+    ],
+    "tags": [
+      "herbivore"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s243_desc1"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s243_desc2",
+        "display": false
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s243_desc3"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "244",
+    "name": "PENGUIN POOL",
+    "nameKey": "PENGUIN POOL",
+    "imageKey": "S244_PenguinPool",
+    "strength": 5,
+    "rock": 0,
+    "water": 1,
+    "requirements": [
+      "reputation"
+    ],
+    "tags": [
+      "bird"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s244_desc1"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s243_desc2",
+        "display": false
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s244_desc3"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "245",
+    "name": "AQUARIUM",
+    "nameKey": "AQUARIUM",
+    "imageKey": "S245_Aquarium",
+    "strength": 5,
+    "rock": 0,
+    "water": 2,
+    "requirements": [
+      "reputation"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s245_desc1"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s245_desc2",
+        "display": false
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s245_desc3"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "246",
+    "name": "CABLE CAR",
+    "nameKey": "CABLE CAR",
+    "imageKey": "S246_CableCar",
+    "strength": 6,
+    "rock": 2,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s246_desc1"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s246_desc2",
+        "display": false
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s246_desc3"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "247",
+    "name": "BABOON ROCK",
+    "nameKey": "BABOON ROCK",
+    "imageKey": "S247_BaboonRock",
+    "strength": 6,
+    "rock": 1,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "primate"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s247_desc1"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s247_desc2",
+        "display": false
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s247_desc3"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "248",
+    "name": "RHESUS MONKEY PARK",
+    "nameKey": "RHESUS MONKEY PARK",
+    "imageKey": "S248_RhesusMonkeyPark",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "primate"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s248_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s248_desc2",
+        "display": false
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "249",
+    "name": "BARRED OWL HUT",
+    "nameKey": "BARRED OWL HUT",
+    "imageKey": "S249_BarredOwlHut",
+    "strength": 6,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "bird"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s249_desc1"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s249_desc2",
+        "display": false
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "250",
+    "name": "SEA TURTLE TANK",
+    "nameKey": "SEA TURTLE TANK",
+    "imageKey": "S250_SeaTurtleTank",
+    "strength": 5,
+    "rock": 0,
+    "water": 1,
+    "requirements": [],
+    "tags": [
+      "reptile"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s250_desc1"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s250_desc2",
+        "display": false
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "251",
+    "name": "POLAR BEAR EXHIBIT",
+    "nameKey": "POLAR BEAR EXHIBIT",
+    "imageKey": "S251_PolarBearExhibit",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "bear",
+      "predator"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s251_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s251_desc2",
+        "display": false
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "252",
+    "name": "SPOTTED HYENA COMPOUND",
+    "nameKey": "SPOTTED HYENA COMPOUND",
+    "imageKey": "S252_SpottedHyenaCompound",
+    "strength": 5,
+    "rock": 1,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "predator"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s252_desc1"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s252_desc2",
+        "display": false
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "253",
+    "name": "OKAPI STABLE",
+    "nameKey": "OKAPI STABLE",
+    "imageKey": "S253_OkapiStable",
+    "strength": 6,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "herbivore"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s253_desc1"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s253_desc2",
+        "display": false
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "254",
+    "name": "ZOO SCHOOL",
+    "nameKey": "ZOO SCHOOL",
+    "imageKey": "S254_ZooSchool",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s254_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 1,
+    "appeal": 0,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "255",
+    "name": "ADVENTURE PLAYGROUND",
+    "nameKey": "ADVENTURE PLAYGROUND",
+    "imageKey": "S255_AdventurePlayground",
+    "strength": 3,
+    "rock": 1,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s255_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 4,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "256",
+    "name": "WATER PLAYGROUND",
+    "nameKey": "WATER PLAYGROUND",
+    "imageKey": "S256_WaterPlayground",
+    "strength": 3,
+    "rock": 0,
+    "water": 1,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s256_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "257",
+    "name": "SIDE ENTRANCE",
+    "nameKey": "SIDE ENTRANCE",
+    "imageKey": "S257_SideEntrance",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s257_desc1"
+      },
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s257_desc2"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s257_desc3",
+        "display": false
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "258",
+    "name": "NATIVE SEABIRDS",
+    "nameKey": "NATIVE SEABIRDS",
+    "imageKey": "S258_NativeSeabirds",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "appeal"
+    ],
+    "tags": [
+      "bird"
+    ],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s258_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s258_desc2",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "259",
+    "name": "NATIVE LIZARDS",
+    "nameKey": "NATIVE LIZARDS",
+    "imageKey": "S259_NativeLizards",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "appeal"
+    ],
+    "tags": [
+      "reptile"
+    ],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s259_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s259_desc2",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "260",
+    "name": "NATIVE FARM ANIMALS",
+    "nameKey": "NATIVE FARM ANIMALS",
+    "imageKey": "S260_NativeFarmAnimals",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "appeal"
+    ],
+    "tags": [
+      "herbivore"
+    ],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s260_desc1"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s260_desc2"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "261",
+    "name": "GUIDED SCHOOL TOURS",
+    "nameKey": "GUIDED SCHOOL TOURS",
+    "imageKey": "S261_GuidedSchoolTours",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s261_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "262",
+    "name": "EXPLORER",
+    "nameKey": "EXPLORER",
+    "imageKey": "S262_Explorer",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "sponsorsII"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s262_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s262_desc2",
+        "start": 48
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base",
+    "type": "HUMAN"
+  },
+  {
+    "id": "263",
+    "name": "WAZA LARGE ANIMAL PROGRAM",
+    "nameKey": "WAZA LARGE ANIMAL PROGRAM",
+    "imageKey": "S263_WazaLargeAnimalProgram",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "sponsorsII",
+      "reputation"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s263_desc1"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s263_desc2"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "264",
+    "name": "FREE-RANGE NEW WORLD MONKEYS",
+    "nameKey": "FREE-RANGE NEW WORLD MONKEYS",
+    "imageKey": "S264_FreerangeNewWorldMonkeys",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "appeal"
+    ],
+    "tags": [
+      "primate"
+    ],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s264_desc1"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s264_desc2"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 0,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "265",
+    "name": "FRANCHISE BUSINESS",
+    "nameKey": "FRANCHISE BUSINESS",
+    "imageKey": "S265_FranchiseBusiness",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "kiosk"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s265_desc1",
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s265_desc2",
+        "display": false
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s265_desc3",
+        "display": false,
+        "fontSize": "lg"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 2,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "266",
+    "name": "MARINE BIOLOGIST",
+    "nameKey": "MARINE BIOLOGIST",
+    "imageKey": "S266_MarineBiologist",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [
+      "seaAnimal"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s266_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "source": "Marine World",
+    "type": "HUMAN"
+  },
+  {
+    "id": "267",
+    "name": "FARM CAT",
+    "nameKey": "FARM CAT",
+    "imageKey": "S267_FarmCat",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "appeal"
+    ],
+    "tags": [
+      "predator"
+    ],
+    "effects": [
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s267_desc1",
+        "fontSize": "lg"
+      }
+    ],
+    "source": "Marine World"
+  },
+  {
+    "id": "268",
+    "name": "CONFERENCE ON EUROPE",
+    "nameKey": "CONFERENCE ON EUROPE",
+    "imageKey": "S268_ConferenceOnEurope",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "tags": [
+      "europe"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s268_desc1",
+        "display": true,
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s268_desc2",
+        "display": true,
+        "fontSize": "lg"
+      }
+    ],
+    "source": "Marine World"
+  },
+  {
+    "id": "269",
+    "name": "CONFERENCE ON AUSTRALIA",
+    "nameKey": "CONFERENCE ON AUSTRALIA",
+    "imageKey": "S269_ConferenceOnAustralia",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "tags": [
+      "australia"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s269_desc1",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s269_desc2",
+        "display": true,
+        "fontSize": "md"
+      }
+    ],
+    "source": "Marine World"
+  },
+  {
+    "id": "270",
+    "name": "MARINE RESEARCH EXPEDITION",
+    "nameKey": "MARINE RESEARCH EXPEDITION",
+    "imageKey": "S270_MarineResearchExpedition",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "tags": [
+      "science",
+      "seaAnimal"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s270_desc1",
+        "display": true,
+        "fontSize": "lg"
+      }
+    ],
+    "source": "Marine World"
+  },
+  {
+    "id": "271",
+    "name": "EXCAVATION SITE",
+    "nameKey": "EXCAVATION SITE",
+    "imageKey": "S271_ExcavationSite",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s271_desc1",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s271_desc2",
+        "display": true,
+        "fontSize": "md"
+      }
+    ],
+    "source": "Marine World"
+  },
+  {
+    "id": "272",
+    "name": "EXPANSION AREA",
+    "nameKey": "EXPANSION AREA",
+    "imageKey": "S272_ExpansionArea",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "sponsorsII"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s272_desc1",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s272_desc2",
+        "display": true,
+        "fontSize": "md"
+      }
+    ],
+    "source": "Marine World"
+  },
+  {
+    "id": "273",
+    "name": "PUBLICATIONS",
+    "nameKey": "PUBLICATIONS",
+    "imageKey": "S273_Publications",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s273_desc1",
+        "display": true,
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s273_desc2",
+        "display": true,
+        "fontSize": "lg"
+      }
+    ],
+    "source": "Marine World"
+  },
+  {
+    "id": "274",
+    "name": "MASCOT STATUE",
+    "nameKey": "MASCOT STATUE",
+    "imageKey": "S274_MascotStatue",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s274_desc1",
+        "display": true,
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s274_desc2",
+        "display": true,
+        "fontSize": "lg"
+      }
+    ],
+    "appeal": 1,
+    "source": "Marine World"
+  },
+  {
+    "id": "275",
+    "name": "HORSE WHISPERER",
+    "nameKey": "HORSE WHISPERER",
+    "imageKey": "S275_HorseWhisperer",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "reputation"
+    ],
+    "tags": [
+      "pet"
+    ],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s275_desc1",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s275_desc2",
+        "display": true,
+        "fontSize": "md"
+      }
+    ],
+    "source": "Marine World",
+    "type": "HUMAN"
+  },
+  {
+    "id": "276",
+    "name": "LANDSCAPE GARDENER",
+    "nameKey": "LANDSCAPE GARDENER",
+    "imageKey": "S276_LandscapeGardener",
+    "strength": 6,
+    "rock": 0,
+    "water": 0,
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s276_desc1",
+        "display": true,
+        "fontSize": "lg"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s276_desc2",
+        "display": false,
+        "fontSize": "lg"
+      }
+    ],
+    "source": "Marine World",
+    "type": "HUMAN"
+  },
+  {
+    "id": "277",
+    "name": "FIELD RESEARCH TYPE D ORCAS",
+    "nameKey": "FIELD RESEARCH TYPE D ORCAS",
+    "imageKey": "S277_FieldResearchTypeDOrcas",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "science",
+      "science",
+      "seaAnimal"
+    ],
+    "tags": [
+      "science"
+    ],
+    "effects": [],
+    "reputation": 3,
+    "source": "Marine World"
+  },
+  {
+    "id": "278",
+    "name": "AMAZON HOUSE",
+    "nameKey": "AMAZON HOUSE",
+    "imageKey": "S278_AmazonHouse",
+    "strength": 6,
+    "rock": 1,
+    "water": 1,
+    "requirements": [
+      "sponsorsII",
+      "americas",
+      "reputation"
+    ],
+    "tags": [
+      "seaAnimal",
+      "herbivore",
+      "primate"
+    ],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s278_desc1",
+        "display": true,
+        "fontSize": "lg"
+      }
+    ],
+    "source": "Marine World"
+  },
+  {
+    "id": "279",
+    "name": "UNDERWATER TUNNEL",
+    "nameKey": "UNDERWATER TUNNEL",
+    "imageKey": "S279_UnderwaterTunnel",
+    "strength": 4,
+    "rock": 0,
+    "water": 0,
+    "requirements": [
+      "sponsorsII"
+    ],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s279_desc1",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s279_desc2",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s279_desc3",
+        "display": true,
+        "fontSize": "md"
+      }
+    ],
+    "appeal": 2,
+    "source": "Marine World"
+  },
+  {
+    "id": "280",
+    "name": "RECONSTRUCTION",
+    "nameKey": "RECONSTRUCTION",
+    "imageKey": "S280_Reconstruction",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s280_desc1",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s280_desc2",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s280_desc3",
+        "display": false,
+        "fontSize": "md"
+      }
+    ],
+    "source": "Marine World"
+  },
+  {
+    "id": "281",
+    "name": "ARCADE",
+    "nameKey": "ARCADE",
+    "imageKey": "S281_Arcade",
+    "strength": 3,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "income",
+        "effectDesc": "sponsors.s281_desc1",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "endgame",
+        "effectDesc": "sponsors.s281_desc2",
+        "display": true,
+        "fontSize": "md"
+      }
+    ],
+    "reputation": 0,
+    "appeal": 2,
+    "conservationPoint": 0,
+    "source": "Promo"
+  },
+  {
+    "id": "282",
+    "name": "PROMOTION TEAM",
+    "nameKey": "PROMOTION TEAM",
+    "imageKey": "S282_PromotionTeam",
+    "strength": 5,
+    "rock": 0,
+    "water": 0,
+    "requirements": [],
+    "tags": [],
+    "effects": [
+      {
+        "effectType": "immediate",
+        "effectDesc": "sponsors.s282_desc1",
+        "display": true,
+        "fontSize": "md"
+      },
+      {
+        "effectType": "passive",
+        "effectDesc": "sponsors.s282_desc2",
+        "display": true,
+        "fontSize": "md"
+      }
+    ],
+    "source": "Promo",
+    "type": "HUMAN"
+  }
+]

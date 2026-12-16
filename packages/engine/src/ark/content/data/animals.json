@@ -1,0 +1,4477 @@
+[
+  {
+    "id": "341",
+    "name": "CAPYBARA",
+    "nameKey": "CAPYBARA",
+    "imageKey": "A341_Capybara",
+    "latinName": "Hydrochoerus hydrochaeris",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      },
+      {
+        "keyword": "WATER_AFFINITY",
+        "value": 2
+      }
+    ],
+    "appeal": 0,
+    "source": "Promo"
+  },
+  {
+    "id": "401",
+    "name": "CHEETAH",
+    "nameKey": "CHEETAH",
+    "imageKey": "A401_Cheetah",
+    "latinName": "Acinonyx jubatus",
+    "endangeredCategory": "Vulnerable",
+    "size": 5,
+    "price": 17,
+    "tags": [
+      "predator",
+      "predator",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "SPRINT",
+        "value": 3
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "402",
+    "name": "LION",
+    "nameKey": "LION",
+    "imageKey": "A402_Lion",
+    "latinName": "Panthera leo",
+    "endangeredCategory": "Vulnerable",
+    "size": 4,
+    "price": 16,
+    "requirements": [
+      "predator",
+      "predator",
+      "predator"
+    ],
+    "tags": [
+      "predator",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "PACK"
+      }
+    ],
+    "appeal": 9,
+    "source": "Base"
+  },
+  {
+    "id": "403",
+    "name": "LEOPARD",
+    "nameKey": "LEOPARD",
+    "imageKey": "A403_Leopard",
+    "latinName": "Panthera pardus",
+    "endangeredCategory": "Vulnerable",
+    "size": 3,
+    "rock": 1,
+    "price": 20,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "predator",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "HUNTER",
+        "value": 4
+      }
+    ],
+    "appeal": 7,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "404",
+    "name": "CARACAL",
+    "nameKey": "CARACAL",
+    "imageKey": "A404_Caracal",
+    "latinName": "Caracal caracal",
+    "size": 2,
+    "price": 9,
+    "tags": [
+      "predator",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "HUNTER",
+        "value": 2
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "405",
+    "name": "FENNEC FOX",
+    "nameKey": "FENNEC FOX",
+    "imageKey": "A405_FennecFox",
+    "latinName": "Heteractis magnifica",
+    "size": 1,
+    "price": 8,
+    "tags": [
+      "predator",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "CLEVER"
+      }
+    ],
+    "description": "",
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "406",
+    "name": "SIBERIAN TIGER",
+    "nameKey": "SIBERIAN TIGER",
+    "imageKey": "A406_SiberianTiger",
+    "latinName": "Panthera tigris altaica",
+    "endangeredCategory": "Endangered",
+    "size": 5,
+    "price": 30,
+    "requirements": [
+      "asia",
+      "asia",
+      "asia"
+    ],
+    "tags": [
+      "predator",
+      "asia"
+    ],
+    "reputation": 1,
+    "appeal": 10,
+    "conservationPoint": 2,
+    "source": "Base"
+  },
+  {
+    "id": "407",
+    "name": "SUMATRAN TIGER",
+    "nameKey": "SUMATRAN TIGER",
+    "imageKey": "A407_SumatranTiger",
+    "latinName": "Panthera tigris sumatrae",
+    "size": 4,
+    "water": 2,
+    "price": 26,
+    "requirements": [
+      "science",
+      "science"
+    ],
+    "tags": [
+      "predator",
+      "asia"
+    ],
+    "reputation": 1,
+    "appeal": 8,
+    "conservationPoint": 2,
+    "source": "Base"
+  },
+  {
+    "id": "408",
+    "name": "SLOTH BEAR",
+    "nameKey": "SLOTH BEAR",
+    "imageKey": "A408_SlothBear",
+    "latinName": "Melursus ursinus",
+    "size": 3,
+    "price": 14,
+    "requirements": [],
+    "tags": [
+      "predator",
+      "bear",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "BOOST_ASSOCIATION"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "409",
+    "name": "SUN BEAR",
+    "nameKey": "SUN BEAR",
+    "imageKey": "A409_SunBear",
+    "latinName": "Helarctos malayanus",
+    "endangeredCategory": "Vulnerable",
+    "size": 2,
+    "price": 16,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "predator",
+      "bear",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "ACTION_ASSOCIATION"
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "410",
+    "name": "YELLOW-THROATED MARTEN",
+    "nameKey": "YELLOW-THROATED MARTEN",
+    "imageKey": "A410_YellowthroatedMarten",
+    "latinName": "Martes flavigula",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "predator",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "HUNTER",
+        "value": 1
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "411",
+    "name": "GRIZZLY BEAR",
+    "nameKey": "GRIZZLY BEAR",
+    "imageKey": "A411_GrizzlyBear",
+    "latinName": "Ursus arctos horribilis",
+    "size": 5,
+    "price": 22,
+    "requirements": [
+      "predator",
+      "predator",
+      "animalsII"
+    ],
+    "tags": [
+      "predator",
+      "bear",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "INVENTIVE_BEAR"
+      },
+      {
+        "keyword": "FULL_THROATED"
+      }
+    ],
+    "appeal": 9,
+    "source": "Base"
+  },
+  {
+    "id": "412",
+    "name": "JAGUAR",
+    "nameKey": "JAGUAR",
+    "imageKey": "A412_Jaguar",
+    "latinName": "Panthera onca",
+    "size": 4,
+    "price": 16,
+    "requirements": [
+      "americas"
+    ],
+    "tags": [
+      "predator",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "HUNTER",
+        "value": 4
+      }
+    ],
+    "appeal": 8,
+    "source": "Base"
+  },
+  {
+    "id": "413",
+    "name": "COUGAR",
+    "nameKey": "COUGAR",
+    "imageKey": "A413_Cougar",
+    "latinName": "Puma concolor",
+    "size": 3,
+    "rock": 1,
+    "price": 10,
+    "requirements": [],
+    "tags": [
+      "predator",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "JUMPING",
+        "value": 3
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "414",
+    "name": "SOUTH AMERICAN COATI",
+    "nameKey": "SOUTH AMERICAN COATI",
+    "imageKey": "A414_SouthAmericanCoati",
+    "latinName": "Nasua nasua",
+    "size": 2,
+    "rock": 1,
+    "price": 11,
+    "requirements": [],
+    "tags": [
+      "predator",
+      "bear",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "INVENTIVE"
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "415",
+    "name": "RACCOON",
+    "nameKey": "RACCOON",
+    "imageKey": "A415_Raccoon",
+    "latinName": "Procyon lotor",
+    "size": 1,
+    "price": 11,
+    "tags": [
+      "predator",
+      "bear",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "BOOST_ASSOCIATION"
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "416",
+    "name": "EURASIAN BROWN BEAR",
+    "nameKey": "EURASIAN BROWN BEAR",
+    "imageKey": "A416_EurasianBrownBear",
+    "latinName": "Ursus arctos arctos",
+    "size": 5,
+    "water": 1,
+    "price": 20,
+    "requirements": [
+      "bear",
+      "animalsII"
+    ],
+    "tags": [
+      "predator",
+      "bear",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "MULTIPLIER_ASSOCIATION"
+      },
+      {
+        "keyword": "FULL_THROATED"
+      }
+    ],
+    "appeal": 8,
+    "conservationPoint": 0,
+    "source": "Base"
+  },
+  {
+    "id": "417",
+    "name": "WOLF",
+    "nameKey": "WOLF",
+    "imageKey": "A417_Wolf",
+    "latinName": "Canis lupus",
+    "size": 4,
+    "price": 12,
+    "tags": [
+      "predator",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "PACK"
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "418",
+    "name": "EURASIAN LYNX",
+    "nameKey": "EURASIAN LYNX",
+    "imageKey": "A418_EurasianLynx",
+    "latinName": "Lynx lynx",
+    "size": 3,
+    "price": 11,
+    "requirements": [
+      "europe",
+      "europe"
+    ],
+    "tags": [
+      "predator",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "ICONIC_ANIMAL",
+        "value": "Europe"
+      }
+    ],
+    "appeal": 2,
+    "source": "Base"
+  },
+  {
+    "id": "419",
+    "name": "EUROPEAN BADGER",
+    "nameKey": "EUROPEAN BADGER",
+    "imageKey": "A419_EuropeanBadger",
+    "latinName": "Meles meles",
+    "size": 2,
+    "price": 5,
+    "tags": [
+      "predator",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "BOOST_ANIMAL"
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "420",
+    "name": "STOAT",
+    "nameKey": "STOAT",
+    "imageKey": "A420_Stoat",
+    "latinName": "Mustela erminea",
+    "size": 1,
+    "price": 4,
+    "requirements": [
+      "europe"
+    ],
+    "tags": [
+      "predator",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "HUNTER",
+        "value": 1
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "421",
+    "name": "NEW ZEALAND FUR SEAL",
+    "nameKey": "NEW ZEALAND FUR SEAL",
+    "imageKey": "A421_NewZealandFurSeal",
+    "latinName": "Arctocephalus forsteri",
+    "size": 5,
+    "rock": 1,
+    "water": 1,
+    "price": 17,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "predator",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "FULL_THROATED"
+      }
+    ],
+    "appeal": 8,
+    "source": "Base"
+  },
+  {
+    "id": "422",
+    "name": "AUSTRALIAN SEA LION",
+    "nameKey": "AUSTRALIAN SEA LION",
+    "imageKey": "A422_AustralianSeaLion",
+    "latinName": "Neophoca cinerea",
+    "size": 4,
+    "water": 1,
+    "price": 18,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "predator",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "SUN_BATHING",
+        "value": 3
+      }
+    ],
+    "appeal": 7,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "423",
+    "name": "NEW ZEALAND SEA LION",
+    "nameKey": "NEW ZEALAND SEA LION",
+    "imageKey": "A423_NewZealandSeaLion",
+    "latinName": "Phocarctos hookeri",
+    "size": 3,
+    "water": 1,
+    "price": 17,
+    "requirements": [],
+    "tags": [
+      "predator",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "PACK"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "424",
+    "name": "AUSTRALIAN DINGO",
+    "nameKey": "AUSTRALIAN DINGO",
+    "imageKey": "A424_AustralianDingo",
+    "latinName": "Canis lupus dingo",
+    "size": 2,
+    "price": 13,
+    "tags": [
+      "predator",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "PACK"
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "425",
+    "name": "TASMANIAN DEVIL",
+    "nameKey": "TASMANIAN DEVIL",
+    "imageKey": "A425_TasmanianDevil",
+    "latinName": "Sarcophilus harrisii",
+    "size": 1,
+    "price": 11,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "predator",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "POUCH",
+        "value": 1
+      }
+    ],
+    "reputation": 1,
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "426",
+    "name": "AFRICAN BUSH ELEPHANT",
+    "nameKey": "AFRICAN BUSH ELEPHANT",
+    "imageKey": "A426_AfricanBushElephant",
+    "latinName": "Loxodonta africana",
+    "size": 5,
+    "price": 36,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "herbivore",
+      "africa",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "RESISTANCE"
+      }
+    ],
+    "reputation": 1,
+    "appeal": 10,
+    "source": "Base"
+  },
+  {
+    "id": "427",
+    "name": "WHITE RHINOCEROS",
+    "nameKey": "WHITE RHINOCEROS",
+    "imageKey": "A427_WhiteRhinoceros",
+    "latinName": "Ceratotherium simum",
+    "size": 4,
+    "rock": 1,
+    "price": 24,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "herbivore",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "ASSERTION"
+      }
+    ],
+    "appeal": 9,
+    "source": "Base"
+  },
+  {
+    "id": "428",
+    "name": "GIRAFFE",
+    "nameKey": "GIRAFFE",
+    "imageKey": "A428_NorthernGiraffe",
+    "latinName": "Giraffa",
+    "size": 3,
+    "price": 16,
+    "tags": [
+      "herbivore",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "BOOST_SPONSORS"
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "429",
+    "name": "GREVY'S ZEBRA",
+    "nameKey": "GREVY'S ZEBRA",
+    "imageKey": "A429_GrevysZebra",
+    "latinName": "Equus grevyi",
+    "size": 2,
+    "price": 12,
+    "requirements": [
+      "africa",
+      "africa",
+      "africa"
+    ],
+    "tags": [
+      "herbivore",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "BOOST_SPONSORS"
+      },
+      {
+        "keyword": "FLOCK_ANIMAL",
+        "value": 2
+      }
+    ],
+    "reputation": 1,
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "430",
+    "name": "PYGMY HIPPOPOTAMUS",
+    "nameKey": "PYGMY HIPPOPOTAMUS",
+    "imageKey": "A430_PygmyHippopotamus",
+    "latinName": "Choeropsis liberiensis",
+    "size": 2,
+    "water": 1,
+    "price": 15,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "herbivore",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "ACTION_SPONSORS"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "431",
+    "name": "ASIAN ELEPHANT",
+    "nameKey": "ASIAN ELEPHANT",
+    "imageKey": "A431_AsianElephant",
+    "latinName": "Elephas maximus",
+    "size": 5,
+    "water": 1,
+    "price": 33,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "herbivore",
+      "asia",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "RESISTANCE"
+      }
+    ],
+    "appeal": 8,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "432",
+    "name": "INDIAN RHINOCEROS",
+    "nameKey": "INDIAN RHINOCEROS",
+    "imageKey": "A432_IndianRhinoceros",
+    "latinName": "Rhinoceros unicornis",
+    "size": 4,
+    "price": 25,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "herbivore",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "ASSERTION"
+      }
+    ],
+    "appeal": 9,
+    "source": "Base"
+  },
+  {
+    "id": "433",
+    "name": "GIANT PANDA",
+    "nameKey": "GIANT PANDA",
+    "imageKey": "A433_GiantPanda",
+    "latinName": "Ailuropoda melanoleuca",
+    "size": 3,
+    "price": 27,
+    "requirements": [
+      "herbivore",
+      "bear",
+      "Partner Zoo"
+    ],
+    "tags": [
+      "herbivore",
+      "bear",
+      "asia"
+    ],
+    "reputation": 1,
+    "appeal": 10,
+    "conservationPoint": 2,
+    "source": "Base"
+  },
+  {
+    "id": "434",
+    "name": "RED PANDA",
+    "nameKey": "RED PANDA",
+    "imageKey": "A434_RedPanda",
+    "latinName": "Ailurus fulgens",
+    "size": 2,
+    "price": 16,
+    "requirements": [
+      "science",
+      "science"
+    ],
+    "tags": [
+      "herbivore",
+      "bear",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "MULTIPLIER_SPONSORS"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "435",
+    "name": "MALAYAN TAPIR",
+    "nameKey": "MALAYAN TAPIR",
+    "imageKey": "A435_MalayanTapir",
+    "latinName": "Tapirus indicus",
+    "size": 2,
+    "price": 17,
+    "tags": [
+      "herbivore",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "DIGGING",
+        "value": 3
+      }
+    ],
+    "reputation": 1,
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "436",
+    "name": "AMERICAN BISON",
+    "nameKey": "AMERICAN BISON",
+    "imageKey": "A436_AmericanBison",
+    "latinName": "Bos bison",
+    "size": 5,
+    "price": 18,
+    "requirements": [
+      "americas",
+      "americas",
+      "americas"
+    ],
+    "tags": [
+      "herbivore",
+      "americas",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "ICONIC_ANIMAL",
+        "value": "Americas"
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "437",
+    "name": "MUSKOX",
+    "nameKey": "MUSKOX",
+    "imageKey": "A437_Muskox",
+    "latinName": "Ovibos moschatus",
+    "size": 4,
+    "price": 13,
+    "requirements": [
+      "americas"
+    ],
+    "tags": [
+      "herbivore",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "SPONSOR_MAGNET"
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "438",
+    "name": "REINDEER",
+    "nameKey": "REINDEER",
+    "imageKey": "A438_Reindeer",
+    "latinName": "Rangifer tarandus",
+    "size": 3,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "herbivore",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "FLOCK_ANIMAL",
+        "value": 3
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "439",
+    "name": "LAMA",
+    "nameKey": "LAMA",
+    "imageKey": "A439_Llama",
+    "latinName": "Lama glama",
+    "size": 2,
+    "price": 10,
+    "requirements": [],
+    "tags": [
+      "herbivore",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "FLOCK_ANIMAL",
+        "value": 2
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "440",
+    "name": "MOUNTAIN TAPIR",
+    "nameKey": "MOUNTAIN TAPIR",
+    "imageKey": "A440_MountainTapir",
+    "latinName": "Tapirus pinchaque",
+    "size": 2,
+    "rock": 1,
+    "price": 15,
+    "requirements": [],
+    "tags": [
+      "herbivore",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "DIGGING",
+        "value": 2
+      }
+    ],
+    "appeal": 4,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "441",
+    "name": "EUROPEAN BISON",
+    "nameKey": "EUROPEAN BISON",
+    "imageKey": "A441_EuropeanBison",
+    "latinName": "Bos bonasus",
+    "size": 5,
+    "price": 19,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "herbivore",
+      "europe",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "SPONSOR_MAGNET"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "442",
+    "name": "MOOSE",
+    "nameKey": "MOOSE",
+    "imageKey": "A442_Moose",
+    "latinName": "Alces alces",
+    "size": 4,
+    "price": 19,
+    "requirements": [
+      "herbivore",
+      "herbivore"
+    ],
+    "tags": [
+      "herbivore",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "MULTIPLIER_SPONSORS"
+      },
+      {
+        "keyword": "FLOCK_ANIMAL",
+        "value": 4
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "443",
+    "name": "RED DEER",
+    "nameKey": "RED DEER",
+    "imageKey": "A443_RedDeer",
+    "latinName": "Cervus elaphus",
+    "size": 3,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "herbivore",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "FLOCK_ANIMAL",
+        "value": 3
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "444",
+    "name": "ALPINE IBEX",
+    "nameKey": "ALPINE IBEX",
+    "imageKey": "A444_AlpineIbex",
+    "latinName": "Capra ibex",
+    "size": 2,
+    "rock": 2,
+    "price": 10,
+    "requirements": [],
+    "tags": [
+      "herbivore",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "JUMPING",
+        "value": 2
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "445",
+    "name": "CRESTED PORCUPINE",
+    "nameKey": "CRESTED PORCUPINE",
+    "imageKey": "A445_CrestedPorcupine",
+    "latinName": "Hystric cristata",
+    "size": 1,
+    "price": 8,
+    "requirements": [],
+    "tags": [
+      "herbivore",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "DIGGING",
+        "value": 2
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "446",
+    "name": "DUGONG",
+    "nameKey": "DUGONG",
+    "imageKey": "A446_Dugong",
+    "latinName": "Dugong dugon",
+    "size": 5,
+    "water": 2,
+    "price": 25,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "herbivore",
+      "australia",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "DIGGING",
+        "value": 4
+      }
+    ],
+    "appeal": 9,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "447",
+    "name": "RED KANGAROO",
+    "nameKey": "RED KANGAROO",
+    "imageKey": "A447_RedKangaroo",
+    "latinName": "Macropus rufus",
+    "size": 4,
+    "price": 23,
+    "requirements": [],
+    "tags": [
+      "herbivore",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "POUCH",
+        "value": 2
+      },
+      {
+        "keyword": "FLOCK_ANIMAL",
+        "value": 4
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "448",
+    "name": "KOALA",
+    "nameKey": "KOALA",
+    "imageKey": "A448_Koala",
+    "latinName": "Phascolarctos cinereus",
+    "size": 3,
+    "rock": 1,
+    "price": 21,
+    "requirements": [
+      "australia"
+    ],
+    "tags": [
+      "herbivore",
+      "bear",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "POUCH",
+        "value": 2
+      }
+    ],
+    "reputation": 1,
+    "appeal": 8,
+    "source": "Base"
+  },
+  {
+    "id": "449",
+    "name": "PLATYPUS",
+    "nameKey": "PLATYPUS",
+    "imageKey": "A449_Platypus",
+    "latinName": "Ornithorhynchus anatinus",
+    "size": 2,
+    "water": 1,
+    "price": 10,
+    "requirements": [],
+    "tags": [
+      "herbivore",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "VENOM",
+        "value": 1
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "450",
+    "name": "COMMON WOMBAT",
+    "nameKey": "COMMON WOMBAT",
+    "imageKey": "A450_CommonWombat",
+    "latinName": "Vombatus ursinus",
+    "size": 2,
+    "price": 9,
+    "tags": [
+      "herbivore",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "POUCH",
+        "value": 1
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "451",
+    "name": "PROBOSCIS MONKEY",
+    "nameKey": "PROBOSCIS MONKEY",
+    "imageKey": "A451_ProboscisMonkey",
+    "latinName": "Nasalis larvatus",
+    "size": 5,
+    "rock": 1,
+    "price": 32,
+    "requirements": [
+      "primate",
+      "primate",
+      "animalsII"
+    ],
+    "tags": [
+      "primate",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "DOMINANCE"
+      }
+    ],
+    "appeal": 10,
+    "conservationPoint": 2,
+    "source": "Base"
+  },
+  {
+    "id": "452",
+    "name": "SENEGAL BUSHBABY",
+    "nameKey": "SENEGAL BUSHBABY",
+    "imageKey": "A452_SenegalBushbaby",
+    "latinName": "Galago senegalensis",
+    "size": 1,
+    "price": 10,
+    "requirements": [
+      "africa",
+      "africa"
+    ],
+    "tags": [
+      "primate",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "ICONIC_ANIMAL",
+        "value": "africa"
+      }
+    ],
+    "appeal": 1,
+    "source": "Base"
+  },
+  {
+    "id": "453",
+    "name": "COLLARED MANGABEY",
+    "nameKey": "COLLARED MANGABEY",
+    "imageKey": "A453_CollaredMangabey",
+    "latinName": "Cercocebus torquatus",
+    "size": 4,
+    "price": 20,
+    "requirements": [
+      "africa"
+    ],
+    "tags": [
+      "primate",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "ACTION_CARDS"
+      }
+    ],
+    "appeal": 8,
+    "source": "Base"
+  },
+  {
+    "id": "454",
+    "name": "RING-TAILED LEMUR",
+    "nameKey": "RING-TAILED LEMUR",
+    "imageKey": "A454_RingtailedLemur",
+    "latinName": "Lemur catta",
+    "size": 3,
+    "rock": 1,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "primate",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "SUN_BATHING",
+        "value": 3
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "455",
+    "name": "MANTLED GUEREZA",
+    "nameKey": "MANTLED GUEREZA",
+    "imageKey": "A455_MantledGuereza",
+    "latinName": "Colobus guereza",
+    "size": 3,
+    "price": 13,
+    "requirements": [],
+    "tags": [
+      "primate",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "CLEVER"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "456",
+    "name": "BARBARY MACAQUE",
+    "nameKey": "BARBARY MACAQUE",
+    "imageKey": "A456_BarbaryMacaque",
+    "latinName": "Macaca sylvanus",
+    "size": 2,
+    "price": 13,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "primate",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "PILFERING_1"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "457",
+    "name": "MANDRILL",
+    "nameKey": "MANDRILL",
+    "imageKey": "A457_Mandrill",
+    "latinName": "Mandrillus sphinx",
+    "size": 5,
+    "price": 28,
+    "requirements": [
+      "primate",
+      "primate",
+      "primate"
+    ],
+    "tags": [
+      "primate",
+      "primate",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "MULTIPLIER_CARD"
+      }
+    ],
+    "appeal": 9,
+    "conservationPoint": 2,
+    "source": "Base"
+  },
+  {
+    "id": "458",
+    "name": "JAPANESE MACAQUE",
+    "nameKey": "JAPANESE MACAQUE",
+    "imageKey": "A458_JapaneseMacaque",
+    "latinName": "Macaca fuscata",
+    "size": 3,
+    "water": 1,
+    "price": 18,
+    "requirements": [
+      "asia"
+    ],
+    "tags": [
+      "primate",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "PILFERING_2"
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "459",
+    "name": "RED-SHANKED DOUC",
+    "nameKey": "RED-SHANKED DOUC",
+    "imageKey": "A459_RedshankedDouc",
+    "latinName": "Pygathrix nemaeus",
+    "size": 4,
+    "price": 17,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "primate",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "INVENTIVE_PRIMARY"
+      }
+    ],
+    "reputation": 1,
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "460",
+    "name": "DUSKY-LEAF MONKEY",
+    "nameKey": "DUSKY-LEAF MONKEY",
+    "imageKey": "A460_DuskyleafMonkey",
+    "latinName": "Trachypithecus obscurus",
+    "size": 2,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "primate",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "CLEVER"
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "461",
+    "name": "HORSFIELD'S TARSIER",
+    "nameKey": "HORSFIELD'S TARSIER",
+    "imageKey": "A461_HorsfieldsTarsier",
+    "latinName": "Cephalopachus bancanus",
+    "size": 1,
+    "price": 14,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "primate",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "JUMPING",
+        "value": 4
+      }
+    ],
+    "reputation": 2,
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "462",
+    "name": "NORTHERN PLAINS GRAY LANGUR",
+    "nameKey": "NORTHERN PLAINS GRAY LANGUR",
+    "imageKey": "A462_NorthernPlainsGrayLangur",
+    "latinName": "Semnopithecus entellus",
+    "size": 3,
+    "rock": 1,
+    "price": 13,
+    "requirements": [],
+    "tags": [
+      "primate",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "JUMPING",
+        "value": 3
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "463",
+    "name": "PANAMANIAN WHITE-FACED CAPUCHIN",
+    "nameKey": "PANAMANIAN WHITE-FACED CAPUCHIN",
+    "imageKey": "A463_PanamanianWhitefacedCapuchin",
+    "latinName": "Cebus imitator",
+    "size": 2,
+    "price": 11,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "primate",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "PILFERING_1"
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "464",
+    "name": "BROWN SPIDER MONKEY",
+    "nameKey": "BROWN SPIDER MONKEY",
+    "imageKey": "A464_BrownSpiderMonkey",
+    "latinName": "Ateles hybridus",
+    "size": 4,
+    "price": 17,
+    "requirements": [
+      "primate"
+    ],
+    "tags": [
+      "primate",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "INVENTIVE_PRIMARY"
+      }
+    ],
+    "appeal": 6,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "465",
+    "name": "GOLDEN LION TAMARIN",
+    "nameKey": "GOLDEN LION TAMARIN",
+    "imageKey": "A465_GoldenLionTamarin",
+    "latinName": "Leontopithecus rosalia",
+    "size": 1,
+    "price": 10,
+    "tags": [
+      "primate",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "CLEVER"
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "466",
+    "name": "BOLIVIAN RED HOWLER",
+    "nameKey": "BOLIVIAN RED HOWLER",
+    "imageKey": "A466_BolivianRedHowler",
+    "latinName": "Alouatta sara",
+    "size": 3,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "primate",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "BOOST_CARD"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "467",
+    "name": "ECUADORIAN SQUIRELL MONKEY",
+    "nameKey": "ECUADORIAN SQUIRELL MONKEY",
+    "imageKey": "A467_EcuadorianSquirellMonkey",
+    "latinName": "Saimiri macrodon",
+    "size": 2,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "primate",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "CLEVER"
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "468",
+    "name": "COTTON-TOP TAMARIN",
+    "nameKey": "COTTON-TOP TAMARIN",
+    "imageKey": "A468_CottontopTamarin",
+    "latinName": "Saguinus oedipus",
+    "size": 1,
+    "price": 15,
+    "requirements": [
+      "science",
+      "science"
+    ],
+    "tags": [
+      "primate",
+      "americas"
+    ],
+    "reputation": 1,
+    "appeal": 4,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "469",
+    "name": "NILE CROCODILE",
+    "nameKey": "NILE CROCODILE",
+    "imageKey": "A469_NileCrocodile",
+    "latinName": "Crocodylus niloticus",
+    "size": 5,
+    "water": 1,
+    "price": 13,
+    "requirements": [
+      "reptile",
+      "reptile",
+      "reptile"
+    ],
+    "tags": [
+      "reptile",
+      "africa"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 3
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SNAPPING_2"
+      }
+    ],
+    "appeal": 9,
+    "source": "Base"
+  },
+  {
+    "id": "470",
+    "name": "WESTERN GREEN MAMBA",
+    "nameKey": "WESTERN GREEN MAMBA",
+    "imageKey": "A470_WesternGreenMamba",
+    "latinName": "Dendroaspis viridis",
+    "size": 2,
+    "price": 13,
+    "requirements": [
+      "africa",
+      "reptile"
+    ],
+    "tags": [
+      "reptile",
+      "africa"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "VENOM",
+        "value": 2
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "471",
+    "name": "AFRICAN SPURRED TORTOISE",
+    "nameKey": "AFRICAN SPURRED TORTOISE",
+    "imageKey": "A471_AfricanSpurredTortoise",
+    "latinName": "Centrochelys sulcata",
+    "size": 3,
+    "price": 22,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "africa"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SUN_BATHING",
+        "value": 3
+      }
+    ],
+    "appeal": 6,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "472",
+    "name": "ROCK MONITOR",
+    "nameKey": "ROCK MONITOR",
+    "imageKey": "A472_RockMonitor",
+    "latinName": "Varanus albigularis",
+    "size": 2,
+    "rock": 1,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "africa"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SUN_BATHING",
+        "value": 3
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "473",
+    "name": "COMMON AGAMA",
+    "nameKey": "COMMON AGAMA",
+    "imageKey": "A473_CommonAgama",
+    "latinName": "Agama agama",
+    "size": 1,
+    "price": 9,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "africa"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 0
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SUN_BATHING",
+        "value": 2
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "474",
+    "name": "INDIAN ROCK PYTHON",
+    "nameKey": "INDIAN ROCK PYTHON",
+    "imageKey": "A474_IndianRockPython",
+    "latinName": "Python molurus",
+    "size": 2,
+    "price": 14,
+    "requirements": [
+      "reptile",
+      "reptile"
+    ],
+    "tags": [
+      "reptile",
+      "asia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "CONSTRICTION"
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "475",
+    "name": "KING COBRA",
+    "nameKey": "KING COBRA",
+    "imageKey": "A475_IndianCobra",
+    "latinName": "Ophiophagus hannah",
+    "size": 2,
+    "price": 13,
+    "requirements": [
+      "science",
+      "science",
+      "animalsII"
+    ],
+    "tags": [
+      "reptile",
+      "asia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "HYPNOSIS",
+        "value": 3
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "476",
+    "name": "KOMODO DRAGON",
+    "nameKey": "KOMODO DRAGON",
+    "imageKey": "A476_KomodoDragon",
+    "latinName": "Varanus komodoensis",
+    "size": 3,
+    "price": 14,
+    "requirements": [
+      "asia",
+      "asia"
+    ],
+    "tags": [
+      "reptile",
+      "asia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "ICONIC_ANIMAL",
+        "value": "asia"
+      }
+    ],
+    "appeal": 2,
+    "source": "Base"
+  },
+  {
+    "id": "477",
+    "name": "VEILED CHAMELEON",
+    "nameKey": "VEILED CHAMELEON",
+    "imageKey": "A477_VeiledChameleon",
+    "latinName": "Chamaeleo calyptratus",
+    "size": 1,
+    "price": 14,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "asia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 0
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SNAPPING_1"
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "478",
+    "name": "CHINESE WATER DRAGON",
+    "nameKey": "CHINESE WATER DRAGON",
+    "imageKey": "A478_ChineseWaterDragon",
+    "latinName": "Physignathus cocincinus",
+    "size": 1,
+    "water": 1,
+    "price": 8,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "asia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 0
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SUN_BATHING",
+        "value": 2
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "479",
+    "name": "AMERICAN ALLIGATOR",
+    "nameKey": "AMERICAN ALLIGATOR",
+    "imageKey": "A479_AmericanAlligator",
+    "latinName": "Alligator mississippiensis",
+    "size": 4,
+    "water": 1,
+    "price": 18,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "americas"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SNAPPING_1"
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "480",
+    "name": "BROAD-SNOUTED CAIMAN",
+    "nameKey": "BROAD-SNOUTED CAIMAN",
+    "imageKey": "A480_BroadsnoutedCaiman",
+    "latinName": "Caiman latirostris",
+    "size": 4,
+    "water": 1,
+    "price": 16,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "americas"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SNAPPING_1"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "481",
+    "name": "GALAPAGOS GIANT TORTOISE",
+    "nameKey": "GALAPAGOS GIANT TORTOISE",
+    "imageKey": "A481_GalApagosGiantTortoise",
+    "latinName": "Chelonoidis nigra",
+    "size": 3,
+    "price": 30,
+    "requirements": [
+      "americas",
+      "americas",
+      "animalsII"
+    ],
+    "tags": [
+      "reptile",
+      "americas"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SUN_BATHING",
+        "value": 4
+      }
+    ],
+    "reputation": 1,
+    "appeal": 8,
+    "conservationPoint": 2,
+    "source": "Base"
+  },
+  {
+    "id": "482",
+    "name": "ANACONDA",
+    "nameKey": "ANACONDA",
+    "imageKey": "A482_Anaconda",
+    "latinName": "Eunectes murinus",
+    "size": 2,
+    "price": 13,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "reptile",
+      "americas"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "CONSTRICTION"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "483",
+    "name": "BOA CONSTRICTOR",
+    "nameKey": "BOA CONSTRICTOR",
+    "imageKey": "A483_BoaConstrictor",
+    "latinName": "Boa constrictor",
+    "size": 2,
+    "price": 16,
+    "requirements": [
+      "science",
+      "science"
+    ],
+    "tags": [
+      "reptile",
+      "americas"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "CONSTRICTION"
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "484",
+    "name": "EUROPEAN POND TURTLE",
+    "nameKey": "EUROPEAN POND TURTLE",
+    "imageKey": "A484_EuropeanPondTurtle",
+    "latinName": "Emys orbicularis",
+    "size": 1,
+    "water": 1,
+    "price": 9,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "europe"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 1
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "485",
+    "name": "COMMON EUROPEAN ADDER",
+    "nameKey": "COMMON EUROPEAN ADDER",
+    "imageKey": "A485_CommonEuropeanAdder",
+    "latinName": "Vipera berus",
+    "size": 1,
+    "price": 10,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "reptile",
+      "europe"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 0
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "HYPNOSIS",
+        "value": 3
+      }
+    ],
+    "appeal": 2,
+    "source": "Base"
+  },
+  {
+    "id": "486",
+    "name": "COMMON WALL LIZARD",
+    "nameKey": "COMMON WALL LIZARD",
+    "imageKey": "A486_CommonWallLizard",
+    "latinName": "Podarcis muralis",
+    "size": 1,
+    "rock": 1,
+    "price": 4,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "europe"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 0
+      }
+    ],
+    "appeal": 2,
+    "source": "Base"
+  },
+  {
+    "id": "487",
+    "name": "EUROPEAN GRASS SNAKE",
+    "nameKey": "EUROPEAN GRASS SNAKE",
+    "imageKey": "A487_EuropeanGrassSnake",
+    "latinName": "Natrix natrix",
+    "size": 1,
+    "water": 1,
+    "price": 8,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "europe"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 0
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "CLEVER"
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "488",
+    "name": "SLOW WORM",
+    "nameKey": "SLOW WORM",
+    "imageKey": "A488_SlowWorm",
+    "latinName": "Anguis fragilis",
+    "size": 1,
+    "water": 1,
+    "price": 4,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "europe"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 0
+      }
+    ],
+    "appeal": 2,
+    "source": "Base"
+  },
+  {
+    "id": "489",
+    "name": "SALTWATER CROCODILE",
+    "nameKey": "SALTWATER CROCODILE",
+    "imageKey": "A489_SaltwaterCrocodile",
+    "latinName": "Crocodylus porosus",
+    "size": 5,
+    "water": 1,
+    "price": 23,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "reptile",
+      "reptile",
+      "australia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 3
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SNAPPING_2"
+      }
+    ],
+    "appeal": 9,
+    "source": "Base"
+  },
+  {
+    "id": "490",
+    "name": "GOULD'S MONITOR",
+    "nameKey": "GOULD'S MONITOR",
+    "imageKey": "A490_GouldsMonitor",
+    "latinName": "Varanus gouldii",
+    "size": 3,
+    "price": 15,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "australia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SCAVENGING",
+        "value": 2
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "491",
+    "name": "FRILLED LIZARD",
+    "nameKey": "FRILLED LIZARD",
+    "imageKey": "A491_FrilledLizard",
+    "latinName": "Chlamydosaurus kingii",
+    "size": 2,
+    "rock": 1,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "australia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SPRINT",
+        "value": 1
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "492",
+    "name": "INLAND TAIPAN",
+    "nameKey": "INLAND TAIPAN",
+    "imageKey": "A492_InlandTaipan",
+    "latinName": "Oxyuranus microlepidotus",
+    "size": 2,
+    "rock": 1,
+    "price": 10,
+    "requirements": [
+      "australia",
+      "science"
+    ],
+    "tags": [
+      "reptile",
+      "australia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "VENOM",
+        "value": 2
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "493",
+    "name": "THORNY DEVIL",
+    "nameKey": "THORNY DEVIL",
+    "imageKey": "A493_ThornyDevil",
+    "latinName": "Moloch horridus",
+    "size": 1,
+    "rock": 1,
+    "price": 6,
+    "requirements": [],
+    "tags": [
+      "reptile",
+      "australia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Reptile House",
+        "size": 0
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "494",
+    "name": "AFRICAN OSTRICH",
+    "nameKey": "AFRICAN OSTRICH",
+    "imageKey": "A494_AfricanOstrich",
+    "latinName": "Struthio camelus",
+    "size": 5,
+    "price": 20,
+    "requirements": [],
+    "tags": [
+      "bird",
+      "africa"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 4
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SPRINT",
+        "value": 2
+      }
+    ],
+    "appeal": 8,
+    "source": "Base"
+  },
+  {
+    "id": "495",
+    "name": "SECRETARY BIRD",
+    "nameKey": "SECRETARY BIRD",
+    "imageKey": "A495_SecretaryBird",
+    "latinName": "Sagittarius serpentarius",
+    "size": 4,
+    "price": 14,
+    "requirements": [],
+    "tags": [
+      "bird",
+      "africa"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "appeal": 4,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "496",
+    "name": "MARABOU",
+    "nameKey": "MARABOU",
+    "imageKey": "A496_Marabou",
+    "latinName": "Leptoptilos crumenifer",
+    "size": 3,
+    "price": 10,
+    "requirements": [],
+    "tags": [
+      "bird",
+      "africa"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SCAVENGING",
+        "value": 2
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "497",
+    "name": "LESSER FLAMINGO",
+    "nameKey": "LESSER FLAMINGO",
+    "imageKey": "A497_LesserFlamingo",
+    "latinName": "Phoeniconaias minor",
+    "size": 2,
+    "water": 1,
+    "price": 15,
+    "requirements": [],
+    "tags": [
+      "bird",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "POSTURING",
+        "value": 1
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "498",
+    "name": "SHOEBILL",
+    "nameKey": "SHOEBILL",
+    "imageKey": "A498_Shoebill",
+    "latinName": "Balaeniceps rex",
+    "size": 1,
+    "price": 9,
+    "requirements": [
+      "science",
+      "science"
+    ],
+    "tags": [
+      "bird",
+      "africa"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "appeal": 3,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "499",
+    "name": "CINEREOUS VULTURE",
+    "nameKey": "CINEREOUS VULTURE",
+    "imageKey": "A499_CinereousVulture",
+    "latinName": "Aegypius monachus",
+    "size": 5,
+    "price": 16,
+    "requirements": [],
+    "tags": [
+      "bird",
+      "asia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SCAVENGING",
+        "value": 3
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "500",
+    "name": "LONG-BILLED VULTURE",
+    "nameKey": "LONG-BILLED VULTURE",
+    "imageKey": "A500_LongbilledVulture",
+    "latinName": "Gyps indicus",
+    "size": 4,
+    "rock": 1,
+    "price": 20,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "bird",
+      "asia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SCAVENGING",
+        "value": 3
+      }
+    ],
+    "reputation": 1,
+    "appeal": 5,
+    "conservationPoint": 1,
+    "source": "Base"
+  },
+  {
+    "id": "501",
+    "name": "INDIAN PEAFOWL",
+    "nameKey": "INDIAN PEAFOWL",
+    "imageKey": "A501_IndianPeafowl",
+    "latinName": "Pavo cristatus",
+    "size": 3,
+    "price": 18,
+    "requirements": [
+      "asia"
+    ],
+    "tags": [
+      "bird",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "POSTURING",
+        "value": 2
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "502",
+    "name": "GREAT HORNBILL",
+    "nameKey": "GREAT HORNBILL",
+    "imageKey": "A502_GreatHornbill",
+    "latinName": "Buceros bicornis",
+    "size": 2,
+    "price": 13,
+    "tags": [
+      "bird",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "BOOST_BUILDING"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "503",
+    "name": "SNOWY OWL",
+    "nameKey": "SNOWY OWL",
+    "imageKey": "A503_SnowyOwl",
+    "latinName": "Bubo scandiacus",
+    "size": 1,
+    "price": 11,
+    "requirements": [
+      "bird",
+      "bird"
+    ],
+    "tags": [
+      "bird",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "PERCEPTION_4"
+      }
+    ],
+    "reputation": 1,
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "504",
+    "name": "ANDEAN CONDOR",
+    "nameKey": "ANDEAN CONDOR",
+    "imageKey": "A504_AndeanCondor",
+    "latinName": "Vultur gryphus",
+    "size": 5,
+    "rock": 1,
+    "price": 17,
+    "requirements": [
+      "bird"
+    ],
+    "tags": [
+      "bird",
+      "americas"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SCAVENGING",
+        "value": 4
+      }
+    ],
+    "reputation": 1,
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "505",
+    "name": "BALD EAGLE",
+    "nameKey": "BALD EAGLE",
+    "imageKey": "A505_BaldEagle",
+    "latinName": "Haliaeetus leucocephalus",
+    "size": 4,
+    "water": 1,
+    "price": 23,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "bird",
+      "americas"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "DETERMINATION"
+      }
+    ],
+    "appeal": 8,
+    "source": "Base"
+  },
+  {
+    "id": "506",
+    "name": "KING VULTURE",
+    "nameKey": "KING VULTURE",
+    "imageKey": "A506_KingVulture",
+    "latinName": "Sarcoramphus papa",
+    "size": 3,
+    "price": 12,
+    "requirements": [
+      "bird",
+      "bird",
+      "bird"
+    ],
+    "tags": [
+      "bird",
+      "americas"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SCAVENGING",
+        "value": 5
+      }
+    ],
+    "appeal": 9,
+    "source": "Base"
+  },
+  {
+    "id": "507",
+    "name": "GREATER RHEA",
+    "nameKey": "GREATER RHEA",
+    "imageKey": "A507_GreaterRhea",
+    "latinName": "Rhea americana",
+    "size": 2,
+    "price": 12,
+    "tags": [
+      "bird",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "SPRINT",
+        "value": 1
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "508",
+    "name": "SCARLET MACAW",
+    "nameKey": "SCARLET MACAW",
+    "imageKey": "A508_ScarletMacaw",
+    "latinName": "Ara macao",
+    "size": 1,
+    "price": 16,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "bird",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "POSTURING",
+        "value": 3
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "509",
+    "name": "GOLDEN EAGLE",
+    "nameKey": "GOLDEN EAGLE",
+    "imageKey": "A509_GoldenEagle",
+    "latinName": "Aquila chrysaetos",
+    "size": 5,
+    "rock": 1,
+    "price": 20,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "bird",
+      "europe"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "DETERMINATION"
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "510",
+    "name": "WHITE STORK",
+    "nameKey": "WHITE STORK",
+    "imageKey": "A510_WhiteStork",
+    "latinName": "Ciconia ciconia",
+    "size": 4,
+    "price": 9,
+    "requirements": [
+      "europe"
+    ],
+    "tags": [
+      "bird",
+      "europe"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "MULTIPLIER_BUILDING"
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "511",
+    "name": "GREATER FLAMINGO",
+    "nameKey": "GREATER FLAMINGO",
+    "imageKey": "A511_GreaterFlamingo",
+    "latinName": "Phoenicopterus roseus",
+    "size": 3,
+    "water": 1,
+    "price": 16,
+    "requirements": [],
+    "tags": [
+      "bird",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "POSTURING",
+        "value": 1
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "512",
+    "name": "EURASIAN EAGLE-OWL",
+    "nameKey": "EURASIAN EAGLE-OWL",
+    "imageKey": "A512_EurasianEagleowl",
+    "latinName": "Bubo bubo",
+    "size": 2,
+    "price": 10,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "bird",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "PERCEPTION_4"
+      }
+    ],
+    "appeal": 4,
+    "source": "Base"
+  },
+  {
+    "id": "513",
+    "name": "BARN OWL",
+    "nameKey": "BARN OWL",
+    "imageKey": "A513_BarnOwl",
+    "latinName": "Tyto alba",
+    "size": 1,
+    "price": 12,
+    "tags": [
+      "bird",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "PERCEPTION_4"
+      }
+    ],
+    "appeal": 3,
+    "source": "Base"
+  },
+  {
+    "id": "514",
+    "name": "EMU",
+    "nameKey": "EMU",
+    "imageKey": "A514_Emu",
+    "latinName": "Dromaius novaehollandiae",
+    "size": 5,
+    "price": 22,
+    "requirements": [
+      "australia",
+      "australia"
+    ],
+    "tags": [
+      "bird",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "PEACOCKING"
+      }
+    ],
+    "appeal": 7,
+    "source": "Base"
+  },
+  {
+    "id": "515",
+    "name": "AUSTRALIAN PELICAN",
+    "nameKey": "AUSTRALIAN PELICAN",
+    "imageKey": "A515_AustralianPelican",
+    "latinName": "Pelecaus conspicillatus",
+    "size": 4,
+    "water": 2,
+    "price": 13,
+    "requirements": [],
+    "tags": [
+      "bird",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "ACTION_BUILDING"
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "516",
+    "name": "NORTHERN CASSOWARY",
+    "nameKey": "NORTHERN CASSOWARY",
+    "imageKey": "A516_NorhternCassowary",
+    "latinName": "Casuarius unappendiculatus",
+    "size": 3,
+    "price": 12,
+    "requirements": [
+      "Partner Zoo"
+    ],
+    "tags": [
+      "bird",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "MULTIPLIER_BUILDING"
+      }
+    ],
+    "appeal": 6,
+    "source": "Base"
+  },
+  {
+    "id": "517",
+    "name": "LAUGHING KOOKABURRA",
+    "nameKey": "LAUGHING KOOKABURRA",
+    "imageKey": "A517_LaughingKookaburra",
+    "latinName": "Dacelo novaeguineae",
+    "size": 2,
+    "price": 9,
+    "requirements": [
+      "australia"
+    ],
+    "tags": [
+      "bird",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "ICONIC_ANIMAL",
+        "value": "australia"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "518",
+    "name": "LESSER BIRD-OF-PARADISE",
+    "nameKey": "LESSER BIRD-OF-PARADISE",
+    "imageKey": "A518_LesserBirdofparadise",
+    "latinName": "Paradisaea minor",
+    "size": 1,
+    "price": 15,
+    "requirements": [],
+    "tags": [
+      "bird",
+      "australia"
+    ],
+    "abilities": [
+      {
+        "keyword": "POSTURING",
+        "value": 1
+      }
+    ],
+    "appeal": 5,
+    "source": "Base"
+  },
+  {
+    "id": "519",
+    "name": "(DOMESTIC) GOAT",
+    "nameKey": "(DOMESTIC) GOAT",
+    "imageKey": "A519_domesticGoat",
+    "latinName": "Capra aegagrus hircus",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "520",
+    "name": "SHEEP",
+    "nameKey": "SHEEP",
+    "imageKey": "A520_Sheep",
+    "latinName": "Ovis gmelini aries",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "521",
+    "name": "HORSE",
+    "nameKey": "HORSE",
+    "imageKey": "A521_Horse",
+    "latinName": "Equus caballus",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "reputation": 1,
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "522",
+    "name": "DONKEY",
+    "nameKey": "DONKEY",
+    "imageKey": "A522_Donkey",
+    "latinName": "Equus asinus asinus",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "INVENTIVE"
+      },
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "523",
+    "name": "DOMESTIC RABBIT",
+    "nameKey": "DOMESTIC RABBIT",
+    "imageKey": "A523_DomesticRabbit",
+    "latinName": "Oryctolagus cuniculus",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "524",
+    "name": "MANGALICA",
+    "nameKey": "MANGALICA",
+    "imageKey": "A524_Mangalica",
+    "latinName": "Sus scrofa form. domestica",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "DIGGING",
+        "value": 1
+      },
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "525",
+    "name": "GUINEA PIG",
+    "nameKey": "GUINEA PIG",
+    "imageKey": "A525_GuineaPig",
+    "latinName": "Cavia porcellus form. domestica",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "526",
+    "name": "ALPACA",
+    "nameKey": "ALPACA",
+    "imageKey": "A526_Alpaca",
+    "latinName": "Vicugna pacos",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "527",
+    "name": "COCONUT LORIKEET",
+    "nameKey": "COCONUT LORIKEET",
+    "imageKey": "A527_CoconutLorikeet",
+    "latinName": "Trichoglossus haematodus",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "528",
+    "name": "BENNETT'S WALLABY",
+    "nameKey": "BENNETT'S WALLABY",
+    "imageKey": "A528_BennettsWallaby",
+    "latinName": "Macropus rufooriseus",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "POUCH",
+        "value": 1
+      },
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Base"
+  },
+  {
+    "id": "529",
+    "name": "MAGNIFICENT SEA ANEMONE",
+    "nameKey": "MAGNIFICENT SEA ANEMONE",
+    "imageKey": "A529_MagnificentSeaAnemone",
+    "latinName": "Heteractis magnifica",
+    "size": 1,
+    "rock": 0,
+    "water": 0,
+    "price": 6,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "australia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "MARK"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "MARK"
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 3,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "530",
+    "name": "ORANGE CLOWNFISH",
+    "nameKey": "ORANGE CLOWNFISH",
+    "imageKey": "A530_OrangeClownfish",
+    "latinName": "Amphiprion percula",
+    "size": 1,
+    "rock": 0,
+    "water": 0,
+    "price": 10,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "australia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "APPEAL",
+        "value": 2
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 3,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "531",
+    "name": "PALETTE SURGEONFISH",
+    "nameKey": "PALETTE SURGEONFISH",
+    "imageKey": "A531_PaletteSurgeonfish",
+    "latinName": "Paracanthurus hepatus",
+    "size": 1,
+    "rock": 0,
+    "water": 0,
+    "price": 9,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "asia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "TRADE"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "TRADE"
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 4,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "532",
+    "name": "ZOOPLANKTON",
+    "nameKey": "ZOOPLANKTON",
+    "imageKey": "A532_Zooplankton",
+    "size": 1,
+    "rock": 0,
+    "water": 0,
+    "price": 4,
+    "requirements": [],
+    "tags": [
+      "seaAnimal"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 0
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SEA_ANIMAL_MAGNET"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 1,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "533",
+    "name": "BLACKSIDE HAWKFISH",
+    "nameKey": "BLACKSIDE HAWKFISH",
+    "imageKey": "A533_BlacksideHawkfish",
+    "latinName": "Paracirrhitforsteri",
+    "size": 2,
+    "rock": 0,
+    "water": 0,
+    "price": 11,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "australia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "POSTURING",
+        "value": 1
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "POSTURING",
+        "value": 1
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 4,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "534",
+    "name": "SOUTHERN BLUE-RINGED OCTOPUS",
+    "nameKey": "SOUTHERN BLUE-RINGED OCTOPUS",
+    "imageKey": "A534_SouthernBlue-RingedOctopl",
+    "latinName": "Hapalochlaena maculosa",
+    "size": 2,
+    "rock": 0,
+    "water": 0,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "australia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "VENOM",
+        "value": 1
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "REEF_MONEY",
+        "value": 3
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 4,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "535",
+    "name": "SHARKNOSE GOBY",
+    "nameKey": "SHARKNOSE GOBY",
+    "imageKey": "A535_SharknoseGoby",
+    "latinName": "Flacatinus evelynae",
+    "size": 1,
+    "rock": 0,
+    "water": 0,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "americas"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SYMBIOSIS"
+      },
+      {
+        "keyword": "HELPFUL"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "HELPFUL"
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 2,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "536",
+    "name": "LONGHORN COWFISH",
+    "nameKey": "LONGHORN COWFISH",
+    "imageKey": "A536_LonghornCowfish",
+    "latinName": "Lactoria cornuta",
+    "size": 2,
+    "rock": 0,
+    "water": 0,
+    "price": 9,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "africa"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "BOOST_SPONSORS"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "BOOST_SPONSORS"
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 4,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "537",
+    "name": "BLACKBAR TRIGGERFISH",
+    "nameKey": "BLACKBAR TRIGGERFISH",
+    "imageKey": "A537_BlackbarTriggerfish",
+    "latinName": "Rhinecanthus aculeatus",
+    "size": 2,
+    "rock": 0,
+    "water": 0,
+    "price": 14,
+    "requirements": [
+      "university"
+    ],
+    "tags": [
+      "seaAnimal",
+      "africa"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "CONSTRICTION"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "TAKE_CARD_IN_RANGE"
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 5,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "538",
+    "name": "DEVIL FIREFISH",
+    "nameKey": "DEVIL FIREFISH",
+    "imageKey": "A538_DevilFirefish",
+    "latinName": "Pterois miles",
+    "size": 2,
+    "rock": 0,
+    "water": 0,
+    "price": 16,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "seaAnimal",
+      "asia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "VENOM",
+        "value": 1
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "INVENTIVE"
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 6,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "539",
+    "name": "AMERICAN WHITESPOTTED FILEFISH",
+    "nameKey": "AMERICAN WHITESPOTTED FILEFISH",
+    "imageKey": "A539_MericanWhitespottedFilefis",
+    "latinName": "Cantherhinmacrocerus",
+    "size": 1,
+    "rock": 0,
+    "water": 0,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "americas"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "CLEVER",
+        "value": 1
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 5,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "540",
+    "name": "GUINEAFOWL PUFFER",
+    "nameKey": "GUINEAFOWL PUFFER",
+    "imageKey": "A540_GuineafowlPuffer",
+    "latinName": "Arothron meleagris",
+    "size": 2,
+    "rock": 0,
+    "water": 0,
+    "price": 15,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "asia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "VENOM",
+        "value": 1
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "REPUTATION",
+        "value": 1
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 5,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "541",
+    "name": "BLUESPOTTED RIBBONTAIL RAY",
+    "nameKey": "BLUESPOTTED RIBBONTAIL RAY",
+    "imageKey": "A541_BluespottedRibbontailRay",
+    "latinName": "Jaeniura lymma",
+    "size": 2,
+    "rock": 0,
+    "water": 0,
+    "price": 16,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "asia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "DIGGING",
+        "value": 1
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "DIGGING",
+        "value": 1
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 7,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "542",
+    "name": "HUMPHEAD WRASSE",
+    "nameKey": "HUMPHEAD WRASSE",
+    "imageKey": "A542_Humpheadwrasse",
+    "latinName": "Cheilinus undulatus",
+    "size": 3,
+    "rock": 0,
+    "water": 0,
+    "price": 22,
+    "requirements": [
+      "university"
+    ],
+    "tags": [
+      "seaAnimal",
+      "africa"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "EXTRA_SHIFT"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "EXTRA_SHIFT"
+      }
+    ],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 6,
+    "conservationPoint": 1,
+    "source": "Marine World"
+  },
+  {
+    "id": "543",
+    "name": "COASTAL MANTA RAY",
+    "nameKey": "COASTAL MANTA RAY",
+    "imageKey": "A543_CoastalMantaRay",
+    "latinName": "Mobula alfredi",
+    "size": 5,
+    "rock": 0,
+    "water": 0,
+    "price": 23,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "seaAnimal",
+      "asia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 4
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "GLIDE",
+        "value": 3
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "CONSERVATION_POINT",
+        "value": 1
+      }
+    ],
+    "wave": true,
+    "reputation": 1,
+    "appeal": 8,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "544",
+    "name": "CARIBBEAN REEF SHARK",
+    "nameKey": "CARIBBEAN REEF SHARK",
+    "imageKey": "A544_CaribbeanReefShark",
+    "latinName": "Carcharhinus perezii",
+    "size": 4,
+    "rock": 0,
+    "water": 0,
+    "price": 20,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "predator",
+      "americas"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 3
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SHARK_ATTACK",
+        "value": 1
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [
+      {
+        "keyword": "SHARK_ATTACK",
+        "value": 1
+      }
+    ],
+    "wave": true,
+    "reputation": 1,
+    "appeal": 5,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "545",
+    "name": "LONGCOMB SAWFISH",
+    "nameKey": "LONGCOMB SAWFISH",
+    "imageKey": "A545_LongcombSawfish",
+    "latinName": "Pristis zijsron",
+    "size": 4,
+    "rock": 0,
+    "water": 0,
+    "price": 21,
+    "requirements": [
+      "seaAnimal"
+    ],
+    "tags": [
+      "seaAnimal",
+      "seaAnimal",
+      "africa"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 3
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "CUT_DOWN"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 9,
+    "conservationPoint": 1,
+    "source": "Marine World"
+  },
+  {
+    "id": "546",
+    "name": "SAND TIGER SHARK",
+    "nameKey": "SAND TIGER SHARK",
+    "imageKey": "A546_SandTigerShark",
+    "latinName": "Carcharias taurus",
+    "size": 5,
+    "rock": 1,
+    "water": 0,
+    "price": 32,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "seaAnimal",
+      "predator",
+      "australia"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 4
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SHARK_ATTACK",
+        "value": 2
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 8,
+    "conservationPoint": 1,
+    "source": "Marine World"
+  },
+  {
+    "id": "547",
+    "name": "MEDITERRANEAN RAINBOW",
+    "nameKey": "MEDITERRANEAN RAINBOW",
+    "imageKey": "A547_MediterraneanRainbow",
+    "latinName": "Coris julis",
+    "size": 1,
+    "rock": 1,
+    "water": 0,
+    "price": 8,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "europe"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 0
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SYMBIOSIS"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 3,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "548",
+    "name": "LINED SEAHORSE",
+    "nameKey": "LINED SEAHORSE",
+    "imageKey": "A548_LinedSeahorse",
+    "latinName": "Hippocampus erectus",
+    "size": 1,
+    "rock": 1,
+    "water": 0,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "europe"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "CAMOUFLAGE"
+      },
+      {
+        "keyword": "POUCH",
+        "value": 1
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 2,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "549",
+    "name": "COMMON OCTOPUS",
+    "nameKey": "COMMON OCTOPUS",
+    "imageKey": "A549_MmonOctopus",
+    "latinName": "Octopus vulgaris",
+    "size": 3,
+    "rock": 1,
+    "water": 0,
+    "price": 9,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "seaAnimal",
+      "europe"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "CAMOUFLAGE"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 5,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "550",
+    "name": "COMPASS JELLYFISH",
+    "nameKey": "COMPASS JELLYFISH",
+    "imageKey": "A550_CompassJellyfish",
+    "latinName": "Chrysaora hysoscella",
+    "size": 3,
+    "rock": 0,
+    "water": 0,
+    "price": 10,
+    "requirements": [
+      "reputation_3"
+    ],
+    "tags": [
+      "seaAnimal",
+      "europe"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "GLIDE",
+        "value": 2
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 6,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "551",
+    "name": "LOGGERHEAD SEA TURTLE",
+    "nameKey": "LOGGERHEAD SEA TURTLE",
+    "imageKey": "A551_LoggerheadSeaTurtle",
+    "latinName": "Caretta caretta",
+    "size": 4,
+    "rock": 0,
+    "water": 0,
+    "price": 23,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "reptile",
+      "europe"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 3
+      },
+      {
+        "type": "Reptile House",
+        "size": 3
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SCUBA_DIVE"
+      },
+      {
+        "keyword": "MARKETING"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 8,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "552",
+    "name": "GREEN SEA TURTLE",
+    "nameKey": "GREEN SEA TURTLE",
+    "imageKey": "A552_GreenSeaTurtle",
+    "latinName": "Chelonia mydas",
+    "size": 3,
+    "rock": 0,
+    "water": 0,
+    "price": 17,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "reptile",
+      "americas"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 2
+      },
+      {
+        "type": "Reptile House",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "SCUBA_DIVE"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 6,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "553",
+    "name": "TAMBAQUI",
+    "nameKey": "TAMBAQUI",
+    "imageKey": "A553_Tambaqui",
+    "latinName": "Colossoma macropomum",
+    "size": 1,
+    "rock": 0,
+    "water": 0,
+    "price": 15,
+    "requirements": [],
+    "tags": [
+      "seaAnimal",
+      "herbivore",
+      "americas"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "ADAPT",
+        "value": 1
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 0,
+    "appeal": 5,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "554",
+    "name": "AFRICAN PENGUIN",
+    "nameKey": "AFRICAN PENGUIN",
+    "imageKey": "A554_AfricanPenguin",
+    "latinName": "Spheniscus demersus",
+    "size": 3,
+    "rock": 1,
+    "water": 1,
+    "price": 18,
+    "requirements": [
+      "animalsII"
+    ],
+    "tags": [
+      "seaAnimal",
+      "bird",
+      "africa"
+    ],
+    "canBeInStandardEnclosure": true,
+    "specialEnclosures": [
+      {
+        "type": "Aquarium",
+        "size": 2
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "ADAPT",
+        "value": 2
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "wave": true,
+    "reputation": 1,
+    "appeal": 6,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "555",
+    "name": "GOLDEN SNUB-NOSED MONKEY",
+    "nameKey": "GOLDEN SNUB-NOSED MONKEY",
+    "imageKey": "A555_SoldenSnub-NosedMonkey",
+    "latinName": "Rhinopithecus roxellana",
+    "size": 3,
+    "rock": 1,
+    "water": 0,
+    "price": 18,
+    "requirements": [
+      "science"
+    ],
+    "tags": [
+      "primate",
+      "asia"
+    ],
+    "abilities": [
+      {
+        "keyword": "PILFERING_1"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "reputation": 0,
+    "appeal": 6,
+    "conservationPoint": 1,
+    "source": "Marine World"
+  },
+  {
+    "id": "556",
+    "name": "WOLVERINE",
+    "nameKey": "WOLVERINE",
+    "imageKey": "A556_Wolverine",
+    "latinName": "Gulo gulo",
+    "size": 3,
+    "rock": 1,
+    "water": 0,
+    "price": 15,
+    "requirements": [],
+    "tags": [
+      "bear",
+      "predator",
+      "europe"
+    ],
+    "abilities": [
+      {
+        "keyword": "BOOST_ASSOCIATION"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "reputation": 1,
+    "appeal": 5,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "557",
+    "name": "VIETNAMESE POT-BELLIED PIG",
+    "nameKey": "VIETNAMESE POT-BELLIED PIG",
+    "imageKey": "A557_IetnamesePot-BelliedPig",
+    "latinName": "Sus scrofa f. domestica",
+    "size": 1,
+    "price": 7,
+    "requirements": [],
+    "tags": [
+      "pet"
+    ],
+    "canBeInStandardEnclosure": false,
+    "specialEnclosures": [
+      {
+        "type": "Petting Zoo",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "PETTING_ZOO_ANIMAL"
+      }
+    ],
+    "appeal": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "558",
+    "name": "NORTHERN MURIQUI",
+    "nameKey": "NORTHERN MURIQUI",
+    "imageKey": "A558_NorthernMuriqui",
+    "latinName": "Brachytelhypoxanthus",
+    "size": 4,
+    "rock": 1,
+    "water": 0,
+    "price": 16,
+    "requirements": [
+      "university"
+    ],
+    "tags": [
+      "primate",
+      "americas"
+    ],
+    "abilities": [
+      {
+        "keyword": "MONKEY_GANG"
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "reputation": 0,
+    "appeal": 6,
+    "conservationPoint": 1,
+    "source": "Marine World"
+  },
+  {
+    "id": "559",
+    "name": "COQUERELS SIFAKA",
+    "nameKey": "COQUERELS SIFAKA",
+    "imageKey": "A559_CoquerelsSifaka",
+    "latinName": "Propithecus coquereli",
+    "size": 3,
+    "rock": 1,
+    "water": 0,
+    "price": 17,
+    "requirements": [],
+    "tags": [
+      "primate",
+      "africa"
+    ],
+    "abilities": [
+      {
+        "keyword": "MONKEY_GANG"
+      },
+      {
+        "keyword": "JUMPING",
+        "value": 2
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "reputation": 0,
+    "appeal": 7,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  },
+  {
+    "id": "560",
+    "name": "BRAHMINY KITE",
+    "nameKey": "BRAHMINY KITE",
+    "imageKey": "A560_BrahminyKite",
+    "latinName": "Haliastur indus",
+    "size": 3,
+    "rock": 1,
+    "water": 1,
+    "price": 12,
+    "requirements": [],
+    "tags": [
+      "bird",
+      "australia"
+    ],
+    "specialEnclosures": [
+      {
+        "type": "Large Bird Aviary",
+        "size": 1
+      }
+    ],
+    "abilities": [
+      {
+        "keyword": "HUNTER",
+        "value": 2
+      }
+    ],
+    "description": "",
+    "reefDwellerEffect": [],
+    "reputation": 0,
+    "appeal": 6,
+    "conservationPoint": 0,
+    "source": "Marine World"
+  }
+]

@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 卡面组件用到的几个颜色变量，照抄 E神的 globals.css（浅色那一套） */
+:root {
+  --background: 78 25% 98%;
+  --foreground: 140 8% 10%;
+  --muted: 80 12% 93%;
+  --muted-foreground: 80 5% 46%;
+  --card: 60 12% 99%;
+  --card-foreground: 140 8% 10%;
+  --border: 80 10% 87%;
+  --input: 80 10% 87%;
+  --primary: 84 81% 44%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 80 14% 93%;
+  --secondary-foreground: 140 8% 15%;
+  --accent: 80 20% 91%;
+  --accent-foreground: 140 8% 15%;
+  --ring: 84 60% 44%;
+  --radius: 0.625rem;
+}
+
+html,
+body {
+  background: hsl(78 25% 97%);
+  color: hsl(var(--foreground));
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}

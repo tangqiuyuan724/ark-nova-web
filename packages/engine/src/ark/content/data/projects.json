@@ -1,0 +1,1518 @@
+[
+  {
+    "id": "101",
+    "name": "SPECIES DIVERSITY",
+    "type": "Base",
+    "tag": "all-animals",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "all-animals",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "all-animals",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "all-animals",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 3
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_101"
+    },
+    "source": "Base",
+    "nameKey": "SPECIES DIVERSITY"
+  },
+  {
+    "id": "102",
+    "name": "HABITAT DIVERSITY",
+    "type": "Base",
+    "tag": "all-continents",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "all-animals",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "all-animals",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "all-animals",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 3
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_102"
+    },
+    "source": "Base",
+    "nameKey": "HABITAT DIVERSITY"
+  },
+  {
+    "id": "103",
+    "name": "AFRICA",
+    "type": "Base",
+    "tag": "africa",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "africa",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "africa",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "africa",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_103"
+    },
+    "source": "Base",
+    "nameKey": "AFRICA"
+  },
+  {
+    "id": "104",
+    "name": "AMERICAS",
+    "type": "Base",
+    "tag": "americas",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "americas",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "americas",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "americas",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_104"
+    },
+    "source": "Base",
+    "nameKey": "AMERICAS"
+  },
+  {
+    "id": "105",
+    "name": "AUSTRALIA",
+    "type": "Base",
+    "tag": "australia",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "australia",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "australia",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "australia",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_105"
+    },
+    "source": "Base",
+    "nameKey": "AUSTRALIA"
+  },
+  {
+    "id": "106",
+    "name": "ASIA",
+    "type": "Base",
+    "tag": "asia",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "asia",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "asia",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "asia",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_106"
+    },
+    "source": "Base",
+    "nameKey": "ASIA"
+  },
+  {
+    "id": "107",
+    "name": "EUROPE",
+    "type": "Base",
+    "tag": "europe",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "europe",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "europe",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "europe",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_107"
+    },
+    "source": "Base",
+    "nameKey": "EUROPE"
+  },
+  {
+    "id": "108",
+    "name": "PRIMATES",
+    "type": "Base",
+    "tag": "primate",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "primate",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "primate",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "primate",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_108"
+    },
+    "source": "Base",
+    "nameKey": "PRIMATES"
+  },
+  {
+    "id": "109",
+    "name": "REPTILES",
+    "type": "Base",
+    "tag": "reptile",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "reptile",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "reptile",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "reptile",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_109"
+    },
+    "source": "Base",
+    "nameKey": "REPTILES"
+  },
+  {
+    "id": "110",
+    "name": "PREDATORS",
+    "type": "Base",
+    "tag": "predator",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "predator",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "predator",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "predator",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_110"
+    },
+    "source": "Base",
+    "nameKey": "PREDATORS"
+  },
+  {
+    "id": "111",
+    "name": "HERBIVORES",
+    "type": "Base",
+    "tag": "herbivore",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "herbivore",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "herbivore",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "herbivore",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_111"
+    },
+    "source": "Base",
+    "nameKey": "HERBIVORES"
+  },
+  {
+    "id": "112",
+    "name": "BIRDS",
+    "type": "Base",
+    "tag": "bird",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "bird",
+            "bonusValue": 5
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "bird",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "bird",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_112"
+    },
+    "source": "Base",
+    "nameKey": "BIRDS"
+  },
+  {
+    "id": "113",
+    "name": "BAVARIAN FOREST NATIONAL PARK",
+    "type": "Release",
+    "tag": "europe",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_113"
+    },
+    "source": "Base",
+    "nameKey": "BAVARIAN FOREST NATIONAL PARK"
+  },
+  {
+    "id": "114",
+    "name": "YOSEMITE NATIONAL PARK",
+    "type": "Release",
+    "tag": "americas",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_114"
+    },
+    "source": "Base",
+    "nameKey": "YOSEMITE NATIONAL PARK"
+  },
+  {
+    "id": "115",
+    "name": "ANGTHONG NATIONAL PARK",
+    "type": "Release",
+    "tag": "asia",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_115"
+    },
+    "source": "Base",
+    "nameKey": "ANGTHONG NATIONAL PARK"
+  },
+  {
+    "id": "116",
+    "name": "SERENGETI NATIONAL PARK",
+    "type": "Release",
+    "tag": "africa",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_116"
+    },
+    "source": "Base",
+    "nameKey": "SERENGETI NATIONAL PARK"
+  },
+  {
+    "id": "117",
+    "name": "BLUE MOUNTAINS NATIONAL PARK",
+    "type": "Release",
+    "tag": "australia",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_117"
+    },
+    "source": "Base",
+    "nameKey": "BLUE MOUNTAINS NATIONAL PARK"
+  },
+  {
+    "id": "118",
+    "name": "SAVANNA",
+    "type": "Release",
+    "tag": "predator",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_118"
+    },
+    "source": "Base",
+    "nameKey": "SAVANNA"
+  },
+  {
+    "id": "119",
+    "name": "LOW MOUNTAIN RANGE",
+    "type": "Release",
+    "tag": "bird",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_119"
+    },
+    "source": "Base",
+    "nameKey": "LOW MOUNTAIN RANGE"
+  },
+  {
+    "id": "120",
+    "name": "BAMBOO FOREST",
+    "type": "Release",
+    "tag": "herbivore",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_120"
+    },
+    "source": "Base",
+    "nameKey": "BAMBOO FOREST"
+  },
+  {
+    "id": "121",
+    "name": "SEA CAVE",
+    "type": "Release",
+    "tag": "reptile",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_121"
+    },
+    "source": "Base",
+    "nameKey": "SEA CAVE"
+  },
+  {
+    "id": "122",
+    "name": "JUNGLE",
+    "type": "Release",
+    "tag": "primate",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 5
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 4
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "release",
+            "bonusValue": 3
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_122"
+    },
+    "source": "Base",
+    "nameKey": "JUNGLE"
+  },
+  {
+    "id": "123",
+    "name": "BIRD BREEDING PROGRAM",
+    "type": "Breed",
+    "tag": "bird",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 1
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_123"
+    },
+    "source": "Base",
+    "nameKey": "BIRD BREEDING PROGRAM"
+  },
+  {
+    "id": "124",
+    "name": "PREDATOR BREEDING PROGRAM",
+    "type": "Breed",
+    "tag": "predator",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 1
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_124"
+    },
+    "source": "Base",
+    "nameKey": "PREDATOR BREEDING PROGRAM"
+  },
+  {
+    "id": "125",
+    "name": "REPTILE BREEDING PROGRAM",
+    "type": "Breed",
+    "tag": "reptile",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 1
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_125"
+    },
+    "source": "Base",
+    "nameKey": "REPTILE BREEDING PROGRAM"
+  },
+  {
+    "id": "126",
+    "name": "HERBIVORE BREEDING PROGRAM",
+    "type": "Breed",
+    "tag": "herbivore",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 1
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_126"
+    },
+    "source": "Base",
+    "nameKey": "HERBIVORE BREEDING PROGRAM"
+  },
+  {
+    "id": "127",
+    "name": "PRIMATE BREEDING PROGRAM",
+    "type": "Breed",
+    "tag": "primate",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 1
+          },
+          {
+            "bonusType": "Reputation",
+            "bonusValue": 2
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusValue": 2
+          }
+        ]
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_127"
+    },
+    "source": "Base",
+    "nameKey": "PRIMATE BREEDING PROGRAM"
+  },
+  {
+    "id": "128",
+    "name": "AQUATIC",
+    "type": "Normal",
+    "tag": "water",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "water",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "water",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "water",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_128"
+    },
+    "source": "Base",
+    "nameKey": "AQUATIC"
+  },
+  {
+    "id": "129",
+    "name": "GEOLOGICAL",
+    "type": "Normal",
+    "tag": "rock",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "rock",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "rock",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "rock",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_129"
+    },
+    "source": "Base",
+    "nameKey": "GEOLOGICAL"
+  },
+  {
+    "id": "130",
+    "name": "SMALL ANIMALS",
+    "type": "Normal",
+    "tag": "animal-size-2",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "animal-size-2",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 8
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "animal-size-2",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "animal-size-2",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_130"
+    },
+    "source": "Base",
+    "nameKey": "SMALL ANIMALS"
+  },
+  {
+    "id": "131",
+    "name": "LARGE ANIMALS",
+    "type": "Normal",
+    "tag": "animal-size-4",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "water",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "water",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 3
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "water",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_131"
+    },
+    "source": "Base",
+    "nameKey": "LARGE ANIMALS"
+  },
+  {
+    "id": "132",
+    "name": "RESEARCH",
+    "type": "Normal",
+    "tag": "science",
+    "slots": [
+      {
+        "position": 1,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "science",
+            "bonusValue": 4
+          }
+        ],
+        "indicator": 5
+      },
+      {
+        "position": 2,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "science",
+            "bonusValue": 3
+          }
+        ],
+        "indicator": 4
+      },
+      {
+        "position": 3,
+        "bonuses": [
+          {
+            "bonusType": "Conservation Point",
+            "bonusRequirement": "science",
+            "bonusValue": 2
+          }
+        ],
+        "indicator": 2
+      }
+    ],
+    "placeBonuses": [],
+    "description": {
+      "effectType": "conservation",
+      "effectDesc": "project.desc_132"
+    },
+    "source": "Base",
+    "nameKey": "RESEARCH"
+  }
+]
