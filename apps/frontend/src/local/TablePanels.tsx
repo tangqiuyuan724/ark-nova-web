@@ -16,6 +16,7 @@ import { ArkCard } from "../cards/ArkCard";
 import { playerColor } from "./colors";
 import type { Names } from "./describe";
 import { BONUS_TILE_LABEL, CONTINENT_LABEL, UNIVERSITY_LABEL } from "./labels";
+import type { CardPick } from "./table/picks";
 
 // ---------- 放大 ----------
 
@@ -27,12 +28,18 @@ interface Zoom {
 }
 const useZoom = create<{ zoom: Zoom | null }>(() => ({ zoom: null }));
 
-/** 一张缩小的牌，鼠标停上去放大 */
-export function CardThumb({ id, kind = "zoo", label }: { id: string; kind?: "zoo" | "endgame"; label?: string }) {
+/** 一张缩小的牌，鼠标停上去放大；pick 给了就是能点的（描绿边，角上写钱或等级） */
+export function CardThumb({ id, kind = "zoo", label, pick }: { id: string; kind?: "zoo" | "endgame"; label?: string; pick?: CardPick | null }) {
     if (id === HIDDEN) return <div className="lp-card-back" aria-label="看不到的牌" />;
+    const can = pick?.ready && pick.onClick;
     return (
         <figure
-            className="lp-thumb"
+            className={`lp-thumb${pick?.ready ? " pickable" : ""}${pick?.on ? " picked" : ""}`}
+            role={can ? "button" : undefined}
+            tabIndex={can ? 0 : undefined}
+            aria-pressed={can ? Boolean(pick.on) : undefined}
+            onClick={can ? () => pick.onClick!() : undefined}
+            onKeyDown={can ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), pick.onClick!()) : undefined}
             onMouseEnter={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
                 useZoom.setState({ zoom: { id, kind, x: r.right, y: r.top } });
@@ -40,6 +47,7 @@ export function CardThumb({ id, kind = "zoo", label }: { id: string; kind?: "zoo
             onMouseLeave={() => useZoom.setState({ zoom: null })}
         >
             <ArkCard id={id} kind={kind} />
+            {pick?.badge && <span className="lp-badge">{pick.badge}</span>}
             {label && <figcaption>{label}</figcaption>}
         </figure>
     );
@@ -91,7 +99,7 @@ function Fact({ label, value, title }: { label: string; value: string; title?: s
 }
 
 /** 展示区 6 格。range 是某个人的声望范围（前几格是他能拿的） */
-export function DisplayRow({ view, seat, names }: { view: GameState; seat: Seat; names: Names }) {
+export function DisplayRow({ view, seat, names, pick }: { view: GameState; seat: Seat; names: Names; pick?: (slot: number) => CardPick | null }) {
     const range = reputationRange(view, seat);
     return (
         <section className="lp-panel" aria-label="展示区">
@@ -105,7 +113,7 @@ export function DisplayRow({ view, seat, names }: { view: GameState; seat: Seat;
                 {view.board.display.map((c, i) => (
                     <div key={i} className={`lp-slot${i < range ? " in" : ""}`} style={{ "--who": playerColor(seat) } as React.CSSProperties}>
                         <span className="lp-slot-no">{i + 1}</span>
-                        {c === null ? <div className="lp-card-empty">空</div> : <CardThumb id={c} />}
+                        {c === null ? <div className="lp-card-empty">空</div> : <CardThumb id={c} pick={pick?.(i)} />}
                     </div>
                 ))}
             </div>

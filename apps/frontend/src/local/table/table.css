@@ -487,3 +487,151 @@
   position: sticky;
   top: 80px;
 }
+
+/* ---------- M2-3：行动 ---------- */
+
+/* X 标记行动：能挪的卡用太阳黄描 */
+.zb-card.ready.x .zb-card-ring {
+  stroke: var(--sun);
+}
+.zb-card.ready.x:hover .zb-card-ring,
+.zb-card.ready.x:focus-visible .zb-card-ring {
+  stroke: #e0a800;
+}
+
+/* 打动物时能住的饲养区 */
+.zt-home {
+  cursor: pointer;
+}
+.zt-home polygon {
+  fill: rgb(255 201 74 / 0.28);
+  stroke: var(--sun);
+  stroke-width: 14;
+}
+.zt-home:hover polygon,
+.zt-home:focus-visible polygon {
+  fill: rgb(255 201 74 / 0.5);
+  stroke: #e0a800;
+  stroke-width: 22;
+}
+.zt-home:focus-visible {
+  outline: none;
+}
+
+.zt-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.zt-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.zt-check input {
+  accent-color: var(--leaf);
+  width: 16px;
+  height: 16px;
+}
+.zt-seg {
+  display: inline-flex;
+  justify-self: start;
+  border: 1.5px solid var(--leaf);
+  border-radius: var(--r-btn);
+  overflow: hidden;
+}
+.zt-seg button {
+  padding: 4px 16px;
+  background: #fff;
+  color: var(--leaf-deep);
+  font-size: 14px;
+  cursor: pointer;
+}
+.zt-seg button + button {
+  border-left: 1.5px solid var(--leaf);
+}
+.zt-seg button.on {
+  background: var(--leaf);
+  color: #fff;
+}
+.zt-seg button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.da-side .zt-bar + .tb-h3 {
+  margin-top: 4px;
+}
+.zb-art { pointer-events: none; }
+
+/* ---------- 底部悬浮框：手牌、终局计分卡 ---------- */
+
+.lp {
+  --dock-h: 0px;
+}
+.da {
+  padding-bottom: calc(var(--dock-h) + 24px);
+}
+.da-aside .lp-log {
+  max-height: calc(100vh - 340px - var(--dock-h));
+  min-height: 160px;
+}
+.hd {
+  position: fixed;
+  z-index: 30;
+  left: 20px;
+  right: 20px;
+  bottom: 0;
+  display: grid;
+  border: 1.5px solid var(--line);
+  border-bottom: 0;
+  border-top: 4px solid var(--who);
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+  box-shadow: 0 -6px 24px rgb(24 58 48 / 0.12);
+}
+.hd-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 16px;
+  color: var(--ink-2);
+}
+.hd-head b {
+  color: var(--ink);
+  font-size: 16px;
+}
+.hd-who {
+  font-weight: 700;
+  color: var(--who);
+}
+.hd-tip {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+.hd-toggle {
+  margin-left: auto;
+  padding: 2px 12px;
+}
+.hd-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  padding: 10px 16px 12px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+.hd-body .tb-cards {
+  padding-top: 8px; /* 角上的小牌子往上探 8px */
+}
+.hd-final {
+  padding-left: 20px;
+  border-left: 1.5px dashed var(--line);
+}

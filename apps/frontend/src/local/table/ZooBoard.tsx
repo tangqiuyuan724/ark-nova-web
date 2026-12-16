@@ -8,10 +8,10 @@ import { ACTION_LABEL, buildingLabel } from "../labels";
 import { ATLAS, artFor, atlasCenter } from "./buildingArt";
 import { ACTION_SLOT_TOP, ACTION_SLOT_W, ACTION_SLOT_X, hexCenter, hexPoints, LEFT_SPACES, MAP_H, MAP_W } from "./geometry";
 
-/** 行动卡露出来的高度（只露上面一截：图标、名字、I / II） */
-const CARD_SHOW = 560;
 const CARD_W = 700;
 const CARD_H = (CARD_W * 410) / 295;
+/** 行动卡露出来的高度：整张都露（你 12-17 说的，下半截写着这张卡怎么用） */
+const CARD_SHOW = CARD_H;
 
 function kindOf(b: PlacedBuilding): string {
     const info = BUILDINGS[b.type];
@@ -35,10 +35,12 @@ export interface ZooBoardProps {
     onCard?: (type: ActionType) => void;
     /** 正在用哪张行动卡（描边） */
     cardOn?: ActionType | null;
+    /** 正在做 X 标记行动：能点的卡换一种颜色描边 */
+    xMode?: boolean;
     svgProps?: SVGProps<SVGSVGElement>;
 }
 
-export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoard({ p, color, cards = true, title, overlay, cardReady, onCard, cardOn, svgProps }, ref) {
+export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoard({ p, color, cards = true, title, overlay, cardReady, onCard, cardOn, xMode, svgProps }, ref) {
     const map = zooMap(p.map);
     const height = cards ? ACTION_SLOT_TOP + CARD_SHOW : MAP_H;
     return (
@@ -85,11 +87,11 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                     return (
                         <g
                             key={c.type}
-                            className={`zb-card${ready ? " ready" : ""}${cardOn === c.type ? " on" : ""}`}
+                            className={`zb-card${ready ? " ready" : ""}${ready && xMode ? " x" : ""}${cardOn === c.type ? " on" : ""}`}
                             onClick={ready ? () => onCard?.(c.type) : undefined}
                             role={ready ? "button" : undefined}
                             tabIndex={ready ? 0 : undefined}
-                            aria-label={ready ? `用${ACTION_LABEL[c.type]}卡，强度 ${i + 1}` : undefined}
+                            aria-label={ready ? (xMode ? `把${ACTION_LABEL[c.type]}卡挪到 1 号位，拿 1 个 X 标记` : `用${ACTION_LABEL[c.type]}卡，强度 ${i + 1}`) : undefined}
                             onKeyDown={ready ? (e) => (e.key === "Enter" || e.key === " ") && onCard?.(c.type) : undefined}
                         >
                             <clipPath id={`zb-clip-${p.seat}-${i}`}>

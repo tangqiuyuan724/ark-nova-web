@@ -6,14 +6,27 @@ import type { Names } from "../describe";
 import { CONTINENT_LABEL } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
+import type { CardPick } from "./picks";
 
 /** 一排牌，scale 是相对原卡（375×522）的大小 */
-export function CardRow({ ids, scale, kind = "zoo", empty }: { ids: readonly string[]; scale: number; kind?: "zoo" | "endgame"; empty?: string }) {
+export function CardRow({
+    ids,
+    scale,
+    kind = "zoo",
+    empty,
+    pick,
+}: {
+    ids: readonly string[];
+    scale: number;
+    kind?: "zoo" | "endgame";
+    empty?: string;
+    pick?: (card: string) => CardPick | null;
+}) {
     return (
         <div className="tb-cards" style={{ "--arkNovaZooCardScale": scale } as React.CSSProperties}>
             {ids.length === 0 && empty && <p className="lp-empty">{empty}</p>}
             {ids.map((id, i) => (
-                <CardThumb key={`${id}-${i}`} id={id} kind={kind} />
+                <CardThumb key={`${id}-${i}`} id={id} kind={kind} pick={pick?.(id)} />
             ))}
         </div>
     );

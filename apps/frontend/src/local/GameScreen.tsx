@@ -13,9 +13,14 @@ import { MovesPanel } from "./MovesPanel";
 import { ResultSheet } from "./ResultSheet";
 import { SignBar } from "./SignBar";
 import { BoardStrip, CardZoom, DisplayRow } from "./TablePanels";
-import { AssociationPanel, CardRow, PlayerMini, Tableau } from "./table/Pieces";
+import { AssociationPanel, PlayerMini, Tableau } from "./table/Pieces";
 import { Scores } from "./table/ScoreRace";
-import { PlacePanel, usePlacingFor, ZooTable } from "./table/ZooTable";
+import { TABLE_DECISIONS } from "./table/actMode";
+import { ActPanel, useActingFor } from "./table/ActPanel";
+import { HandDock } from "./table/HandDock";
+import { usePicks } from "./table/picks";
+import { PlacePanel, usePlacingFor } from "./table/PlacePanel";
+import { ZooTable } from "./table/ZooTable";
 import "./table/table.css";
 
 export function GameScreen() {
@@ -36,6 +41,12 @@ export function GameScreen() {
     const seat = focus ?? (viewer !== "all" ? viewer : (actor ?? state.turn ?? state.turnOrder[0]));
     const me = view.players[seat];
     const placing = usePlacingFor(seat, actor);
+    const doing = useActingFor(seat, actor);
+    // 展示区、手牌里能点的牌（只看真实局面：视图里别人的手牌是背面）
+    const picks = usePicks(state, seat, actor);
+    // 有桌面上还点不了的决定（升级行动卡、保护点奖励……）：把"其他操作"打开
+    const onTable: readonly string[] = [...TABLE_DECISIONS, "freeEnclosure", "takeFromDisplay"];
+    const needList = actor !== null && state.pending.some((d) => d.seat === actor && !onTable.includes(d.kind));
     const color = playerColor(seat);
 
     // 打完了自动打开成绩表；撤销回打完之前就关掉
@@ -60,7 +71,7 @@ export function GameScreen() {
                 <div className="da-main">
                     <section className="lp-panel da-public" aria-label="公共的">
                         <div className="da-display">
-                            <DisplayRow view={view} seat={seat} names={names} />
+                            <DisplayRow view={view} seat={seat} names={names} pick={picks.display} />
                         </div>
                         <div className="da-assoc">
                             <h2 className="lp-h">协会和保护项目</h2>
@@ -84,22 +95,15 @@ export function GameScreen() {
                                 <PlacePanel state={state} seat={seat} />
                             ) : (
                                 <>
-                                    <h3 className="tb-h3">
-                                        手牌<small>{me.hand.length} 张</small>
-                                    </h3>
-                                    <CardRow ids={me.hand} scale={0.3} empty="没有手牌" />
-                                    <h3 className="tb-h3">
-                                        终局计分卡<small>{me.finalScoring.length} 张</small>
-                                    </h3>
-                                    <CardRow ids={me.finalScoring} scale={0.22} kind="endgame" />
+                                    {doing && <ActPanel state={state} />}
                                     <Tableau p={me} scale={0.22} />
                                 </>
                             )}
                         </div>
                     </section>
 
-                    <details className="da-dev" open>
-                        <summary>能做的（全部列出来；还没搬到桌面上的操作先在这里点）</summary>
+                    <details className="da-dev" key={needList ? "need" : "free"} open={needList}>
+                        <summary>其他操作（协会行动、手动结算和桌面上还点不了的决定在这里点）</summary>
                         <MovesPanel state={state} actor={actor} names={names} />
                     </details>
                 </div>
@@ -118,6 +122,7 @@ export function GameScreen() {
                     <LogPanel names={names} />
                 </aside>
             </div>
+            <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} />
             <CardZoom />
             {ended && showResult && <ResultSheet result={state.result!} names={names} onClose={() => setShowResult(false)} />}
         </>

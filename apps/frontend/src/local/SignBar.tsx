@@ -1,9 +1,9 @@
 // 顶上的"导览牌"：现在轮到谁、要做什么；右边是视角、撤销、随机走。
-import type { GameState, Seat } from "@ark/engine";
+import { validateMove, type GameState, type Seat } from "@ark/engine";
 
 import { playerColor } from "./colors";
 import type { Names } from "./describe";
-import { AUTO_SPEEDS, leaveGame, setAutoSpeed, setViewer, startAuto, stopAuto, undo, useLocalGame, type AutoGoal, type AutoSpeed, type Viewer } from "./localGame";
+import { AUTO_SPEEDS, leaveGame, send, setAutoSpeed, setViewer, startAuto, stopAuto, undo, useLocalGame, type AutoGoal, type AutoSpeed, type Viewer } from "./localGame";
 import { promptOf } from "./prompt";
 
 const GOALS: { goal: AutoGoal; label: string }[] = [
@@ -20,6 +20,8 @@ export function SignBar({ state, actor, names, onShowResult }: { state: GameStat
     const prompt = promptOf(state, actor, names);
     const ended = state.phase === "ended";
     const color = prompt.who !== null ? playerColor(prompt.who) : undefined;
+    // 主行动做完、决定都答完了：牌子上出一个"结束回合"（手动结算还能先点，所以不自动结束）
+    const canEnd = actor !== null && auto === null && validateMove(state, actor, { t: "endTurn" }) === null;
 
     return (
         <header className="lp-bar">
@@ -30,6 +32,11 @@ export function SignBar({ state, actor, names, onShowResult }: { state: GameStat
                     <span>{prompt.text}</span>
                 </p>
                 {prompt.detail && <p className="lp-sign-detail">{prompt.detail}</p>}
+                {canEnd && actor !== null && (
+                    <button className="lp-btn lp-btn-on-sign" onClick={() => send(actor, { t: "endTurn" })}>
+                        结束回合
+                    </button>
+                )}
                 {ended && (
                     <button className="lp-btn lp-btn-on-sign" onClick={onShowResult}>
                         看终局成绩

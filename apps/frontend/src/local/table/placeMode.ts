@@ -1,6 +1,7 @@
 // 在地图上放建筑的状态（计划第 4 节"建造"那一行）：
 //  - 建造行动：选一种建筑 → 地图上跟着鼠标出现虚影，R 键或滚轮转向 → 点能放的位置加进"这次造的" → II 面可以接着造 → 确定
 //  - 免费饲养区（地图左边、奖励板块给的）：建筑固定，点下去就放
+//  - 赞助商牌带的独特建筑：打牌时接着放，点下去就打出这张牌
 // 能不能放、要多少钱，都问引擎的 validateMove（把"这次造的"加上这一个，整条指令一起查），界面不重复写规则。
 import {
     BUILDINGS,
@@ -20,7 +21,20 @@ import { create } from "zustand";
 
 export type PlaceMode =
     | { kind: "build"; seat: Seat; x: number; planned: BuildSpec[]; type: BuildingType | null; rot: number }
-    | { kind: "free"; seat: Seat; decision: string; type: BuildingType; rot: number };
+    | { kind: "free"; seat: Seat; decision: string; type: BuildingType; rot: number }
+    /**
+     * 打一张带独特建筑的赞助商牌，接着放它的建筑。从赞助商行动来的带 x；从决定来的（再打一张、奖励板块付钱打）带 decision
+     */
+    | {
+          kind: "sponsor";
+          seat: Seat;
+          type: BuildingType;
+          rot: number;
+          card: string;
+          from: "hand" | number;
+          x: number;
+          decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" };
+      };
 
 export const usePlace = create<{ mode: PlaceMode | null; hover: HexId | null }>(() => ({ mode: null, hover: null }));
 
@@ -33,6 +47,10 @@ export function startBuild(seat: Seat) {
 
 export function startFree(seat: Seat, decision: string, size: number) {
     setMode({ kind: "free", seat, decision, type: `enclosure${size}` as BuildingType, rot: 0 });
+}
+
+export function startSponsorPlace(seat: Seat, card: string, from: "hand" | number, type: BuildingType, x: number, decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" }) {
+    setMode({ kind: "sponsor", seat, type, rot: 0, card, from, x, ...(decision ? { decision } : {}) });
 }
 
 export function pickType(type: BuildingType) {
@@ -103,6 +121,12 @@ export function hexesAt(type: BuildingType, rot: number, at: HexId): HexId[] {
 /** 这一个放在这里，整条指令（建造：这次造的 + 它；免费饲养区：这一个决定）是什么 */
 export function moveFor(mode: PlaceMode, hexes: HexId[]): Move {
     if (mode.kind === "free") return { t: "decide", id: mode.decision, choice: { kind: "freeEnclosure", hexes } };
+    if (mode.kind === "sponsor") {
+        const play = { card: mode.card, from: mode.from, building: hexes };
+        if (mode.decision?.kind === "playSponsor") return { t: "decide", id: mode.decision.id, choice: { kind: "playSponsor", play } };
+        if (mode.decision?.kind === "sponsorForMoney") return { t: "decide", id: mode.decision.id, choice: { kind: "sponsorForMoney", play } };
+        return { t: "sponsors", x: mode.x, play };
+    }
     return { t: "build", x: mode.x, builds: [...mode.planned, { building: mode.type!, hexes }] };
 }
 

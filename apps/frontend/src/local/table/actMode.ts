@@ -1,0 +1,176 @@
+// 在桌面上做行动（M2-3）：点地图下面的一张行动卡开始，右边那栏出来这个行动的面板，能点的牌描绿边。
+//  - 动物：点一张能打的动物（手牌，II 面还有声望范围内的展示区）→ 地图上能住的饲养区亮起来 → 点一个
+//  - 卡牌：I 面一个"抽牌"按钮；II 面先挑一批（牌库几张 + 展示区哪几格）再抽；能精选时点展示区任意一张
+//  - 赞助商：点一张能打的赞助商牌；带独特建筑的接着在地图上放（placeMode 的 sponsor）；或者推休息标记拿钱
+//  - X 标记行动：点一张行动卡挪到 1 号位
+//  行动里排出来的决定（再打一只动物、接着抽、再打一张赞助商）也走同一套。
+// 候选都从引擎来（animalPlayOptions、sponsorPlayOptions、cardsTable），再拿整条指令问 validateMove，界面不重复写规则。
+import {
+    ANIMALS_II_REPUTATION_MIN,
+    animalsCount,
+    animalPlayOptions,
+    cardsTable,
+    clone,
+    gainReputation,
+    isUpgraded,
+    reputationRange,
+    sponsorPlayOptions,
+    strengthOf,
+    UNIQUE_BUILDING_OF,
+    validateMove,
+    type ActionType,
+    type AnimalPlay,
+    type DrawBatch,
+    type GameState,
+    type Move,
+    type Seat,
+    type SponsorPlay,
+} from "@ark/engine";
+import { create } from "zustand";
+
+/** 挑中的一张牌：手牌里的，或者展示区第几格（0 起） */
+export interface Pick {
+    card: string;
+    from: "hand" | number;
+}
+
+export type ActMode =
+    | { kind: "animals"; seat: Seat; x: number; reputation: boolean; pick: Pick | null }
+    | { kind: "playAnimal"; seat: Seat; decision: string; remaining: number; pick: Pick | null }
+    /** snap：在"精选"（点展示区任意一张拿走）和"抽牌"之间切 */
+    | { kind: "cards"; seat: Seat; x: number; deck: number; slots: number[]; snap: boolean }
+    | { kind: "drawCards"; seat: Seat; decision: string; remaining: number; deck: number; slots: number[] }
+    | { kind: "sponsors"; seat: Seat; x: number }
+    | { kind: "playSponsor"; seat: Seat; decision: string; budget: number }
+    | { kind: "xtoken"; seat: Seat }
+    /** 弃牌：点手牌选够 count 张 */
+    | { kind: "discard"; seat: Seat; decision: string; count: number; cards: string[] };
+
+export const useAct = create<{ mode: ActMode | null }>(() => ({ mode: null }));
+export const setAct = (mode: ActMode | null) => useAct.setState({ mode });
+export const clearAct = () => useAct.setState({ mode: null });
+const patch = (p: Partial<ActMode>) => {
+    const m = useAct.getState().mode;
+    if (m) setAct({ ...m, ...p } as ActMode);
+};
+
+/** 点了一张行动卡：开始这个行动（建造走 placeMode，不在这里） */
+export function startAction(seat: Seat, card: Exclude<ActionType, "build">) {
+    if (card === "animals") setAct({ kind: "animals", seat, x: 0, reputation: false, pick: null });
+    if (card === "cards") setAct({ kind: "cards", seat, x: 0, deck: 0, slots: [], snap: false });
+    if (card === "sponsors") setAct({ kind: "sponsors", seat, x: 0 });
+}
+
+export const startXToken = (seat: Seat) => setAct({ kind: "xtoken", seat });
+export const setActX = (x: number) => patch({ x: Math.max(0, x) } as Partial<ActMode>);
+export const setReputation = (reputation: boolean) => patch({ reputation, pick: null } as Partial<ActMode>);
+export const setPick = (pick: Pick | null) => patch({ pick } as Partial<ActMode>);
+export const setDeck = (deck: number) => patch({ deck: Math.max(0, deck) } as Partial<ActMode>);
+export const setSnapMode = (snap: boolean) => patch({ snap, slots: [], deck: 0 } as Partial<ActMode>);
+
+export function toggleSlot(slot: number) {
+    const m = useAct.getState().mode;
+    if (m?.kind !== "cards" && m?.kind !== "drawCards") return;
+    setAct({ ...m, slots: m.slots.includes(slot) ? m.slots.filter((s) => s !== slot) : [...m.slots, slot].sort() });
+}
+
+export function toggleDiscard(card: string) {
+    const m = useAct.getState().mode;
+    if (m?.kind !== "discard") return;
+    if (m.cards.includes(card)) setAct({ ...m, cards: m.cards.filter((c) => c !== card) });
+    else if (m.cards.length < m.count) setAct({ ...m, cards: [...m.cards, card] });
+}
+
+/** 在桌面上接着做的决定有哪几种 */
+export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards"] as const;
+
+/** 行动里排出来、要在桌面上接着做的决定 → 对应的模式（不是这几种返回 null） */
+export function modeForDecision(state: GameState, seat: Seat): ActMode | null {
+    const d = state.pending.find((x) => x.seat === seat && (TABLE_DECISIONS as readonly string[]).includes(x.kind));
+    if (d?.kind === "playAnimal") return { kind: "playAnimal", seat, decision: d.id, remaining: d.remaining, pick: null };
+    if (d?.kind === "drawCards") return { kind: "drawCards", seat, decision: d.id, remaining: d.remaining, deck: 0, slots: [] };
+    if (d?.kind === "playSponsor") return { kind: "playSponsor", seat, decision: d.id, budget: d.budget };
+    if (d?.kind === "discardCards") return { kind: "discard", seat, decision: d.id, count: d.count, cards: [] };
+    return null;
+}
+
+// ---------- 动物 ----------
+
+const animalsUp = (state: GameState, seat: Seat) => isUpgraded(state, seat, "animals");
+
+/** 动物 II、强度 ≥ 5 时能先 +1 声望 */
+export function canReputation(state: GameState, m: Extract<ActMode, { kind: "animals" }>): boolean {
+    return animalsUp(state, m.seat) && strengthOf(state, m.seat, "animals", m.x) >= ANIMALS_II_REPUTATION_MIN;
+}
+
+export function animalMove(m: Extract<ActMode, { kind: "animals" | "playAnimal" }>, play: AnimalPlay): Move {
+    if (m.kind === "playAnimal") return { t: "decide", id: m.decision, choice: { kind: "playAnimal", play } };
+    return { t: "animals", x: m.x, play, ...(m.reputation ? { reputation: true } : {}) };
+}
+
+/** 现在能打的每一只、每一个能住的饲养区（引擎的候选，再用整条指令过一遍 validateMove） */
+export function animalOptions(state: GameState, m: Extract<ActMode, { kind: "animals" | "playAnimal" }>): AnimalPlay[] {
+    let view = state;
+    if (m.kind === "animals" && m.reputation) {
+        // 先 +1 声望，展示区的范围可能大一格
+        view = clone(state);
+        gainReputation(view, m.seat, 1, "", []);
+    }
+    return animalPlayOptions(view, m.seat, animalsUp(state, m.seat)).filter((play) => validateMove(state, m.seat, animalMove(m, play)) === null);
+}
+
+/** 这次动物行动能打几只 */
+export const animalsAllowed = (state: GameState, m: Extract<ActMode, { kind: "animals" }>) =>
+    animalsCount(animalsUp(state, m.seat), strengthOf(state, m.seat, "animals", m.x));
+
+// ---------- 卡牌 ----------
+
+export function cardsInfo(state: GameState, m: Extract<ActMode, { kind: "cards" }>) {
+    const upgraded = isUpgraded(state, m.seat, "cards");
+    const strength = strengthOf(state, m.seat, "cards", m.x);
+    return { upgraded, strength, ...cardsTable(upgraded, strength), range: reputationRange(state, m.seat) };
+}
+
+/** I 面直接抽；II 面这一批；精选 */
+export function cardsMove(m: Extract<ActMode, { kind: "cards" | "drawCards" }>, opts: { snap?: number; batch?: boolean } = {}): Move {
+    const batch: DrawBatch = { deck: m.deck, slots: m.slots };
+    if (m.kind === "drawCards") return { t: "decide", id: m.decision, choice: { kind: "drawCards", ...batch } };
+    if (opts.snap !== undefined) return { t: "cards", x: m.x, snap: opts.snap };
+    return opts.batch ? { t: "cards", x: m.x, draw: batch } : { t: "cards", x: m.x };
+}
+
+/** 能精选的展示区格子（不看声望） */
+export function snapSlots(state: GameState, m: Extract<ActMode, { kind: "cards" }>): number[] {
+    return state.board.display.flatMap((c, i) => (c !== null && validateMove(state, m.seat, cardsMove(m, { snap: i })) === null ? [i] : []));
+}
+
+// ---------- 赞助商 ----------
+
+export function sponsorBudget(state: GameState, m: Extract<ActMode, { kind: "sponsors" | "playSponsor" }>): number {
+    if (m.kind === "playSponsor") return m.budget;
+    const strength = strengthOf(state, m.seat, "sponsors", m.x);
+    return isUpgraded(state, m.seat, "sponsors") ? strength + 1 : strength;
+}
+
+export function sponsorMove(m: Extract<ActMode, { kind: "sponsors" | "playSponsor" }>, play: SponsorPlay): Move {
+    if (m.kind === "playSponsor") return { t: "decide", id: m.decision, choice: { kind: "playSponsor", play } };
+    return { t: "sponsors", x: m.x, play };
+}
+
+/**
+ * 能打的赞助商牌（每张一条；带独特建筑的，只要有一个能放的位置就算能打，放哪儿接着在地图上挑）
+ */
+export function sponsorChoices(state: GameState, m: Extract<ActMode, { kind: "sponsors" | "playSponsor" }>): (Pick & { building: boolean })[] {
+    const seen = new Set<string>();
+    const out: (Pick & { building: boolean })[] = [];
+    for (const play of sponsorPlayOptions(state, m.seat, sponsorBudget(state, m))) {
+        if (validateMove(state, m.seat, sponsorMove(m, play)) !== null) continue;
+        const key = `${play.card}@${play.from}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ card: play.card, from: play.from, building: UNIQUE_BUILDING_OF[play.card] !== undefined });
+    }
+    return out;
+}
+
+export const breakMoneyMove = (m: Extract<ActMode, { kind: "sponsors" }>): Move => ({ t: "sponsors", x: m.x, breakMoney: true });

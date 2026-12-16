@@ -671,3 +671,37 @@
     transition: none !important;
   }
 }
+
+/* 能点的牌（M2-3）：叶绿描边；选中的加粗、底下一层浅绿 */
+.lp-thumb.pickable {
+  cursor: pointer;
+  border-radius: 12px;
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+}
+.lp-thumb.pickable:hover,
+.lp-thumb.pickable:focus-visible {
+  outline-color: var(--leaf-deep);
+  outline-width: 4px;
+}
+.lp-thumb.picked {
+  outline: 5px solid var(--sun);
+  box-shadow: 0 0 0 9px var(--leaf-soft);
+}
+.lp-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--leaf-deep);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lp-thumb.picked .lp-badge {
+  background: #b07c00;
+}
