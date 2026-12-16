@@ -20,6 +20,18 @@
   font-size: 20px;
   font-weight: 700;
   margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.codex-play {
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: #1f9d6b;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .codex-tabs,

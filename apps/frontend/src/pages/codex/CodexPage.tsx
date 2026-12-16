@@ -76,7 +76,12 @@ export function CodexPage() {
     return (
         <div className="codex">
             <header className="codex-head">
-                <h1>方舟动物园 · 图鉴</h1>
+                <h1>
+                    方舟动物园 · 图鉴
+                    <a className="codex-play" href="#/local">
+                        本地试玩
+                    </a>
+                </h1>
                 <nav className="codex-tabs">
                     {TABS.map((x) => (
                         <button key={x.key} className={x.key === tab ? "on" : ""} onClick={() => pick(x.key)}>

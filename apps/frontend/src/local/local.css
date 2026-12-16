@@ -1,0 +1,811 @@
+/*
+ * 本地试玩的样式：明亮、清新（你 12-17 定的，不用大创的样式）。
+ * 底色是晨雾一样的浅薄荷，面板纯白；主色叶绿、辅色湖蓝、提醒用向日葵黄、出错用珊瑚。
+ * 数字用方舟卡面上的 Espera 字体。最显眼的只有顶上那块"导览牌"（像动物园里的指路牌），其余都安静。
+ * 能点的东西：叶绿描边 + 浅绿底。
+ */
+.lp {
+  --paper: #f2f8f5;
+  --panel: #ffffff;
+  --leaf: #1f9d6b;
+  --leaf-deep: #14744f;
+  --leaf-soft: #e2f4eb;
+  --lagoon: #2d8fcb;
+  --lagoon-soft: #e4f2fb;
+  --sun: #ffc94a;
+  --sun-soft: #fff5d9;
+  --coral: #e0533f;
+  --coral-soft: #fde9e5;
+  --ink: #183a30;
+  --ink-2: #587167;
+  --line: #d5e6dd;
+  --r-panel: 16px;
+  --r-btn: 10px;
+
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.lp *:focus-visible {
+  outline: 2px solid var(--lagoon);
+  outline-offset: 2px;
+}
+
+.lp-num,
+.lp-stats dd {
+  font-family: Espera, "PingFang SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  vertical-align: middle;
+}
+
+/* ---------- 按钮 ---------- */
+
+.lp-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lp-btn:hover:not(:disabled) {
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+}
+.lp-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.lp-btn-main {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: #fff;
+  font-weight: 600;
+}
+.lp-btn-main:hover:not(:disabled) {
+  background: var(--leaf-deep);
+  border-color: var(--leaf-deep);
+}
+.lp-btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+}
+.lp-btn-stop {
+  border-color: var(--coral);
+  color: var(--coral);
+}
+
+.lp-pill {
+  padding: 2px 12px;
+  border: 1.5px solid var(--who, var(--line));
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+.lp-pill.on {
+  background: var(--who);
+  color: #fff;
+}
+
+.lp-chip {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 20px;
+}
+.lp-chip-act {
+  background: var(--sun-soft);
+  color: #8a5a00;
+}
+
+.lp-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  padding: 14px 16px;
+}
+
+.lp-h {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.lp-h small {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.lp-hint {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.lp-empty {
+  color: var(--ink-2);
+}
+
+/* ---------- 开始页 ---------- */
+
+.lp-start {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 20px 40px;
+  display: grid;
+  gap: 16px;
+}
+.lp-start-head h1 {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--leaf-deep);
+}
+.lp-start-head p {
+  color: var(--ink-2);
+  font-size: 16px;
+}
+.lp-start h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.lp-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+}
+.lp-resume p {
+  color: var(--ink-2);
+}
+.lp-form {
+  display: grid;
+  gap: 18px;
+}
+.lp-field {
+  display: grid;
+  gap: 8px;
+}
+.lp-field-label {
+  font-weight: 600;
+}
+.lp-segment {
+  display: inline-flex;
+  width: fit-content;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.lp-segment button {
+  padding: 6px 22px;
+  border-radius: 9px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.lp-segment button.on {
+  background: var(--panel);
+  color: var(--leaf-deep);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(24 58 48 / 0.12);
+}
+.lp-names {
+  display: grid;
+  gap: 8px;
+}
+.lp-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lp-name small {
+  color: var(--ink-2);
+}
+.lp-start input {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--panel);
+  font-size: 15px;
+}
+.lp-seed {
+  display: flex;
+  gap: 8px;
+}
+.lp-seed input {
+  flex: 1;
+}
+.lp-go {
+  justify-self: start;
+  padding: 10px 28px;
+  font-size: 16px;
+}
+.lp-start-foot a {
+  color: var(--lagoon);
+}
+
+/* ---------- 顶上：导览牌和工具 ---------- */
+
+.lp-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: rgb(242 248 245 / 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+/* 导览牌：圆角长条，左边一根"立柱"是现在要操作的人的颜色 */
+.lp-sign {
+  --who: var(--leaf);
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding: 9px 20px 9px 14px;
+  border-radius: 999px;
+  background: var(--leaf-deep);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.12);
+}
+.lp-sign-quiet {
+  background: var(--lagoon);
+}
+.lp-sign-post {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--who);
+  border: 3px solid #fff;
+  flex: none;
+}
+.lp-sign-text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.lp-sign-text strong {
+  font-size: 20px;
+  font-weight: 800;
+}
+.lp-sign-detail {
+  color: rgb(255 255 255 / 0.82);
+  font-size: 13px;
+}
+.lp-btn-on-sign {
+  margin-left: auto;
+  border-color: #fff;
+  background: #fff;
+  color: var(--leaf-deep);
+  font-weight: 600;
+}
+
+.lp-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lp-tool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.lp-tools select {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 14px;
+}
+.lp-auto {
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+
+.lp-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 20px 0;
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
+}
+.lp-notice-error {
+  background: var(--coral-soft);
+  color: #8f2a1b;
+}
+.lp-notice-info {
+  background: var(--lagoon-soft);
+  color: #1d5f88;
+}
+
+/* ---------- 三栏 ---------- */
+
+.lp-table {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  gap: 14px;
+  padding: 14px 20px 40px;
+  align-items: start;
+}
+.lp-center {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+/* 里面的面板不许被一行排不下的牌撑宽（展示区横着滚，不是把整栏撑出去） */
+.lp-center > * {
+  min-width: 0;
+}
+
+@media (max-width: 1359px) {
+  .lp-table {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+  .lp-log {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- 玩家 ---------- */
+
+.lp-players {
+  display: grid;
+  gap: 10px;
+}
+.lp-pc {
+  display: block;
+  width: 100%;
+  padding: 12px 14px 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  text-align: left;
+  color: var(--ink);
+  position: relative;
+  overflow: hidden;
+}
+.lp-pc::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: var(--who);
+}
+button.lp-pc {
+  cursor: pointer;
+}
+button.lp-pc:hover {
+  border-color: var(--who);
+}
+.lp-pc.on {
+  border-color: var(--who);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--who) 25%, transparent);
+}
+.lp-pc-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+.lp-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.lp-stats div,
+.lp-mini div {
+  display: flex;
+  flex-direction: column;
+}
+.lp-stats dt,
+.lp-mini dt {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.lp-stats dd {
+  font-size: 22px;
+  line-height: 1.1;
+}
+.lp-mini {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.lp-slots {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.lp-slots li {
+  flex: 1;
+  padding: 2px 0;
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+.lp-slots li b {
+  display: block;
+  font-family: Espera, sans-serif;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.lp-slots li.up {
+  background: var(--lagoon-soft);
+  color: #1d5f88;
+}
+.lp-slots sup {
+  font-weight: 700;
+  margin-left: 1px;
+}
+.lp-slots em {
+  font-style: normal;
+  color: var(--coral);
+}
+.lp-zoo {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+/* ---------- 公共信息 ---------- */
+
+.lp-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px 16px;
+}
+.lp-fact {
+  display: flex;
+  flex-direction: column;
+}
+.lp-fact span {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.lp-fact b {
+  font-weight: 600;
+}
+
+/* ---------- 牌 ---------- */
+
+.lp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+  --arkNovaZooCardScale: 0.4;
+}
+/* 展示区 6 张排一行，窄了就横着滚 */
+.lp-row-display {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 4px 0 4px 4px;
+  --arkNovaZooCardScale: 0.32;
+}
+.lp-row-display .lp-card-empty {
+  width: calc(0.32 * 375px);
+  height: calc(0.32 * 522px);
+}
+.lp-thumb {
+  position: relative;
+}
+.lp-thumb figcaption {
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: center;
+}
+.lp-card-back,
+.lp-card-empty {
+  width: calc(0.4 * 375px);
+  height: calc(0.4 * 522px);
+  border-radius: 10px;
+}
+.lp-card-back {
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.25) 0 6px, transparent 6px 12px),
+    var(--leaf);
+}
+.lp-card-empty {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--line);
+  color: var(--ink-2);
+}
+.lp-slot {
+  position: relative;
+  padding: 6px;
+  border-radius: 14px;
+}
+.lp-slot.in {
+  background: color-mix(in srgb, var(--who) 12%, transparent);
+}
+.lp-slot-no {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-family: Espera, sans-serif;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.lp-zoom {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  --arkNovaZooCardScale: 0.8;
+  filter: drop-shadow(0 10px 24px rgb(24 58 48 / 0.25));
+}
+
+.lp-project {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.lp-tokens {
+  display: flex;
+  gap: 4px;
+}
+.lp-tokens li {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.lp-fold {
+  font-weight: 700;
+}
+.lp-fold::after {
+  content: " ▾";
+  color: var(--ink-2);
+  font-weight: 400;
+}
+.lp-fold[aria-expanded="false"]::after {
+  content: " ▸";
+}
+
+/* ---------- 万能按钮 ---------- */
+
+.lp-moves {
+  border-color: var(--leaf);
+}
+.lp-who-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.lp-moves-body {
+  display: grid;
+  gap: 14px;
+}
+.lp-group h3,
+.lp-picker h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.lp-group h3 small,
+.lp-picker h3 small {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+.lp-group-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lp-move {
+  padding: 5px 12px;
+  border: 1.5px solid var(--leaf);
+  border-radius: var(--r-btn);
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.lp-move:hover:not(:disabled) {
+  background: var(--leaf);
+  color: #fff;
+}
+.lp-move:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+.lp-picker {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.lp-pick {
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.lp-pick:hover {
+  border-color: var(--line);
+}
+.lp-pick.on {
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+}
+.lp-fill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.lp-num-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.lp-num-field input {
+  width: 120px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  font-family: Espera, sans-serif;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+/* ---------- 日志 ---------- */
+
+.lp-log {
+  position: sticky;
+  top: 72px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+}
+@media (max-width: 1359px) {
+  .lp-log {
+    position: static;
+    max-height: 480px;
+  }
+}
+.lp-log-list {
+  display: grid;
+  gap: 8px;
+}
+.lp-log-list > li {
+  padding-left: 10px;
+  border-left: 3px solid var(--who);
+}
+.lp-log-move {
+  font-weight: 600;
+}
+.lp-log-move b {
+  margin-right: 6px;
+  color: var(--who);
+}
+.lp-log-list ul {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.lp-log-more {
+  color: var(--ink-2);
+  font-size: 13px;
+  border-left-color: transparent !important;
+}
+
+/* ---------- 终局成绩 ---------- */
+
+.lp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(24 58 48 / 0.28);
+}
+.lp-sheet {
+  width: min(760px, 100%);
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 24px 28px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 20px 60px rgb(24 58 48 / 0.25);
+}
+.lp-sheet h2 {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--leaf-deep);
+}
+.lp-result {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lp-result th {
+  padding: 6px 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.lp-result td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+}
+.lp-result tr.win td {
+  background: var(--sun-soft);
+}
+.lp-vp {
+  font-size: 20px !important;
+  color: var(--leaf-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp * {
+    transition: none !important;
+  }
+}
