@@ -106,6 +106,14 @@ const play = (card: string, at: HexId, from: "hand" | number = "hand"): AnimalPl
 const animals = (p: AnimalPlay, x = 0, reputation?: boolean): Move => ({ t: "animals", x, play: p, ...(reputation ? { reputation } : {}) });
 const err = (s: GameState, move: Move) => validateMove(s, s.turn!, move);
 const me = (s: GameState) => s.players[s.turn!];
+/** 打出有能力的动物会多一个手动结算的决定（M1-6）；这里只看动物行动自己的决定 */
+const noManual = (pending: GameState["pending"]) => pending.filter((d) => d.kind !== "manual");
+const animalDecision = (s: GameState) => s.pending.find((d) => d.kind === "playAnimal")!;
+/** 把手动结算的决定都答成"结算完了" */
+function settleManual(s: GameState): GameState {
+    for (const d of s.pending.filter((x) => x.kind === "manual")) s = applyMove(s, d.seat, { t: "decide", id: d.id, choice: { kind: "manualDone" } }).state;
+    return s;
+}
 
 describe("动物 I（规则书第 11 页）", () => {
     it("强度 1 一只都不能打；2~4 打 1 只；5 打 2 只（第二只排成决定）", () => {
@@ -117,12 +125,12 @@ describe("动物 I（规则书第 11 页）", () => {
             const s = animalsAt(strength);
             give(s, s.turn!, "405");
             const r = applyMove(s, s.turn!, animals(play("405", START_ENCLOSURE)));
-            expect(r.state.pending).toEqual([]);
+            expect(noManual(r.state.pending)).toEqual([]);
         }
         const s5 = animalsAt(5);
         give(s5, s5.turn!, "405");
         const r = applyMove(s5, s5.turn!, animals(play("405", START_ENCLOSURE)));
-        expect(r.state.pending).toMatchObject([{ kind: "playAnimal", remaining: 1 }]);
+        expect(noManual(r.state.pending)).toMatchObject([{ kind: "playAnimal", remaining: 1 }]);
     });
 
     it("耳廓狐住进开局的 3 格饲养区：付 8 元，+3 吸引力，饲养区翻到有动物，卡挪到 1 号位", () => {
@@ -196,7 +204,7 @@ describe("动物 I（规则书第 11 页）", () => {
         give(s, seat, "435"); // 马来貘：2 格，+1 声望
         const two = place(s, seat, "enclosure2");
         let r = applyMove(s, seat, animals(play("440", START_ENCLOSURE)));
-        const id = r.state.pending[0].id;
+        const id = animalDecision(r.state).id;
         r = applyMove(r.state, seat, { t: "decide", id, choice: { kind: "playAnimal", play: play("435", two[0]) } });
         const p = r.state.players[seat];
         expect(p.conservation).toBe(1);
@@ -263,7 +271,7 @@ describe("特殊饲养区（规则书第 12 页）", () => {
         expect(err(s, animals(play("519", START_ENCLOSURE)))).toBe("wrong-enclosure");
         const zoo = place(s, seat, "pettingZoo");
         let r = applyMove(s, seat, animals(play("519", zoo[0])));
-        r = applyMove(r.state, seat, { t: "decide", id: r.state.pending[0].id, choice: { kind: "playAnimal", play: play("520", zoo[1]) } });
+        r = applyMove(r.state, seat, { t: "decide", id: animalDecision(r.state).id, choice: { kind: "playAnimal", play: play("520", zoo[1]) } });
         let st = r.state;
         st.players[seat].animals.push({ card: "521", housing: "pettingZoo", tokens: 1 });
         st.players[seat].hand.splice(st.players[seat].hand.indexOf("521"), 1);
@@ -328,8 +336,8 @@ describe("动物 II（规则书第 13 页）", () => {
         const r = applyMove(s, seat, animals(play("405", START_ENCLOSURE, 2)));
         expect(r.events).toContainEqual(expect.objectContaining({ type: "animalPlayed", from: 2, cost: 8 + 3 }));
         expect(r.state.board.display[2]).toBeNull();
-        const r2 = applyMove(r.state, seat, { t: "decide", id: r.state.pending[0].id, choice: { kind: "playAnimal", play: null } });
-        const r3 = applyMove(r2.state, seat, { t: "endTurn" });
+        const r2 = applyMove(r.state, seat, { t: "decide", id: animalDecision(r.state).id, choice: { kind: "playAnimal", play: null } });
+        const r3 = applyMove(settleManual(r2.state), seat, { t: "endTurn" });
         expect(r3.state.board.display.every((c) => c !== null)).toBe(true);
     });
 
@@ -356,15 +364,15 @@ describe("动物 II（规则书第 13 页）", () => {
     it("强度 1 就能打 1 只；第二只可以不打；没选完不能结束回合", () => {
         const s = animalsAt(1, true);
         give(s, s.turn!, "405");
-        expect(applyMove(s, s.turn!, animals(play("405", START_ENCLOSURE))).state.pending).toEqual([]);
+        expect(noManual(applyMove(s, s.turn!, animals(play("405", START_ENCLOSURE))).state.pending)).toEqual([]);
 
         const s3 = animalsAt(3, true);
         const seat = s3.turn!;
         give(s3, seat, "405");
         const r = applyMove(s3, seat, animals(play("405", START_ENCLOSURE)));
         expect(validateMove(r.state, seat, { t: "endTurn" })).toBe("decision-pending");
-        const r2 = applyMove(r.state, seat, { t: "decide", id: r.state.pending[0].id, choice: { kind: "playAnimal", play: null } });
-        expect(validateMove(r2.state, seat, { t: "endTurn" })).toBeNull();
+        const r2 = applyMove(r.state, seat, { t: "decide", id: animalDecision(r.state).id, choice: { kind: "playAnimal", play: null } });
+        expect(validateMove(settleManual(r2.state), seat, { t: "endTurn" })).toBeNull();
     });
 });
 

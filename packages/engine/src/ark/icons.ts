@@ -1,7 +1,8 @@
 // 动物园里的图标（规则书第 7、15 页）：打出条件、保护项目、很多卡牌效果都要数。
-// 数：打出的动物牌上边那一行的图标（岩石、水的要求也算）、伙伴动物园（各一个大洲图标）、大学的科研图标。
-// 赞助商牌（M1-6）以后加进来。左边的打出条件不算图标。
-import { animalById, type Tag } from "./content/index.js";
+// 数：打出的动物牌、赞助商牌上边那一行的图标（岩石、水也算，规则书第 15、17 页）、伙伴动物园（各一个大洲图标）、
+// 大学的科研图标。左边的打出条件不算图标。
+import { UNIQUE_BUILDING_OF } from "./buildings.js";
+import { animalById, sponsorById, type Tag } from "./content/index.js";
 import type { PlayerState, UniversityId } from "./types.js";
 
 const UNIVERSITY_SCIENCE: Record<UniversityId, number> = { handLimit: 0, science2: 2, science1reputation2: 1 };
@@ -16,6 +17,16 @@ export function iconCount(p: PlayerState, tag: Tag): number {
         n += card.tags.filter((t) => t === tag).length;
         if (tag === "water") n += card.water ?? 0;
         if (tag === "rock") n += card.rock ?? 0;
+    }
+    for (const id of p.sponsors) {
+        const card = sponsorById(id)!;
+        n += card.tags.filter((t) => t === tag).length;
+        // 独特建筑卡面左上角（等级旁边）印的岩石、水要求也算图标（规则书第 17 页）。
+        // 水文学家、地质学家的数据里也有 rock / water，但卡面只在右上角印了一个图标（已经在 tags 里），不能再数一次
+        if (UNIQUE_BUILDING_OF[id] !== undefined) {
+            if (tag === "water") n += card.water ?? 0;
+            if (tag === "rock") n += card.rock ?? 0;
+        }
     }
     n += p.partnerZoos.filter((c) => c === tag).length;
     if (tag === "science") n += p.universities.reduce((s, u) => s + UNIVERSITY_SCIENCE[u], 0);

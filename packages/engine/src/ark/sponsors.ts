@@ -1,0 +1,134 @@
+// 赞助商行动（规则书第 17 页）。
+//  - I 面：从手牌打 1 张赞助商牌，等级 ≤ 强度；或者推休息标记"强度"格、拿"强度"元（走过头也照拿）
+//  - II 面：打 1 张或几张，等级加起来 ≤ 强度 + 1，可以从声望范围内的展示区打（多付格子号的钱）；
+//    或者推休息标记"强度"格、拿两倍的钱；能打要求"赞助商 II"的牌
+//  - 一张一张打：第一张做完再选第二张（排成决定）
+//  - 带独特建筑的（243~257）：放建筑这一步自动（照常的放置规则 + 卡上的要求，不要钱，盖到放置奖励照拿）
+//  - 牌上别的效果先手动结算（manual.ts），M4、M5 逐张变自动
+import { BUILDINGS, UNIQUE_BUILDING_OF } from "./buildings.js";
+import { afterBuilding } from "./build.js";
+import { advanceBreak } from "./breakTrack.js";
+import { clone } from "./clone.js";
+import { sponsorById, type SponsorCard, type Tag } from "./content/index.js";
+import { reputationRange } from "./display.js";
+import { iconCount } from "./icons.js";
+import { queueManual } from "./manual.js";
+import { gainAppeal, gainConservation, gainMoney, gainReputation } from "./resources.js";
+import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
+import type { GameEvent, GameState, RuleError, Seat, SponsorPlay } from "./types.js";
+import { validatePlacement } from "./zoo.js";
+
+/**
+ * 卡面左边"声望"条件的数字（至少这么多声望）。E神的数据里没有这个数，是对着卡面读的
+ */
+export const SPONSOR_REPUTATION_MIN: Record<string, number> = { "227": 6, "228": 3, "243": 3, "244": 3, "245": 3, "263": 6 };
+/** 卡面左边"吸引力"条件：吸引力最多 25（卡面写着 max. 25） */
+export const SPONSOR_APPEAL_MAX = 25;
+
+export function validateSponsors(state: GameState, seat: Seat, x: number, play?: SponsorPlay, breakMoney?: boolean): RuleError | null {
+    const err = validateMainAction(state, seat, x);
+    if (err !== null) return err;
+    if ((play === undefined) === (breakMoney !== true)) return "wrong-choice"; // 二选一
+    if (breakMoney === true) return null;
+    const upgraded = isUpgraded(state, seat, "sponsors");
+    const strength = strengthOf(state, seat, "sponsors", x);
+    const copy = clone(state);
+    beginMainAction(copy, seat, "sponsors", x, []);
+    return validateSponsorPlay(copy, seat, play!, upgraded, upgraded ? strength + 1 : strength);
+}
+
+export function applySponsors(state: GameState, seat: Seat, x: number, play?: SponsorPlay, breakMoney?: boolean): GameEvent[] {
+    const events: GameEvent[] = [];
+    const upgraded = isUpgraded(state, seat, "sponsors");
+    const strength = beginMainAction(state, seat, "sponsors", x, events);
+    if (breakMoney === true) {
+        const money = upgraded ? 2 * strength : strength;
+        events.push({ type: "sponsorBreak", seat, steps: strength, money });
+        advanceBreak(state, seat, strength, events);
+        gainMoney(state, seat, money, "赞助商：推休息标记", events);
+    } else {
+        playSponsor(state, seat, play!, events);
+        const budget = strength + 1 - sponsorById(play!.card)!.strength;
+        if (upgraded && budget > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playSponsor", budget });
+    }
+    endMainAction(state, seat, "sponsors");
+    return events;
+}
+
+/** 打出条件（牌左边）：同一个图标写几次就要几个 */
+export function meetsSponsorConditions(state: GameState, seat: Seat, card: SponsorCard, sponsorsUpgraded: boolean): boolean {
+    const p = state.players[seat];
+    const need = new Map<string, number>();
+    for (const r of card.requirements ?? []) need.set(r, (need.get(r) ?? 0) + 1);
+    for (const [req, n] of need) {
+        if (req === "sponsorsII") {
+            if (!sponsorsUpgraded) return false;
+        } else if (req === "reputation") {
+            if (p.reputation < (SPONSOR_REPUTATION_MIN[card.id] ?? 0)) return false;
+        } else if (req === "appeal") {
+            if (p.appeal > SPONSOR_APPEAL_MAX) return false;
+        } else if (req === "Partner Zoo") {
+            if (p.partnerZoos.length < n) return false;
+        } else if (iconCount(p, req as Tag) < n) {
+            return false;
+        }
+    }
+    return true;
+}
+
+export function validateSponsorPlay(state: GameState, seat: Seat, play: SponsorPlay, sponsorsUpgraded: boolean, budget: number): RuleError | null {
+    const p = state.players[seat];
+    const card = sponsorById(play.card);
+    if (card === undefined) return "not-a-sponsor";
+    if (play.from === "hand") {
+        if (!p.hand.includes(play.card)) return "not-in-hand";
+    } else {
+        if (!sponsorsUpgraded) return "not-upgraded";
+        if (!Number.isInteger(play.from) || play.from < 0 || play.from >= reputationRange(state, seat)) return "out-of-range";
+        if (state.board.display[play.from] !== play.card) return "empty-slot";
+        if (p.money < play.from + 1) return "not-enough-money";
+    }
+    if (card.strength > budget) return "level-too-high";
+    if (!meetsSponsorConditions(state, seat, card, sponsorsUpgraded)) return "condition-not-met";
+
+    const building = UNIQUE_BUILDING_OF[play.card];
+    if (building === undefined) return play.building === undefined ? null : "wrong-building";
+    if (play.building === undefined) return "wrong-building";
+    return validatePlacement(p, building, play.building, isUpgraded(state, seat, "build"));
+}
+
+/** 打出一张赞助商牌（已经查过能打）：付钱、放独特建筑、数值、要手动的效果排成决定 */
+export function playSponsor(state: GameState, seat: Seat, play: SponsorPlay, events: GameEvent[]) {
+    const p = state.players[seat];
+    const card = sponsorById(play.card)!;
+    let cost = 0;
+    if (play.from === "hand") {
+        p.hand.splice(p.hand.indexOf(play.card), 1);
+    } else {
+        cost = play.from + 1;
+        p.money -= cost;
+        state.board.display[play.from] = null; // 回合结束才补
+    }
+    p.sponsors.push(play.card);
+    events.push({ type: "sponsorPlayed", seat, card: play.card, from: play.from, cost, building: play.building ? [...play.building] : null });
+
+    const building = UNIQUE_BUILDING_OF[play.card];
+    if (building !== undefined && play.building !== undefined) {
+        const hexes = [...play.building];
+        p.buildings.push({ type: building, hexes, ...(BUILDINGS[building].standard ? { occupied: false } : {}) });
+        afterBuilding(state, seat, { building, hexes }, events);
+    }
+
+    const why = `赞助商 ${play.card}`;
+    if ((card.appeal ?? 0) > 0) gainAppeal(state, seat, card.appeal!, why, events);
+    if ((card.conservationPoint ?? 0) > 0) gainConservation(state, seat, card.conservationPoint!, why, events);
+    if ((card.reputation ?? 0) > 0) gainReputation(state, seat, card.reputation!, why, events);
+    if (sponsorNeedsManual(card)) queueManual(state, seat, play.card);
+}
+
+/** 打出时要不要手动结算：有"打出时"的效果；独特建筑只放建筑的不用（放建筑已经自动了），动物园学校还要拿牌 */
+export function sponsorNeedsManual(card: SponsorCard): boolean {
+    const immediate = (card.effects ?? []).some((e) => e.effectType === "immediate");
+    if (!immediate) return false;
+    return UNIQUE_BUILDING_OF[card.id] === undefined || card.id === "254";
+}

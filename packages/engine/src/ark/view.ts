@@ -8,6 +8,7 @@
 //  - 事件：别人抽到、弃掉的是哪几张（从展示区拿的是公开的）
 // viewer 是 null 时是旁观的人：谁的手牌都看不到。
 import { clone } from "./clone.js";
+import { hideManualOp } from "./manual.js";
 import { HIDDEN, type CardId, type Decision, type GameEvent, type GameState, type Seat } from "./types.js";
 
 const hide = (cards: readonly CardId[]): CardId[] => cards.map(() => HIDDEN);
@@ -44,6 +45,8 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "playAnimal":
         case "upgradeAction":
         case "freeEnclosure2":
+        case "playSponsor":
+        case "manual":
             return clone(d);
     }
 }
@@ -53,6 +56,7 @@ export function eventsForViewer(events: readonly GameEvent[], viewer: Seat | nul
     return events.map((e) => {
         if (e.type === "keptCards" && e.privateTo !== viewer) return { ...e, cards: hide(e.cards), discarded: hide(e.discarded) };
         if ((e.type === "drewCards" || e.type === "discardedCards") && e.privateTo !== viewer) return { ...e, cards: hide(e.cards) };
+        if (e.type === "manual" && e.seat !== viewer) return { ...e, op: hideManualOp(e.op) };
         return e;
     });
 }

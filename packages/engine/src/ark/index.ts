@@ -27,3 +27,5 @@ export * from "./animals.js";
 export * from "./bonuses.js";
 export * from "./projects.js";
 export * from "./association.js";
+export * from "./sponsors.js";
+export * from "./manual.js";

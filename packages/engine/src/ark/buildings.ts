@@ -1,5 +1,5 @@
 // 建筑（规则书第 10 页；形状照地图右边印的图）。平顶六角格，轴坐标。
-// 独特建筑（赞助商带的）M1-6 再加。
+// 独特建筑（赞助商 243~257 带的，规则书第 17 页）：形状照卡面上画的格子读的，只能靠打赞助商牌放，建造行动造不了。
 import type { Axial } from "./hex.js";
 
 export type BuildingType =
@@ -12,7 +12,26 @@ export type BuildingType =
     | "enclosure5"
     | "pettingZoo"
     | "reptileHouse"
-    | "largeBirdAviary";
+    | "largeBirdAviary"
+    | UniqueBuildingType;
+
+/** 独特建筑：名字就是"unique" + 赞助商牌的编号 */
+export type UniqueBuildingType =
+    | "unique243"
+    | "unique244"
+    | "unique245"
+    | "unique246"
+    | "unique247"
+    | "unique248"
+    | "unique249"
+    | "unique250"
+    | "unique251"
+    | "unique252"
+    | "unique253"
+    | "unique254"
+    | "unique255"
+    | "unique256"
+    | "unique257";
 
 export interface BuildingInfo {
     size: number;
@@ -27,6 +46,20 @@ export interface BuildingInfo {
     standard: boolean;
     /** 特殊饲养区（萌宠园、爬行馆、鸟禽馆），贩售亭收入算它，空的也算 */
     special: boolean;
+    /** 独特建筑：哪张赞助商牌带的（建造行动造不了） */
+    sponsor?: string;
+    /** 独特建筑：要挨着几格岩石、水（卡面左上角，赞助商数据的 rock / water） */
+    rock?: number;
+    water?: number;
+    /** 独特建筑：至少几格在地图边上 */
+    minBorder?: number;
+    /** 独特建筑：不用挨着别的建筑（园区边门） */
+    ignoreAdjacency?: boolean;
+}
+
+/** 独特建筑的共同部分。只能转、不能翻（你 12-17 05:16 确认的） */
+function uniqueBuilding(sponsor: string, shape: Axial[], extra: Partial<BuildingInfo> = {}): BuildingInfo {
+    return { size: shape.length, shape, allowMirror: false, unique: true, needsBuildII: false, standard: false, special: false, sponsor, ...extra };
 }
 
 const P = (q: number, r: number): Axial => ({ q, r });
@@ -73,9 +106,31 @@ export const BUILDINGS: Record<BuildingType, BuildingInfo> = {
         standard: false,
         special: true,
     },
+    // ---------- 独特建筑（卡面画的形状，平顶六角格，和地图同一套坐标） ----------
+    unique243: uniqueBuilding("243", [P(0, 0), P(1, -1), P(2, -1)], { rock: 1 }), // 狐獴窝：三格折线
+    unique244: uniqueBuilding("244", [P(0, 0), P(1, 0), P(2, -1), P(2, 0)], { water: 1 }), // 企鹅馆
+    unique245: uniqueBuilding("245", [P(0, 0), P(-1, 1), P(1, 0), P(1, 1)], { water: 2 }), // 水族馆
+    unique246: uniqueBuilding("246", [P(0, 0), P(1, -1), P(2, -2), P(3, -3)], { rock: 2 }), // 空中索道：斜着一条线
+    unique247: uniqueBuilding("247", [P(-1, 0), P(0, 0), P(1, 0), P(0, 1)], { rock: 1 }), // 狒狒栖息岩
+    unique248: uniqueBuilding("248", [P(0, 0), P(1, -1), P(2, -1), P(3, -1)]), // 猕猴园
+    unique249: uniqueBuilding("249", [P(0, 0), P(1, 0), P(2, 0)]), // 猫头鹰棚屋
+    unique250: uniqueBuilding("250", [P(0, 0), P(-1, 0), P(1, -1), P(0, 1)], { water: 1 }), // 海龟水族箱：三个方向各一格
+    unique251: uniqueBuilding("251", [P(0, 0), P(1, -1), P(2, -1), P(3, -2)]), // 北极熊展
+    unique252: uniqueBuilding("252", [P(0, 0), P(1, 0), P(2, -1), P(3, -2)], { rock: 1 }), // 斑鬣狗围场
+    unique253: uniqueBuilding("253", [P(0, 0), P(1, 0), P(2, -1), P(3, -1)]), // 霍加狓棚厩
+    unique254: uniqueBuilding("254", [P(0, 0), P(1, 0), P(2, -1)], { minBorder: 2 }), // 动物园课外学校：至少 2 格在边上
+    unique255: uniqueBuilding("255", [P(0, 0), P(1, 0)], { rock: 1 }), // 儿童游乐园
+    unique256: uniqueBuilding("256", [P(0, 0), P(1, 0)], { water: 1 }), // 水上乐园
+    unique257: uniqueBuilding("257", [P(0, 0), P(1, 0)], { minBorder: 2, ignoreAdjacency: true }), // 园区边门：2 格都在边上，不用挨着别的建筑
 };
 
 export const BUILDING_TYPES = Object.keys(BUILDINGS) as BuildingType[];
+/** 建造行动能造的（独特建筑除外） */
+export const BUILDABLE_TYPES = BUILDING_TYPES.filter((t) => BUILDINGS[t].sponsor === undefined);
+/** 赞助商牌编号 → 它带的独特建筑 */
+export const UNIQUE_BUILDING_OF: Record<string, BuildingType> = Object.fromEntries(
+    BUILDING_TYPES.filter((t) => BUILDINGS[t].sponsor !== undefined).map((t) => [BUILDINGS[t].sponsor!, t]),
+);
 
 /** 造一个建筑每格 2 元（规则书第 10 页） */
 export const BUILD_COST_PER_HEX = 2;

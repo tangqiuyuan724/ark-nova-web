@@ -15,6 +15,7 @@ export function cardLocations(state: GameState): CardId[] {
         ...b.display.filter((c): c is CardId => c !== null),
         ...state.players.flatMap((p) => p.hand),
         ...state.players.flatMap((p) => p.animals.map((a) => a.card)),
+        ...state.players.flatMap((p) => p.sponsors),
         ...state.board.projects.map((x) => x.card),
         ...state.pending.flatMap((d) => (d.kind === "keepCards" ? d.options : [])),
     ];
@@ -36,9 +37,7 @@ export function checkInvariants(state: GameState): string[] {
     }
     if ((b.breakRemaining === 0) !== (b.breakCalledBy !== null)) problems.push("休息标记在终点和“有人叫了休息”对不上");
     if (b.display.length !== 6) problems.push(`展示区不是 6 格：${b.display.length}`);
-    if (state.phase === "actions" && !state.acted && b.display.some((c) => c === null) && b.deck.length + b.discard.length > 0) {
-        problems.push("回合开始时展示区有空格没补");
-    }
+    // （"回合开始时展示区没有空格"不能当不变量：手动结算的工具箱在主行动前也能从展示区拿牌。补牌在 cards.test 里单独测）
 
     for (const p of state.players) {
         const who = `座位 ${p.seat}`;

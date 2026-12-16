@@ -73,6 +73,7 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             buildings: startBuildings.map((b) => ({ ...b, hexes: [...b.hexes] })),
             fullMapBonus: false,
             animals: [],
+            sponsors: [],
             partnerZoos: [],
             universities: [],
             workersOnTask: { reputation: 0, partnerZoo: 0, university: 0, project: 0 },

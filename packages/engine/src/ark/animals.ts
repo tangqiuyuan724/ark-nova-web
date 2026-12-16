@@ -5,7 +5,7 @@
 //  - 每只：查条件 → 付钱（每个同大洲的伙伴动物园，牌上每个该大洲图标 -3 元；要先付得起）→ 住进饲养区 →
 //    吸引力、保护点、声望
 //  - 两只一只一只打：第一只全部做完，再选第二只（第二只可以不打）
-// 牌上的能力（疾跑、狩猎……）这一步还不做，M1-6 手动结算的工具箱做好以后接上（总计划：效果先手动）。
+// 牌上的能力（疾跑、狩猎……）先手动结算（manual.ts），M4、M5 逐张变自动。
 import { BUILDINGS, type BuildingType } from "./buildings.js";
 import { clone } from "./clone.js";
 import { ANIMALS_I_COUNT, ANIMALS_II_COUNT, ANIMALS_II_REPUTATION_MIN, PARTNER_ZOO_DISCOUNT } from "./constants.js";
@@ -13,10 +13,11 @@ import { animalById, type AnimalCard, type ContinentTag, type SpecialEnclosureTy
 import { reputationRange } from "./display.js";
 import { neighbors, type HexId } from "./hex.js";
 import { iconCount } from "./icons.js";
+import { animalNeedsManual, queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
 import type { AnimalPlay, GameEvent, GameState, Housing, PlacedBuilding, PlayerState, RuleError, Seat } from "./types.js";
-import { mapHexes } from "./zoo.js";
+import { adjacentTerrain } from "./zoo.js";
 
 const CONTINENTS: readonly ContinentTag[] = ["africa", "americas", "asia", "australia", "europe"];
 
@@ -132,20 +133,6 @@ export function checkRockWater(p: PlayerState, building: PlacedBuilding, card: A
     return null;
 }
 
-export function adjacentTerrain(p: PlayerState, hexes: readonly HexId[]): { rock: number; water: number } {
-    const map = mapHexes(p);
-    const inside = new Set(hexes);
-    const around = new Set(hexes.flatMap((h) => neighbors(h)).filter((h) => !inside.has(h)));
-    let rock = 0;
-    let water = 0;
-    for (const h of around) {
-        const t = map.get(h)?.terrain;
-        if (t === "rock") rock++;
-        if (t === "water") water++;
-    }
-    return { rock, water };
-}
-
 /** 这只动物住进这种特殊饲养区要占几个标记；不能住就是 null */
 export function specialTokens(card: AnimalCard, type: BuildingType): number | null {
     const e = (card.specialEnclosures ?? []).find((s) => SPECIAL_HOUSING[s.type] === type);
@@ -182,6 +169,8 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
     if ((card.appeal ?? 0) > 0) gainAppeal(state, seat, card.appeal!, why, events);
     if ((card.conservationPoint ?? 0) > 0) gainConservation(state, seat, card.conservationPoint!, why, events);
     if ((card.reputation ?? 0) > 0) gainReputation(state, seat, card.reputation!, why, events);
+    // 牌上的能力还不会自动做：排一个手动结算
+    if (animalNeedsManual(card)) queueManual(state, seat, play.card);
 }
 
 // ---------- 造爬行馆、鸟禽馆时把动物搬进去（规则书第 12 页 + 官方勘误） ----------

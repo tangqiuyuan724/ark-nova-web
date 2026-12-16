@@ -1,5 +1,7 @@
 // 执行指令：validateMove 先查能不能走，applyMove 再走。都是纯函数，不改传进来的局面。
 import { applyAnimals, validateAnimals } from "./animals.js";
+import { applyManual, validateManual } from "./manual.js";
+import { applySponsors, validateSponsors } from "./sponsors.js";
 import { applyAssociation, validateAssociation } from "./association.js";
 import { applyBuild, validateBuild } from "./build.js";
 import { applyCards, validateCards } from "./cardsAction.js";
@@ -19,6 +21,10 @@ export function validateMove(state: GameState, seat: Seat, move: Move): RuleErro
             return validateAnimals(state, seat, move.x, move.play, move.reputation);
         case "association":
             return validateAssociation(state, seat, move.x, move.tasks, move.donate);
+        case "sponsors":
+            return validateSponsors(state, seat, move.x, move.play, move.breakMoney);
+        case "manual":
+            return validateManual(state, seat, move.op);
         case "cards":
             return validateCards(state, seat, move.x, move.snap, move.draw);
         case "xToken":
@@ -47,6 +53,12 @@ export function applyMove(before: GameState, seat: Seat, move: Move): Applied {
             break;
         case "association":
             events = applyAssociation(state, seat, move.x, move.tasks, move.donate);
+            break;
+        case "sponsors":
+            events = applySponsors(state, seat, move.x, move.play, move.breakMoney);
+            break;
+        case "manual":
+            events = applyManual(state, seat, move.op);
             break;
         case "cards":
             events = applyCards(state, seat, move.x, move.snap, move.draw);

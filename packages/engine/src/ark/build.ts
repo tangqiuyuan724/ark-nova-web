@@ -6,7 +6,7 @@
 //  - 造好爬行馆、鸟禽馆时，可以把已经在标准饲养区里、也能住那里的动物搬进去（只有这一次），见 animals.ts
 import { moveAnimalIn, validateMoveIn } from "./animals.js";
 import { BUILD_COST_PER_HEX, BUILDINGS, FULL_MAP_APPEAL } from "./buildings.js";
-import { clone } from "./clone.js";
+import { scratchFor } from "./clone.js";
 import { takeMapBonus } from "./bonuses.js";
 import { gainAppeal } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, validateMainAction } from "./turn.js";
@@ -16,8 +16,9 @@ import { isMapFull, mapHexes, validatePlacement } from "./zoo.js";
 export function validateBuild(state: GameState, seat: Seat, x: number, builds: BuildSpec[]): RuleError | null {
     const err = validateMainAction(state, seat, x);
     if (err !== null) return err;
-    // 在拷贝上真的造一遍：钱是一个一个付的，前一个盖到的奖励可能给后一个付钱
-    const copy = clone(state);
+    // 在拷贝上真的造一遍：钱是一个一个付的，前一个盖到的奖励可能给后一个付钱。
+    // 造建筑只改自己（钱、建筑、声望、X 标记、工人、动物住处）和往待决定里加东西，用轻的拷贝就够
+    const copy = scratchFor(state, seat);
     const strength = beginMainAction(copy, seat, "build", x, []);
     return runBuild(copy, seat, strength, builds, []);
 }
@@ -41,6 +42,7 @@ function runBuild(state: GameState, seat: Seat, strength: number, builds: BuildS
     const p = state.players[seat];
     for (const b of builds) {
         const info = BUILDINGS[b.building];
+        if (info === undefined || info.sponsor !== undefined) return "wrong-building";
         const placeErr = validatePlacement(p, b.building, b.hexes, upgraded);
         if (placeErr !== null) return placeErr;
         const cost = info.size * BUILD_COST_PER_HEX;

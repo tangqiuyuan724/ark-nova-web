@@ -9,24 +9,24 @@
 //  - 动物：不花 X 标记时能打的每一只、每一个能住的饲养区（II 面强度 5 时都带上 +1 声望）；第二只的决定同样列，外加"不打了"
 //  - 协会：不花 X 标记、只做 1 项任务的每一种做法（II 面再各加一个"顺便捐一次"）；几项一起做的 validateMove 认，不列
 //  - 升级行动卡、免费 2 格饲养区的决定：每一种
+//  - 赞助商：推休息标记拿钱一种；不花 X 标记能打的每一张（带独特建筑的列出每一种放法）；再打一张的决定同样列，外加"不打了"
+//  - 手动结算的决定：只列"结算完了"（工具箱的每一步 validateMove 认，不列）
 //  - 主行动做完：结束回合
-import { BUILD_COST_PER_HEX, BUILDING_TYPES, BUILDINGS } from "./buildings.js";
 import { animalPlayOptions, animalsCount } from "./animals.js";
-import { cardsTable } from "./cardsAction.js";
 import { donationCost, validateAssociation } from "./association.js";
-import { freeEnclosure2Options } from "./decide.js";
-import { projectById } from "./content/index.js";
-import { zooMap } from "./content/maps/index.js";
-import type { AssociationTask, ProjectSupport } from "./types.js";
+import { BUILD_COST_PER_HEX, BUILDABLE_TYPES, BUILDINGS, UNIQUE_BUILDING_OF } from "./buildings.js";
+import { cardsTable } from "./cardsAction.js";
 import { clone } from "./clone.js";
+import { ACTION_TYPES, ANIMALS_II_REPUTATION_MIN, MAX_X_TOKENS } from "./constants.js";
+import { projectById, sponsorById } from "./content/index.js";
+import { zooMap } from "./content/maps/index.js";
+import { freeEnclosure2Options, takeableSlots } from "./decide.js";
+import { reputationRange } from "./display.js";
 import { gainReputation } from "./resources.js";
-import { ANIMALS_II_REPUTATION_MIN } from "./constants.js";
-import { takeableSlots } from "./decide.js";
-import { placements } from "./hex.js";
-import { ACTION_TYPES, MAX_X_TOKENS } from "./constants.js";
+import { validateSponsorPlay } from "./sponsors.js";
 import { isUpgraded, strengthOf } from "./turn.js";
-import { isKeepDecision, type BuildSpec, type GameState, type Move, type Seat } from "./types.js";
-import { buildableHexes, validatePlacement } from "./zoo.js";
+import { isKeepDecision, type AssociationTask, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
+import { candidatePlacements, validatePlacement } from "./zoo.js";
 
 /** 从 items 里挑 k 个的所有组合（保持原来的顺序） */
 export function combinations<T>(items: readonly T[], k: number): T[][] {
@@ -72,6 +72,14 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                     return state.players[seat].actionSlots
                         .filter((c) => !c.upgraded)
                         .map((c) => ({ t: "decide", id: d.id, choice: { kind: "upgradeAction", card: c.type } }));
+                case "playSponsor":
+                    return [null, ...sponsorPlayOptions(state, seat, d.budget)].map((play) => ({
+                        t: "decide",
+                        id: d.id,
+                        choice: { kind: "playSponsor", play },
+                    }));
+                case "manual":
+                    return [{ t: "decide", id: d.id, choice: { kind: "manualDone" } }];
                 case "freeEnclosure2": {
                     const options = freeEnclosure2Options(state, seat);
                     if (options.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "freeEnclosure2", hexes: null } }];
@@ -90,6 +98,7 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
     for (const b of singleBuildOptions(state, seat)) moves.push({ t: "build", x: 0, builds: [b] });
     moves.push(...animalMoves(state, seat));
     moves.push(...associationMoves(state, seat));
+    moves.push(...sponsorMoves(state, seat));
     moves.push({ t: "cards", x: 0 });
     if (cardsTable(isUpgraded(state, seat, "cards"), strengthOf(state, seat, "cards", 0)).snap) {
         state.board.display.forEach((c, snap) => {
@@ -105,17 +114,12 @@ export function singleBuildOptions(state: GameState, seat: Seat): BuildSpec[] {
     const strength = strengthOf(state, seat, "build", 0);
     const upgraded = isUpgraded(state, seat, "build");
     const out: BuildSpec[] = [];
-    const seen = new Set<string>();
-    for (const building of BUILDING_TYPES) {
+    for (const building of BUILDABLE_TYPES) {
         const info = BUILDINGS[building];
         if (info.size > strength || info.size * BUILD_COST_PER_HEX > p.money) continue;
-        for (const at of buildableHexes(p)) {
-            for (const hexes of placements(info.shape, info.allowMirror, at)) {
-                const key = `${building}:${[...hexes].sort().join(" ")}`;
-                if (seen.has(key)) continue;
-                seen.add(key);
-                if (validatePlacement(p, building, hexes, upgraded) === null) out.push({ building, hexes });
-            }
+        if (info.needsBuildII && !upgraded) continue;
+        for (const hexes of candidatePlacements(p, building)) {
+            if (validatePlacement(p, building, hexes, upgraded) === null) out.push({ building, hexes });
         }
     }
     return out;
@@ -199,6 +203,45 @@ function projectSupportOptions(state: GameState, seat: Seat, upgraded: boolean):
             for (const token of tokens) {
                 for (const release of releases) out.push({ ...src, slot, token, ...(release ? { release } : {}) });
             }
+        }
+    }
+    return out;
+}
+
+/** 不花 X 标记的赞助商行动 */
+function sponsorMoves(state: GameState, seat: Seat): Move[] {
+    const upgraded = isUpgraded(state, seat, "sponsors");
+    const strength = strengthOf(state, seat, "sponsors", 0);
+    const budget = upgraded ? strength + 1 : strength;
+    return [
+        { t: "sponsors", x: 0, breakMoney: true },
+        ...sponsorPlayOptions(state, seat, budget).map((play): Move => ({ t: "sponsors", x: 0, play })),
+    ];
+}
+
+/** 能打的每一张赞助商牌（等级 ≤ budget），带独特建筑的每一种放法 */
+export function sponsorPlayOptions(state: GameState, seat: Seat, budget: number): SponsorPlay[] {
+    const p = state.players[seat];
+    const upgraded = isUpgraded(state, seat, "sponsors");
+    const sources: { card: string; from: SponsorPlay["from"] }[] = p.hand.filter((c) => sponsorById(c) !== undefined).map((card) => ({ card, from: "hand" as const }));
+    if (upgraded) {
+        state.board.display.slice(0, reputationRange(state, seat)).forEach((c, i) => {
+            if (c !== null && sponsorById(c) !== undefined) sources.push({ card: c, from: i });
+        });
+    }
+    const out: SponsorPlay[] = [];
+    for (const src of sources) {
+        const building = UNIQUE_BUILDING_OF[src.card];
+        if (building === undefined) {
+            if (validateSponsorPlay(state, seat, src, upgraded, budget) === null) out.push(src);
+            continue;
+        }
+        // 先查这张牌本身能不能打（随便给一个放法看是不是只差放法），再一个个试放法
+        const probe = validateSponsorPlay(state, seat, { ...src, building: [] }, upgraded, budget);
+        if (probe !== "bad-shape") continue;
+        for (const hexes of candidatePlacements(p, building)) {
+            const play = { ...src, building: hexes };
+            if (validateSponsorPlay(state, seat, play, upgraded, budget) === null) out.push(play);
         }
     }
     return out;

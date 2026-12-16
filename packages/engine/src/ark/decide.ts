@@ -2,10 +2,10 @@
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
 import { playAnimal, validateAnimalPlay } from "./animals.js";
 import { afterBuilding } from "./build.js";
-import { placements } from "./hex.js";
-import { BUILDINGS } from "./buildings.js";
+import { playSponsor, validateSponsorPlay } from "./sponsors.js";
+import { sponsorById } from "./content/index.js";
 import { isUpgraded } from "./turn.js";
-import { buildableHexes, validatePlacement } from "./zoo.js";
+import { candidatePlacements, validatePlacement } from "./zoo.js";
 import type { HexId } from "./hex.js";
 import { applyDrawBatch, discardFromHand, queueDiscard, validateDiscardCards, validateDrawBatch } from "./cardsAction.js";
 import type { Decision, DecisionChoice, GameEvent, GameState, RuleError, Seat } from "./types.js";
@@ -50,6 +50,12 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             if (c === undefined) return "wrong-choice";
             return c.upgraded ? "already-upgraded" : null;
         }
+        case "playSponsor":
+            if (choice.kind !== "playSponsor") return "wrong-choice";
+            if (choice.play === null) return null;
+            return validateSponsorPlay(state, seat, choice.play, isUpgraded(state, seat, "sponsors"), d.budget);
+        case "manual":
+            return choice.kind === "manualDone" ? null : "wrong-choice";
         case "freeEnclosure2": {
             if (choice.kind !== "freeEnclosure2") return "wrong-choice";
             if (choice.hexes === null) return freeEnclosure2Options(state, seat).length === 0 ? null : "wrong-choice";
@@ -76,6 +82,11 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         else queueDiscard(state, seat, d.thenDiscard);
     }
     if (choice.kind === "discardCards") discardFromHand(state, seat, choice.cards, events);
+    if (choice.kind === "playSponsor" && d.kind === "playSponsor" && choice.play !== null) {
+        playSponsor(state, seat, choice.play, events);
+        const budget = d.budget - sponsorById(choice.play.card)!.strength;
+        if (budget > 0) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, budget });
+    }
     if (choice.kind === "upgradeAction") {
         state.players[seat].actionSlots.find((a) => a.type === choice.card)!.upgraded = true;
         events.push({ type: "upgraded", seat, card: choice.card });
@@ -97,15 +108,5 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
 export function freeEnclosure2Options(state: GameState, seat: Seat): HexId[][] {
     const p = state.players[seat];
     const upgraded = isUpgraded(state, seat, "build");
-    const seen = new Set<string>();
-    const out: HexId[][] = [];
-    for (const at of buildableHexes(p)) {
-        for (const hexes of placements(BUILDINGS.enclosure2.shape, false, at)) {
-            const key = [...hexes].sort().join(" ");
-            if (seen.has(key)) continue;
-            seen.add(key);
-            if (validatePlacement(p, "enclosure2", hexes, upgraded) === null) out.push(hexes);
-        }
-    }
-    return out;
+    return candidatePlacements(p, "enclosure2").filter((hexes) => validatePlacement(p, "enclosure2", hexes, upgraded) === null);
 }

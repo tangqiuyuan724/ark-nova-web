@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 5;
+export const CONTRACT_VERSION = 6;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -101,6 +101,8 @@ export interface PlayerState {
     fullMapBonus: boolean;
     /** 打出的动物，按打出的先后 */
     animals: PlayedAnimal[];
+    /** 打出的赞助商牌，按打出的先后 */
+    sponsors: CardId[];
     /** 伙伴动物园（大洲），协会行动拿（M1-5） */
     partnerZoos: ContinentTag[];
     /** 大学 */
@@ -163,6 +165,23 @@ export type Decision =
           seat: Seat;
           /** 免费造一个 2 格标准饲养区（地图左边的奖励）。照常的放置规则，不要钱；一个位置都没有时可以跳过 */
           kind: "freeEnclosure2";
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 赞助商 II：还能再打几级的赞助商牌（可以不打） */
+          kind: "playSponsor";
+          budget: number;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /**
+           * 手动结算：这张牌的效果引擎还不会自动做（总计划：效果先手动，M4、M5 逐张变自动）。
+           * 主人用工具箱（manual 指令）一步步改，改完回答"结算完了"
+           */
+          kind: "manual";
+          card: CardId;
       };
 
 export type KeepCardsDecision = Extract<Decision, { kind: "keepCards" }>;
@@ -248,6 +267,34 @@ export interface ProjectSupport {
     release?: CardId;
 }
 
+/** 打一张赞助商牌：哪张、从哪来（手牌 / 展示区第几格）；带独特建筑的写上放哪几格 */
+export interface SponsorPlay {
+    card: CardId;
+    from: "hand" | number;
+    building?: HexId[];
+}
+
+/**
+ * 手动结算工具箱的一步（总计划第 5 节）。都在自己回合里用；每一步进日志，大家都看得到（抽到什么只有自己看得到）
+ */
+export type ManualOp =
+    /** 加减钱、吸引力、保护点、声望、X 标记（负数是减） */
+    | { op: "money" | "appeal" | "conservation" | "reputation" | "xTokens"; delta: number }
+    /** 从牌库抽几张 */
+    | { op: "draw"; count: number }
+    /** 从展示区第几格拿 1 张（回合结束才补） */
+    | { op: "takeDisplay"; slot: number }
+    /** 弃 1 张手牌（背面朝上） */
+    | { op: "discard"; card: CardId }
+    /** 推（正数）/ 退（负数）休息标记 */
+    | { op: "break"; delta: number }
+    /** 放 1 个建筑，照常的放置规则，不要钱 */
+    | { op: "build"; building: BuildingType; hexes: HexId[] }
+    /** 升级一张行动卡 */
+    | { op: "upgrade"; card: ActionType }
+    /** 唤醒一个工人 */
+    | { op: "activateWorker" };
+
 /** 打一只动物：哪张、从哪来（手牌，或者展示区第几格，0 起）、放进哪个饲养区（那个建筑的任意一格） */
 export interface AnimalPlay {
     card: CardId;
@@ -276,6 +323,15 @@ export type Move =
      * 还可以捐 1 次（这次至少做了 1 项任务）。按写的顺序一项项做
      */
     | { t: "association"; x: number; tasks: AssociationTask[]; donate?: boolean }
+    /**
+     * 赞助商行动：强度 = 赞助商卡的位置 + X 标记数。二选一：
+     *  - play：打一张赞助商牌（I 面等级 ≤ 强度、只从手牌；II 面还能从声望范围内的展示区打，
+     *    能打好几张，等级加起来 ≤ 强度 + 1，第二张起排成决定）
+     *  - breakMoney：推休息标记"强度"那么多格，拿"强度"那么多钱（II 面拿两倍）
+     */
+    | { t: "sponsors"; x: number; play?: SponsorPlay; breakMoney?: boolean }
+    /** 手动结算的一步（自己回合里随时能用） */
+    | { t: "manual"; op: ManualOp }
     /** X 标记行动：这张行动卡挪到 1 号位，拿 1 个 X 标记 */
     | { t: "xToken"; card: ActionType }
     /** 回答一个待决定。choice 的样子看决定的种类 */
@@ -300,7 +356,11 @@ export type DecisionChoice =
     /** 升级哪张行动卡 */
     | { kind: "upgradeAction"; card: ActionType }
     /** 免费的 2 格饲养区放哪；null 是放不下、跳过 */
-    | { kind: "freeEnclosure2"; hexes: HexId[] | null };
+    | { kind: "freeEnclosure2"; hexes: HexId[] | null }
+    /** 再打一张赞助商牌；null 是不打了 */
+    | { kind: "playSponsor"; play: SponsorPlay | null }
+    /** 手动结算完了 */
+    | { kind: "manualDone" };
 
 // ---------- 事件（给日志和动画用） ----------
 
@@ -352,6 +412,11 @@ export type GameEvent =
     | { type: "upgraded"; seat: Seat; card: ActionType }
     /** 休息时收回工人、补协会板 */
     | { type: "associationReset"; partnerZoos: ContinentTag[]; universities: UniversityId[] }
+    | { type: "sponsorPlayed"; seat: Seat; card: CardId; from: "hand" | number; cost: number; building: HexId[] | null }
+    /** 赞助商行动推休息标记拿钱 */
+    | { type: "sponsorBreak"; seat: Seat; steps: number; money: number }
+    /** 手动结算的一步（抽牌的具体牌在 drewCards 事件里，只有本人看得到） */
+    | { type: "manual"; seat: Seat; op: ManualOp }
     /** 休息。displayDiscarded：展示区第 1、2 格弃掉的牌（本来就翻开着，大家都看过） */
     | { type: "break"; calledBy: Seat; displayDiscarded: CardId[] }
     | { type: "displayRefilled"; cards: (CardId | null)[] }
@@ -424,4 +489,8 @@ export type RuleError =
     | "condition-not-met-project"
     | "token-taken"
     | "no-donation-without-task"
-    | "already-upgraded";
+    | "already-upgraded"
+    | "wrong-building"
+    | "not-a-sponsor"
+    | "level-too-high"
+    | "wrong-amount";
