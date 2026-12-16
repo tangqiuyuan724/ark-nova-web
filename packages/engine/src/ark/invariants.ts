@@ -14,6 +14,7 @@ export function cardLocations(state: GameState): CardId[] {
         ...b.discard,
         ...b.display.filter((c): c is CardId => c !== null),
         ...state.players.flatMap((p) => p.hand),
+        ...state.players.flatMap((p) => p.animals.map((a) => a.card)),
         ...state.pending.flatMap((d) => (d.kind === "keepCards" ? d.options : [])),
     ];
 }
@@ -57,6 +58,16 @@ export function checkInvariants(state: GameState): string[] {
         }
         for (const t of Object.keys(BUILDINGS) as (keyof typeof BUILDINGS)[]) {
             if (BUILDINGS[t].unique && p.buildings.filter((bl) => bl.type === t).length > 1) problems.push(`${who} 有两个 ${t}`);
+        }
+        // 动物住的地方：标准饲养区里的动物不多于翻到"有动物"的标准饲养区；特殊饲养区要造了、标记不超
+        const standardAnimals = p.animals.filter((a) => a.housing === "standard").length;
+        const occupied = p.buildings.filter((bl) => BUILDINGS[bl.type].standard && bl.occupied).length;
+        if (standardAnimals > occupied) problems.push(`${who} 标准饲养区里的动物（${standardAnimals}）比有动物的饲养区（${occupied}）多`);
+        for (const h of ["pettingZoo", "reptileHouse", "largeBirdAviary"] as const) {
+            const used = p.animals.filter((a) => a.housing === h).reduce((s, a) => s + a.tokens, 0);
+            const has = p.buildings.some((bl) => bl.type === h);
+            if (p.animals.some((a) => a.housing === h) && !has) problems.push(`${who} 有动物住在没造的 ${h}`);
+            if (used > BUILDINGS[h].size) problems.push(`${who} 的 ${h} 放了 ${used} 个标记，超了`);
         }
         const types = p.actionSlots.map((s) => s.type).sort();
         if (types.join() !== [...ACTION_TYPES].sort().join()) problems.push(`${who} 的行动卡不是正好五张各一`);

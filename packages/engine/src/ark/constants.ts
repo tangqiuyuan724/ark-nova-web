@@ -51,3 +51,11 @@ export const CARDS_BREAK_STEPS = 2;
 export const BREAK_CALLER_X_TOKENS = 1;
 /** 休息时展示区弃掉前几格（规则书第 18 页） */
 export const BREAK_DISPLAY_DISCARD = 2;
+
+/** 动物行动：强度 1~5（5 以上按 5）最多打几只（基础行动卡的图） */
+export const ANIMALS_I_COUNT = [0, 1, 1, 1, 2] as const;
+export const ANIMALS_II_COUNT = [1, 1, 2, 2, 2] as const;
+/** 动物 II 强度 ≥ 5 时可以先 +1 声望（规则书第 13 页） */
+export const ANIMALS_II_REPUTATION_MIN = 5;
+/** 伙伴动物园：动物牌上每个同大洲图标便宜几元（规则书第 11 页、官方 FAQ） */
+export const PARTNER_ZOO_DISCOUNT = 3;

@@ -73,6 +73,9 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             // 地图 A 开局就有一个空的 3 格饲养区和一个贩售亭（地图上印的）
             buildings: startBuildings.map((b) => ({ ...b, hexes: [...b.hexes] })),
             fullMapBonus: false,
+            animals: [],
+            partnerZoos: [],
+            universities: [],
         });
     }
     for (const seat of turnOrder) {

@@ -1,0 +1,239 @@
+// 动物行动（规则书第 11~13 页）。
+//  - I 面：只从手牌打。强度 1~5 最多打 0、1、1、1、2 只
+//  - II 面：手牌或声望范围内的展示区（多付格子号那么多钱）。最多 1、1、2、2、2 只；强度 ≥ 5 可以先 +1 声望；
+//    能打要求"动物 II"的牌
+//  - 每只：查条件 → 付钱（每个同大洲的伙伴动物园，牌上每个该大洲图标 -3 元；要先付得起）→ 住进饲养区 →
+//    吸引力、保护点、声望
+//  - 两只一只一只打：第一只全部做完，再选第二只（第二只可以不打）
+// 牌上的能力（疾跑、狩猎……）这一步还不做，M1-6 手动结算的工具箱做好以后接上（总计划：效果先手动）。
+import { BUILDINGS, type BuildingType } from "./buildings.js";
+import { clone } from "./clone.js";
+import { ANIMALS_I_COUNT, ANIMALS_II_COUNT, ANIMALS_II_REPUTATION_MIN, PARTNER_ZOO_DISCOUNT } from "./constants.js";
+import { animalById, type AnimalCard, type ContinentTag, type SpecialEnclosureType, type Tag } from "./content/index.js";
+import { reputationRange } from "./display.js";
+import { neighbors, type HexId } from "./hex.js";
+import { iconCount } from "./icons.js";
+import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
+import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
+import type { AnimalPlay, GameEvent, GameState, Housing, PlacedBuilding, PlayerState, RuleError, Seat } from "./types.js";
+import { mapHexes } from "./zoo.js";
+
+const CONTINENTS: readonly ContinentTag[] = ["africa", "americas", "asia", "australia", "europe"];
+
+/** 卡面上特殊饲养区的名字 → 建筑种类 */
+export const SPECIAL_HOUSING: Partial<Record<SpecialEnclosureType, Housing & BuildingType>> = {
+    "Petting Zoo": "pettingZoo",
+    "Reptile House": "reptileHouse",
+    "Large Bird Aviary": "largeBirdAviary",
+};
+
+/** 特殊饲养区能放几个玩家标记：和建筑的格数一样（萌宠园 3、爬行馆 5、鸟禽馆 5） */
+export const specialCapacity = (housing: Housing) => (housing === "standard" ? 0 : BUILDINGS[housing].size);
+
+export function animalsCount(upgraded: boolean, strength: number): number {
+    const i = Math.min(strength, 5) - 1;
+    return (upgraded ? ANIMALS_II_COUNT : ANIMALS_I_COUNT)[i];
+}
+
+// ---------- 动物行动 ----------
+
+export function validateAnimals(state: GameState, seat: Seat, x: number, play: AnimalPlay, reputation?: boolean): RuleError | null {
+    const err = validateMainAction(state, seat, x);
+    if (err !== null) return err;
+    const upgraded = isUpgraded(state, seat, "animals");
+    const strength = strengthOf(state, seat, "animals", x);
+    if (animalsCount(upgraded, strength) === 0) return "nothing-to-do";
+    if (reputation === true && !(upgraded && strength >= ANIMALS_II_REPUTATION_MIN)) return "wrong-choice";
+    // 在拷贝上先把声望加上（声望范围会变大），再查第一只
+    const copy = clone(state);
+    beginMainAction(copy, seat, "animals", x, []);
+    if (reputation === true) gainReputation(copy, seat, 1, "动物 II", []);
+    return validateAnimalPlay(copy, seat, play, upgraded);
+}
+
+export function applyAnimals(state: GameState, seat: Seat, x: number, play: AnimalPlay, reputation?: boolean): GameEvent[] {
+    const events: GameEvent[] = [];
+    const upgraded = isUpgraded(state, seat, "animals");
+    const strength = beginMainAction(state, seat, "animals", x, events);
+    if (reputation === true) gainReputation(state, seat, 1, "动物 II 强度 5", events);
+    playAnimal(state, seat, play, events);
+    const remaining = animalsCount(upgraded, strength) - 1;
+    if (remaining > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playAnimal", remaining });
+    endMainAction(state, seat, "animals");
+    return events;
+}
+
+// ---------- 打一只动物 ----------
+
+/** 打这只动物要付多少钱：牌价 − 伙伴动物园折扣（不低于 0）+ 从展示区打的格子号 */
+export function animalCost(p: PlayerState, card: AnimalCard, from: "hand" | number): number {
+    const discount = card.tags.filter((t) => (CONTINENTS as readonly Tag[]).includes(t) && p.partnerZoos.includes(t as ContinentTag)).length;
+    const base = Math.max(0, card.price - PARTNER_ZOO_DISCOUNT * discount);
+    return base + (from === "hand" ? 0 : from + 1);
+}
+
+/** 打出条件（牌左边）：同一个图标写几次就要几个 */
+export function meetsConditions(state: GameState, seat: Seat, card: AnimalCard, animalsUpgraded: boolean): boolean {
+    const p = state.players[seat];
+    const need = new Map<string, number>();
+    for (const r of card.requirements ?? []) need.set(r, (need.get(r) ?? 0) + 1);
+    for (const [req, n] of need) {
+        if (req === "animalsII") {
+            if (!animalsUpgraded) return false;
+        } else if (req === "Partner Zoo") {
+            // 要有这只动物所在大洲的伙伴动物园
+            const continents = card.tags.filter((t): t is ContinentTag => (CONTINENTS as readonly Tag[]).includes(t));
+            if (continents.length === 0 || !continents.every((c) => p.partnerZoos.includes(c))) return false;
+        } else if (iconCount(p, req as Tag) < n) {
+            return false;
+        }
+    }
+    return true;
+}
+
+export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPlay, animalsUpgraded: boolean): RuleError | null {
+    const p = state.players[seat];
+    const card = animalById(play.card);
+    if (card === undefined) return "not-an-animal";
+    if (play.from === "hand") {
+        if (!p.hand.includes(play.card)) return "not-in-hand";
+    } else {
+        if (!animalsUpgraded) return "not-upgraded";
+        if (!Number.isInteger(play.from) || play.from < 0 || play.from >= reputationRange(state, seat)) return "out-of-range";
+        if (state.board.display[play.from] !== play.card) return "empty-slot";
+    }
+    if (!meetsConditions(state, seat, card, animalsUpgraded)) return "condition-not-met";
+    if (p.money < animalCost(p, card, play.from)) return "not-enough-money";
+    return validateHousing(p, card, play.at);
+}
+
+/** 这只动物能不能住进 at 所在的那个建筑 */
+export function validateHousing(p: PlayerState, card: AnimalCard, at: HexId): RuleError | null {
+    const building = buildingAt(p, at);
+    if (building === undefined) return "wrong-enclosure";
+    const info = BUILDINGS[building.type];
+    if (info.standard) {
+        if (card.canBeInStandardEnclosure === false) return "wrong-enclosure";
+        if (building.occupied) return "enclosure-occupied";
+        if (building.hexes.length < card.size) return "enclosure-too-small";
+    } else {
+        const tokens = specialTokens(card, building.type);
+        if (tokens === null) return "wrong-enclosure";
+        if (tokensUsed(p, building.type as Housing) + tokens > specialCapacity(building.type as Housing)) return "enclosure-full";
+    }
+    return checkRockWater(p, building, card);
+}
+
+/** 饲养区旁边要有几格岩石、水（特殊饲养区一样要）。只数地图上的岩石、水格；建筑图上画的不算（官方 FAQ） */
+export function checkRockWater(p: PlayerState, building: PlacedBuilding, card: AnimalCard): RuleError | null {
+    const { rock, water } = adjacentTerrain(p, building.hexes);
+    if (rock < (card.rock ?? 0)) return "needs-rock";
+    if (water < (card.water ?? 0)) return "needs-water";
+    return null;
+}
+
+export function adjacentTerrain(p: PlayerState, hexes: readonly HexId[]): { rock: number; water: number } {
+    const map = mapHexes(p);
+    const inside = new Set(hexes);
+    const around = new Set(hexes.flatMap((h) => neighbors(h)).filter((h) => !inside.has(h)));
+    let rock = 0;
+    let water = 0;
+    for (const h of around) {
+        const t = map.get(h)?.terrain;
+        if (t === "rock") rock++;
+        if (t === "water") water++;
+    }
+    return { rock, water };
+}
+
+/** 这只动物住进这种特殊饲养区要占几个标记；不能住就是 null */
+export function specialTokens(card: AnimalCard, type: BuildingType): number | null {
+    const e = (card.specialEnclosures ?? []).find((s) => SPECIAL_HOUSING[s.type] === type);
+    return e === undefined ? null : e.size;
+}
+
+export const tokensUsed = (p: PlayerState, housing: Housing) =>
+    p.animals.filter((a) => a.housing === housing).reduce((s, a) => s + a.tokens, 0);
+
+export const buildingAt = (p: PlayerState, at: HexId) => p.buildings.find((b) => b.hexes.includes(at));
+
+/** 打出一只动物（已经查过能打）：付钱、住进去、吸引力、保护点、声望 */
+export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, events: GameEvent[]) {
+    const p = state.players[seat];
+    const card = animalById(play.card)!;
+    const cost = animalCost(p, card, play.from);
+    p.money -= cost;
+    if (play.from === "hand") p.hand.splice(p.hand.indexOf(play.card), 1);
+    else state.board.display[play.from] = null; // 回合结束才补
+
+    const building = buildingAt(p, play.at)!;
+    let housing: Housing = "standard";
+    let tokens = 0;
+    if (BUILDINGS[building.type].standard) {
+        building.occupied = true;
+    } else {
+        housing = building.type as Housing;
+        tokens = specialTokens(card, building.type)!;
+    }
+    p.animals.push({ card: play.card, housing, tokens });
+    events.push({ type: "animalPlayed", seat, card: play.card, from: play.from, cost, housing, at: play.at });
+
+    const why = `动物 ${play.card}`;
+    if ((card.appeal ?? 0) > 0) gainAppeal(state, seat, card.appeal!, why, events);
+    if ((card.conservationPoint ?? 0) > 0) gainConservation(state, seat, card.conservationPoint!, why, events);
+    if ((card.reputation ?? 0) > 0) gainReputation(state, seat, card.reputation!, why, events);
+}
+
+// ---------- 造爬行馆、鸟禽馆时把动物搬进去（规则书第 12 页 + 官方勘误） ----------
+
+/** 能不能把这只动物搬进刚造好的这个特殊饲养区 */
+export function validateMoveIn(p: PlayerState, cardId: string, building: PlacedBuilding): RuleError | null {
+    const a = p.animals.find((x) => x.card === cardId);
+    if (a === undefined || a.housing !== "standard") return "cannot-move-animal";
+    const card = animalById(cardId)!;
+    const tokens = specialTokens(card, building.type);
+    if (tokens === null) return "cannot-move-animal";
+    if (tokensUsed(p, building.type as Housing) + tokens > specialCapacity(building.type as Housing)) return "enclosure-full";
+    return checkRockWater(p, building, card);
+}
+
+/**
+ * 搬进去：住处改掉，再翻一个标准饲养区回空的那面——
+ * 满足这只动物全部要求（大小、岩石、水）的有动物的标准饲养区里最小的一个；没有就翻满足大小的最小一个；还没有就不翻（官方勘误）
+ */
+export function moveAnimalIn(state: GameState, seat: Seat, cardId: string, building: PlacedBuilding, events: GameEvent[]) {
+    const p = state.players[seat];
+    const a = p.animals.find((x) => x.card === cardId)!;
+    const card = animalById(cardId)!;
+    a.housing = building.type as Housing;
+    a.tokens = specialTokens(card, building.type)!;
+
+    const occupied = p.buildings
+        .filter((b) => BUILDINGS[b.type].standard && b.occupied && b.hexes.length >= card.size)
+        .sort((x, y) => x.hexes.length - y.hexes.length);
+    const flip = occupied.find((b) => checkRockWater(p, b, card) === null) ?? occupied[0];
+    if (flip !== undefined) flip.occupied = false;
+    events.push({ type: "animalMoved", seat, card: cardId, housing: a.housing, flipped: flip === undefined ? null : [...flip.hexes] });
+}
+
+// ---------- 给随机电脑、合法走法用 ----------
+
+/** 现在能打的每一只动物、每一个能住的饲养区 */
+export function animalPlayOptions(state: GameState, seat: Seat, animalsUpgraded: boolean): AnimalPlay[] {
+    const p = state.players[seat];
+    const sources: { card: string; from: "hand" | number }[] = p.hand.filter((c) => animalById(c) !== undefined).map((card) => ({ card, from: "hand" as const }));
+    if (animalsUpgraded) {
+        const range = reputationRange(state, seat);
+        state.board.display.slice(0, range).forEach((c, i) => {
+            if (c !== null && animalById(c) !== undefined) sources.push({ card: c, from: i });
+        });
+    }
+    const out: AnimalPlay[] = [];
+    for (const src of sources) {
+        for (const b of p.buildings) {
+            const play = { ...src, at: b.hexes[0] };
+            if (validateAnimalPlay(state, seat, play, animalsUpgraded) === null) out.push(play);
+        }
+    }
+    return out;
+}

@@ -2,9 +2,10 @@
 // 前后端之间的"合同"以这个文件为准；改这里要在《接口约定》记一条、CONTRACT_VERSION 加 1。
 
 import type { BuildingType } from "./buildings.js";
+import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 3;
+export const CONTRACT_VERSION = 4;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -47,6 +48,17 @@ export interface ActionCardState {
     upgraded: boolean;
 }
 
+/** 动物住在哪：标准饲养区，或者三种特殊饲养区之一 */
+export type Housing = "standard" | "pettingZoo" | "reptileHouse" | "largeBirdAviary";
+
+/** 打进动物园的一只动物 */
+export interface PlayedAnimal {
+    card: CardId;
+    housing: Housing;
+    /** 在特殊饲养区里占几个玩家标记（标准饲养区是 0） */
+    tokens: number;
+}
+
 export interface WorkerState {
     /** 在笔记本上、能用的 */
     active: number;
@@ -75,6 +87,12 @@ export interface PlayerState {
     buildings: PlacedBuilding[];
     /** 盖满整张地图的 +7 吸引力拿过了没有 */
     fullMapBonus: boolean;
+    /** 打出的动物，按打出的先后 */
+    animals: PlayedAnimal[];
+    /** 伙伴动物园（大洲），协会行动拿（M1-5） */
+    partnerZoos: ContinentTag[];
+    /** 大学，协会行动拿（M1-5） */
+    universities: string[];
 }
 
 /** 待决定的事。按 id 认，同一个人的几个决定可以自己挑先后（大创的做法） */
@@ -112,6 +130,13 @@ export type Decision =
           /** 从手牌里弃 count 张（卡牌行动抽完以后） */
           kind: "discardCards";
           count: number;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 动物行动：还能再打几只（可以不打）。展示区能不能打、声望范围，按回答时的局面算 */
+          kind: "playAnimal";
+          remaining: number;
       };
 
 export type KeepCardsDecision = Extract<Decision, { kind: "keepCards" }>;
@@ -164,6 +189,15 @@ export interface GameState {
 export interface BuildSpec {
     building: BuildingType;
     hexes: HexId[];
+    /** 造爬行馆、鸟禽馆时，把已经在标准饲养区里的这几只动物搬进去（规则书第 12 页，只有造的这一次能搬） */
+    moveIn?: CardId[];
+}
+
+/** 打一只动物：哪张、从哪来（手牌，或者展示区第几格，0 起）、放进哪个饲养区（那个建筑的任意一格） */
+export interface AnimalPlay {
+    card: CardId;
+    from: "hand" | number;
+    at: HexId;
 }
 
 export type Move =
@@ -177,6 +211,11 @@ export type Move =
      *    没抽完的排成"继续抽"的决定
      */
     | { t: "cards"; x: number; snap?: number; draw?: DrawBatch }
+    /**
+     * 动物行动：强度 = 动物卡所在的位置 + X 标记数。play 是第一只（不能一只都不打）；
+     * 能打两只的，第二只排成决定，打完第一只再选。reputation：II 面强度 ≥ 5 时先 +1 声望（行动一开始，声望范围马上变大）
+     */
+    | { t: "animals"; x: number; play: AnimalPlay; reputation?: boolean }
     /** X 标记行动：这张行动卡挪到 1 号位，拿 1 个 X 标记 */
     | { t: "xToken"; card: ActionType }
     /** 回答一个待决定。choice 的样子看决定的种类 */
@@ -195,7 +234,9 @@ export type DecisionChoice =
     /** 卡牌 II 继续抽一批 */
     | ({ kind: "drawCards" } & DrawBatch)
     /** 弃哪几张手牌 */
-    | { kind: "discardCards"; cards: CardId[] };
+    | { kind: "discardCards"; cards: CardId[] }
+    /** 再打一只动物；null 是不打了 */
+    | { kind: "playAnimal"; play: AnimalPlay | null };
 
 // ---------- 事件（给日志和动画用） ----------
 
@@ -229,6 +270,10 @@ export type GameEvent =
     | { type: "breakAdvanced"; seat: Seat; steps: number; remaining: number }
     /** 走到终点：叫休息（这个回合结束后休息） */
     | { type: "breakCalled"; seat: Seat }
+    /** 打出一只动物：从哪来、付了多少钱、住进哪里（at 是那个建筑的一格） */
+    | { type: "animalPlayed"; seat: Seat; card: CardId; from: "hand" | number; cost: number; housing: Housing; at: HexId }
+    /** 造爬行馆、鸟禽馆时搬进去一只动物；flipped 是翻回空的那个标准饲养区（没有就是 null） */
+    | { type: "animalMoved"; seat: Seat; card: CardId; housing: Housing; flipped: HexId[] | null }
     /** 休息。displayDiscarded：展示区第 1、2 格弃掉的牌（本来就翻开着，大家都看过） */
     | { type: "break"; calledBy: Seat; displayDiscarded: CardId[] }
     | { type: "displayRefilled"; cards: (CardId | null)[] }
@@ -276,4 +321,13 @@ export type RuleError =
     | "snap-too-weak"
     | "not-upgraded"
     | "wrong-draw-count"
-    | "not-in-hand";
+    | "not-in-hand"
+    | "not-an-animal"
+    | "condition-not-met"
+    | "wrong-enclosure"
+    | "enclosure-occupied"
+    | "enclosure-too-small"
+    | "enclosure-full"
+    | "needs-rock"
+    | "needs-water"
+    | "cannot-move-animal";

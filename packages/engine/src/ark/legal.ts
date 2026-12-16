@@ -6,9 +6,14 @@
 //    卡牌（不花 X 标记：普通抽牌一种，能精选时每个有牌的格子一种）
 //  - 卡牌 II 继续抽：从牌库抽 1 张、把剩下的都从牌库抽、拿声望范围内展示区的某一格
 //  - 弃牌：手牌里挑几张的所有组合
+//  - 动物：不花 X 标记时能打的每一只、每一个能住的饲养区（II 面强度 5 时都带上 +1 声望）；第二只的决定同样列，外加"不打了"
 //  - 主行动做完：结束回合
 import { BUILD_COST_PER_HEX, BUILDING_TYPES, BUILDINGS } from "./buildings.js";
+import { animalPlayOptions, animalsCount } from "./animals.js";
 import { cardsTable } from "./cardsAction.js";
+import { clone } from "./clone.js";
+import { gainReputation } from "./resources.js";
+import { ANIMALS_II_REPUTATION_MIN } from "./constants.js";
 import { takeableSlots } from "./decide.js";
 import { placements } from "./hex.js";
 import { ACTION_TYPES, MAX_X_TOKENS } from "./constants.js";
@@ -50,6 +55,12 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                 }
                 case "discardCards":
                     return combinations(state.players[seat].hand, d.count).map((cards) => ({ t: "decide", id: d.id, choice: { kind: "discardCards", cards } }));
+                case "playAnimal":
+                    return [null, ...animalPlayOptions(state, seat, isUpgraded(state, seat, "animals"))].map((play) => ({
+                        t: "decide",
+                        id: d.id,
+                        choice: { kind: "playAnimal", play },
+                    }));
             }
         });
     }
@@ -61,6 +72,7 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
         for (const card of ACTION_TYPES) moves.push({ t: "xToken", card });
     }
     for (const b of singleBuildOptions(state, seat)) moves.push({ t: "build", x: 0, builds: [b] });
+    moves.push(...animalMoves(state, seat));
     moves.push({ t: "cards", x: 0 });
     if (cardsTable(isUpgraded(state, seat, "cards"), strengthOf(state, seat, "cards", 0)).snap) {
         state.board.display.forEach((c, snap) => {
@@ -99,8 +111,29 @@ export function seatsToAct(state: GameState): Seat[] {
     return [];
 }
 
-/** 随机电脑：从能走的里随便挑。random 不传就用 Math.random；测试里传带种子的 */
+/**
+ * 随机电脑：先随便挑一种走法（建造、打动物、抽牌、回答某种决定……），再在这种里随便挑一个。
+ * 不分种类直接挑的话，建造的放法有几百种，别的行动几乎轮不到。random 不传就用 Math.random；测试里传带种子的
+ */
 export function pickRandomMove(moves: readonly Move[], random: () => number = Math.random): Move {
     if (moves.length === 0) throw new Error("没有能走的指令");
-    return moves[Math.floor(random() * moves.length)];
+    const kindOf = (m: Move) => (m.t === "decide" ? `decide:${m.choice.kind}` : m.t);
+    const kinds = [...new Set(moves.map(kindOf))];
+    const kind = kinds[Math.floor(random() * kinds.length)];
+    const ofKind = moves.filter((m) => kindOf(m) === kind);
+    return ofKind[Math.floor(random() * ofKind.length)];
+}
+
+/** 不花 X 标记的动物行动 */
+function animalMoves(state: GameState, seat: Seat): Move[] {
+    const upgraded = isUpgraded(state, seat, "animals");
+    const strength = strengthOf(state, seat, "animals", 0);
+    if (animalsCount(upgraded, strength) === 0) return [];
+    const reputation = upgraded && strength >= ANIMALS_II_REPUTATION_MIN;
+    let view = state;
+    if (reputation) {
+        view = clone(state);
+        gainReputation(view, seat, 1, "", []);
+    }
+    return animalPlayOptions(view, seat, upgraded).map((play) => ({ t: "animals", x: 0, play, ...(reputation ? { reputation: true } : {}) }));
 }

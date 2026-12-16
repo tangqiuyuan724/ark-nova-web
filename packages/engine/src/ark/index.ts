@@ -22,3 +22,5 @@ export * from "./clone.js";
 export * from "./deck.js";
 export * from "./breakTrack.js";
 export * from "./cardsAction.js";
+export * from "./icons.js";
+export * from "./animals.js";

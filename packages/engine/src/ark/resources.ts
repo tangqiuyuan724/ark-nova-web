@@ -8,6 +8,12 @@ export function gainMoney(state: GameState, seat: Seat, amount: number, why: str
     events.push({ type: "gain", seat, what: "money", amount, why });
 }
 
+/** 保护点。保护点轨上的奖励格（2、5、8、10）在 M1-7 加 */
+export function gainConservation(state: GameState, seat: Seat, amount: number, why: string, events: GameEvent[]) {
+    state.players[seat].conservation += amount;
+    events.push({ type: "gain", seat, what: "conservation", amount, why });
+}
+
 export function gainAppeal(state: GameState, seat: Seat, amount: number, why: string, events: GameEvent[]) {
     state.players[seat].appeal += amount;
     events.push({ type: "gain", seat, what: "appeal", amount, why });

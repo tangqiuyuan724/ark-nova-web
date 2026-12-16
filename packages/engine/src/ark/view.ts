@@ -41,6 +41,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "takeFromDisplay":
         case "drawCards":
         case "discardCards":
+        case "playAnimal":
             return clone(d);
     }
 }
