@@ -10,8 +10,9 @@ docs
 # E神的原仓库：只当数据来源，不进 git（转出来的数据在 packages/engine/src/ark/content/data/）
 Next-Ark-Nova-Cards-main/
 
-# Claude 和你电脑之间传文件用的临时文件夹
+# Claude 和你电脑之间传文件用的临时文件夹、Claude 给你看的截图等
 _transfer/
+Claude outputs/
 
 # 以后的服务端存档、部署配置
 apps/backend/data/
