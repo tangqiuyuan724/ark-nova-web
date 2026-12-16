@@ -335,6 +335,7 @@ describe("随机走（加上赞助商行动）", () => {
             const random = seeded(seed * 53 + n);
             let s = createGame({ playerCount: n }, `sponsor-walk-${n}-${seed}`);
             for (let step = 0; step < 600; step++) {
+                if (s.phase === "ended") break; // 打完了（M1-8 起随机对局会打到终局）
                 const seat = seatsToAct(s)[0];
                 const moves = getLegalMoves(s, seat);
                 expect(moves.length).toBeGreaterThan(0);

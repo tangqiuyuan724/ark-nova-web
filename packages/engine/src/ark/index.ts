@@ -30,3 +30,4 @@ export * from "./association.js";
 export * from "./sponsors.js";
 export * from "./manual.js";
 export * from "./tracks.js";
+export * from "./endGame.js";

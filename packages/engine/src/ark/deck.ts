@@ -1,5 +1,5 @@
 // 牌库：抽牌、抽完了把弃牌堆洗成新牌库。
-// 规则书没写牌库抽完怎么办；按常见的玩法：弃牌堆洗混当新牌库（你确认过再定）。弃牌堆也空了就抽不到。
+// 规则书没写牌库抽完怎么办；弃牌堆洗混当新牌库（你 12-17 确认的）。弃牌堆也空了就抽不到。
 import { shuffle } from "./rng.js";
 import type { CardId, GameEvent, GameState } from "./types.js";
 

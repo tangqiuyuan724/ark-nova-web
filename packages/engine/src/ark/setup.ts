@@ -127,5 +127,7 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             finalScoringDeck: finals,
         },
         players,
+        endGame: null,
+        result: null,
     };
 }

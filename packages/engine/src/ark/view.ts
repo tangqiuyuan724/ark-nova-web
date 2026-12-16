@@ -1,7 +1,7 @@
 // 座位视图：发给某个座位的局面和事件，去掉他不该知道的东西（总计划 4.3 节）。
 //  - 随机数状态：知道它就能算出以后的牌
 //  - 牌库：只留张数（每张换成 HIDDEN）
-//  - 别人的手牌、终局计分卡：只留张数
+//  - 别人的手牌、终局计分卡：只留张数（打完以后终局计分卡翻开）
 //  - 别人待决定里的牌（开局发给他的 8 张）
 //  - 展示区：开局翻开之前
 //  - 弃牌堆：背面朝上（你定的），只留张数
@@ -25,10 +25,11 @@ export function toPlayerView(state: GameState, viewer: Seat | null): GameState {
             discard: hide(b.discard),
             finalScoringDeck: hide(b.finalScoringDeck),
         },
+        // 打完以后大家的终局计分卡都翻开（计分时要亮出来）；手牌还是看不到
         players: state.players.map((p) =>
             p.seat === viewer
                 ? clone(p)
-                : { ...clone(p), hand: hide(p.hand), finalScoring: hide(p.finalScoring) },
+                : { ...clone(p), hand: hide(p.hand), finalScoring: state.phase === "ended" ? [...p.finalScoring] : hide(p.finalScoring) },
         ),
         pending: state.pending.map((d) => hideDecision(d, viewer)),
     };
@@ -54,6 +55,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "takePartnerZoo":
         case "sponsorForMoney":
         case "discardFinalScoring":
+        case "finalScore":
             return clone(d);
     }
 }

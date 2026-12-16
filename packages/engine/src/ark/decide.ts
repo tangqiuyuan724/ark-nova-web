@@ -5,6 +5,7 @@ import { afterBuilding } from "./build.js";
 import { checkPartnerZoo, checkUniversity, gainPartnerZoo, gainUniversity } from "./association.js";
 import { activateWorker } from "./bonuses.js";
 import { continueBreak } from "./breakTrack.js";
+import { applyFinalScore, continueFinalScoring, validateFinalScore } from "./endGame.js";
 import { gainMoney } from "./resources.js";
 import { takeBonusTile } from "./tiles.js";
 import { CONSERVATION_TILE_MONEY } from "./tracks.js";
@@ -100,6 +101,9 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return validateSponsorPlay(state, seat, choice.play, isUpgraded(state, seat, "sponsors"), d.budget);
         case "manual":
             return choice.kind === "manualDone" ? null : "wrong-choice";
+        case "finalScore":
+            if (choice.kind !== "finalScore") return "wrong-choice";
+            return validateFinalScore(state, seat, choice.scoringCards, choice.conservation, choice.appeal);
         case "freeEnclosure": {
             if (choice.kind !== "freeEnclosure") return "wrong-choice";
             if (choice.hexes === null) return freeEnclosureOptions(state, seat, d.size).length === 0 ? null : "wrong-choice";
@@ -181,8 +185,10 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         playAnimal(state, seat, choice.play, events);
         if (d.remaining > 1) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining: d.remaining - 1 });
     }
-    // 休息里：这一步的都选完了就往下走
+    if (choice.kind === "finalScore") applyFinalScore(state, seat, choice.scoringCards, choice.conservation, choice.appeal, events);
+    // 休息里：这一步的都选完了就往下走；终局计分：都答完了就打完
     if (state.phase === "break") continueBreak(state, events);
+    if (state.phase === "finalScoring") continueFinalScoring(state, events);
     return events;
 }
 

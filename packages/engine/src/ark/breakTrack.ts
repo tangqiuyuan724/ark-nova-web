@@ -8,6 +8,7 @@
 //      ⑤ 收入：吸引力对着的钱、贩售亭、地图左边拿走标记的紫色格子再拿一次、带收入的赞助商（手动结算）。
 //         "从展示区任意拿 1 张"从叫休息的人起顺时针一个个来，每拿完一个补展示区（官方 FAQ）
 //      ⑥ 休息标记回到起点
+import { checkEndAtBreak, lastTurnsDone, startFinalScoring } from "./endGame.js";
 import { resetAssociation } from "./association.js";
 import { takeMapBonus } from "./bonuses.js";
 import { BUILDINGS } from "./buildings.js";
@@ -124,13 +125,20 @@ function runIncomeStage(state: GameState, events: GameEvent[]) {
     }
 }
 
-/** ⑥ 休息标记回到起点，轮到下一个人 */
+/** ⑥ 休息标记回到起点，看游戏结束；轮到下一个人（最后一回合都走完了就终局计分） */
 function finishBreak(state: GameState, events: GameEvent[]) {
     const b = state.board;
     refillDisplay(state, events);
+    checkEndAtBreak(state, b.breakCalledBy!, b.breakNextTurn!, events);
     b.breakRemaining = BREAK_TRACK_LENGTH[state.options.playerCount];
     b.breakCalledBy = null;
     b.breakStage = null;
+    if (lastTurnsDone(state)) {
+        b.breakNextTurn = null;
+        events.push({ type: "breakStage", stage: "done" });
+        startFinalScoring(state, events);
+        return;
+    }
     state.phase = "actions";
     state.turn = b.breakNextTurn;
     b.breakNextTurn = null;

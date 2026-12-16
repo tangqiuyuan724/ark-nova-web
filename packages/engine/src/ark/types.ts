@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 7;
+export const CONTRACT_VERSION = 8;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -60,7 +60,43 @@ export type Phase =
     | "setup" // 开局：大家同时选留哪 4 张
     | "actions" // 正常轮流
     | "break" // 休息：有要选的（弃到手牌上限、收入里要选的）大家同时选，都选完才轮到下一个人
+    | "finalScoring" // 终局计分：没人到过保护点 10 的先弃一张终局计分卡，再各自填终局计分卡和带终局图标的牌给的分（先手动）
     | "ended";
+
+/**
+ * 游戏进入结束（规则书第 19 页）：有人的吸引力和保护点标记到了同一段或者交叉了。
+ *  - 在他回合结束时：别人（不含他）各再走一回合，再轮到他时改成终局计分
+ *  - 在休息里：所有人（含他）各再走一回合
+ */
+export interface EndGameState {
+    /** 谁触发的 */
+    triggeredBy: Seat;
+    during: "turn" | "break";
+    /** 还要走最后一回合的人，按轮到的先后。走完一个划掉一个，划完了就终局计分 */
+    lastTurns: Seat[];
+}
+
+/** 终局每个人的成绩 */
+export interface PlayerResult {
+    seat: Seat;
+    appeal: number;
+    conservation: number;
+    /** 目标数：保护点那一段里最小的吸引力 */
+    target: number;
+    /** 胜利分 = 吸引力 − 目标数 */
+    victoryPoints: number;
+    /** 支持过几次保护项目（地图左边拿走了几个标记），平分时比这个 */
+    supports: number;
+    /** 名次，1 起；胜利分和支持次数都一样的并列 */
+    rank: number;
+}
+
+export interface GameResult {
+    /** 按名次排 */
+    players: PlayerResult[];
+    /** 第 1 名（可能好几个人并列） */
+    winners: Seat[];
+}
 
 /** 地图上的一个建筑 */
 export interface PlacedBuilding {
@@ -242,6 +278,12 @@ export type Decision =
            */
           kind: "manual";
           card: CardId;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 终局计分（先手动）：自己填终局计分卡给几个保护点（每张最多 4），带终局图标的牌给几个保护点、几个吸引力 */
+          kind: "finalScore";
       };
 
 export type KeepCardsDecision = Extract<Decision, { kind: "keepCards" }>;
@@ -303,6 +345,10 @@ export interface GameState {
     board: BoardState;
     /** 下标 = 座位号 */
     players: PlayerState[];
+    /** 游戏进入结束了没有（没有是 null） */
+    endGame: EndGameState | null;
+    /** 打完的成绩（打完之前是 null） */
+    result: GameResult | null;
 }
 
 // ---------- 指令 ----------
@@ -439,7 +485,12 @@ export type DecisionChoice =
     | { kind: "takeUniversity"; university: UniversityId | null }
     | { kind: "takePartnerZoo"; continent: ContinentTag | null }
     | { kind: "sponsorForMoney"; play: SponsorPlay | null }
-    | { kind: "discardFinalScoring"; card: FinalScoringId };
+    | { kind: "discardFinalScoring"; card: FinalScoringId }
+    /**
+     * 终局计分：scoringCards 是终局计分卡给的保护点（每张 0~4）；conservation、appeal 是带终局图标的牌给的。
+     * 都加到轨道上，不拿轨道上的奖励
+     */
+    | { kind: "finalScore"; scoringCards: number; conservation: number; appeal: number };
 
 // ---------- 事件（给日志和动画用） ----------
 
@@ -510,6 +561,12 @@ export type GameEvent =
     | { type: "break"; calledBy: Seat; displayDiscarded: CardId[] }
     | { type: "displayRefilled"; cards: (CardId | null)[] }
     | { type: "xTokenAction"; seat: Seat; card: ActionType }
+    /** 游戏进入结束：seat 的两个标记到了同一段或者交叉了。lastTurns 是还要走最后一回合的人 */
+    | { type: "gameEndTriggered"; seat: Seat; during: "turn" | "break"; lastTurns: Seat[] }
+    /** 终局计分：填的分 */
+    | { type: "finalScore"; seat: Seat; scoringCards: number; conservation: number; appeal: number }
+    /** 打完了 */
+    | { type: "gameEnded"; result: GameResult }
     | { type: "turn"; seat: Seat };
 
 export interface Applied {

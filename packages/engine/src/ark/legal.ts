@@ -11,6 +11,7 @@
 //  - 升级行动卡、免费饲养区的决定：每一种
 //  - 赞助商：推休息标记拿钱一种；不花 X 标记能打的每一张（带独特建筑的列出每一种放法）；再打一张的决定同样列，外加"不打了"
 //  - 手动结算的决定：只列"结算完了"（工具箱的每一步 validateMove 认，不列）
+//  - 终局计分：只列"终局计分卡给 0~4×张数个保护点、别的牌不给分"
 //  - 主行动做完：结束回合
 import { animalPlayOptions, animalsCount } from "./animals.js";
 import { donationCost, validateAssociation } from "./association.js";
@@ -22,6 +23,7 @@ import { projectById, sponsorById } from "./content/index.js";
 import { zooMap } from "./content/maps/index.js";
 import { freeEnclosureOptions, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
 import { reputationRange } from "./display.js";
+import { FINAL_SCORING_MAX_PER_CARD } from "./endGame.js";
 import { gainReputation } from "./resources.js";
 import { validateSponsorPlay } from "./sponsors.js";
 import { waitingForFinalDiscards } from "./move.js";
@@ -109,6 +111,15 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                 }
                 case "discardFinalScoring":
                     return state.players[seat].finalScoring.map((card) => ({ t: "decide", id: d.id, choice: { kind: "discardFinalScoring", card } }));
+                case "finalScore": {
+                    // 只列"终局计分卡给 0~4×张数个保护点、别的牌不给分"；带终局图标的牌给的分 validateMove 认，不列
+                    const max = FINAL_SCORING_MAX_PER_CARD * state.players[seat].finalScoring.length;
+                    return Array.from({ length: max + 1 }, (_, scoringCards): Move => ({
+                        t: "decide",
+                        id: d.id,
+                        choice: { kind: "finalScore", scoringCards, conservation: 0, appeal: 0 },
+                    }));
+                }
                 case "freeEnclosure": {
                     const options = freeEnclosureOptions(state, seat, d.size);
                     if (options.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "freeEnclosure", hexes: null } }];
@@ -163,7 +174,7 @@ export function seatsToAct(state: GameState): Seat[] {
     if (waitingForFinalDiscards(state)) return [...new Set(state.pending.filter((d) => d.kind === "discardFinalScoring").map((d) => d.seat))];
     const withPending = [...new Set(state.pending.map((d) => d.seat))];
     if (state.phase === "setup") return withPending;
-    if (state.phase === "break") return withPending;
+    if (state.phase === "break" || state.phase === "finalScoring") return withPending;
     if (state.phase === "actions" && state.turn !== null) return [...withPending.filter((s) => s !== state.turn), state.turn];
     return [];
 }

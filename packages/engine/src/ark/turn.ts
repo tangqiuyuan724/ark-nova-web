@@ -3,6 +3,7 @@
 import { MAX_X_TOKENS } from "./constants.js";
 import { startBreak } from "./breakTrack.js";
 import { refillDisplay } from "./display.js";
+import { checkEndAtTurnEnd, lastTurnsDone, startFinalScoring } from "./endGame.js";
 import { gainXTokens } from "./resources.js";
 import type { ActionType, GameEvent, GameState, RuleError, Seat } from "./types.js";
 
@@ -81,14 +82,22 @@ export function validateEndTurn(state: GameState, seat: Seat): RuleError | null 
     return null;
 }
 
-/** 补展示区；有人叫了休息就进休息（休息完才轮到下一个人）；不然轮到下一个人。终局在 M1-8 加 */
+/**
+ * 补展示区 → 看游戏结束（触发，或者划掉这个人的最后一回合）→ 有人叫了休息就进休息（休息完才往下走）→
+ * 最后一回合都走完了就终局计分 → 不然轮到下一个人
+ */
 export function applyEndTurn(state: GameState, seat: Seat): GameEvent[] {
     const events: GameEvent[] = [];
     refillDisplay(state, events);
+    checkEndAtTurnEnd(state, seat, events);
     const order = state.turnOrder;
     const next = order[(order.indexOf(seat) + 1) % order.length];
     if (state.board.breakCalledBy !== null) {
         startBreak(state, next, events);
+        return events;
+    }
+    if (lastTurnsDone(state)) {
+        startFinalScoring(state, events);
         return events;
     }
     state.turn = next;

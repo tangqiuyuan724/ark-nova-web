@@ -12,7 +12,8 @@
     "build": "npm run build --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "data:convert": "tsx --tsconfig tools/data/tsconfig.json tools/data/convert-ender.ts"
+    "data:convert": "tsx --tsconfig tools/data/tsconfig.json tools/data/convert-ender.ts",
+    "sim": "tsx tools/sim/simulate.ts"
   },
   "devDependencies": {
     "tsx": "^4.20.0",

@@ -427,6 +427,7 @@ describe("随机走（加上协会行动）", () => {
             const random = seeded(seed * 31 + n);
             let s = createGame({ playerCount: n }, `assoc-walk-${n}-${seed}`);
             for (let step = 0; step < 600; step++) {
+                if (s.phase === "ended") break; // 打完了（M1-8 起随机对局会打到终局）
                 const seat = seatsToAct(s)[0];
                 const moves = getLegalMoves(s, seat);
                 expect(moves.length).toBeGreaterThan(0);
