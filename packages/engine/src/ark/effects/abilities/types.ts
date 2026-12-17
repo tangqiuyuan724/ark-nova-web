@@ -28,7 +28,7 @@ export interface AbilityEffect {
 export const amount = (ctx: AbilityContext): number => (typeof ctx.value === "number" ? ctx.value : 1);
 
 /** 日志里"为什么"那一栏：牌号 + 能力名，比如"动物 402的群居"（前端把"动物 402"换成牌名：动物「狮子」的群居） */
-export const abilityWhy = (s: AbilitySource): string => `动物 ${s.card}的${abilityLabel(s.keyword, s.value)}`;
+export const abilityWhy = (s: AbilitySource): string => `${animalById(s.card) ? "动物" : "赞助商"} ${s.card}的${abilityLabel(s.keyword, s.value)}`;
 export const why = (ctx: AbilityContext): string => abilityWhy(sourceOf(ctx));
 
 /** 这个能力是哪只动物的哪个能力（记在排出来的决定上） */

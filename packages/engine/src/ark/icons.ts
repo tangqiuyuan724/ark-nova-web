@@ -5,7 +5,7 @@ import { UNIQUE_BUILDING_OF } from "./buildings.js";
 import { animalById, sponsorById, type Tag } from "./content/index.js";
 import type { PlayerState, UniversityId } from "./types.js";
 
-const UNIVERSITY_SCIENCE: Record<UniversityId, number> = { handLimit: 0, science2: 2, science1reputation2: 1 };
+export const UNIVERSITY_SCIENCE_ICONS: Record<UniversityId, number> = { handLimit: 0, science2: 2, science1reputation2: 1 };
 
 export const ANIMAL_CATEGORIES: readonly Tag[] = ["bird", "predator", "reptile", "herbivore", "primate", "pet", "bear"];
 export const CONTINENT_TAGS: readonly Tag[] = ["africa", "americas", "asia", "australia", "europe"];
@@ -29,7 +29,7 @@ export function iconCount(p: PlayerState, tag: Tag): number {
         }
     }
     n += p.partnerZoos.filter((c) => c === tag).length;
-    if (tag === "science") n += p.universities.reduce((s, u) => s + UNIVERSITY_SCIENCE[u], 0);
+    if (tag === "science") n += p.universities.reduce((s, u) => s + UNIVERSITY_SCIENCE_ICONS[u], 0);
     return n;
 }
 

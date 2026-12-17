@@ -7,13 +7,14 @@
 //  - II 面一项一项做（12-17）：指令里先做一项（以前一次带好几项、带捐赠的写法也还认），做完排一个 moreAssociation 决定：
 //    接着做别的任务、捐 1 次、或者不做了。还有能做的任务、或者还能捐，才排这个决定。
 //    这次任务带出来的决定（保护点奖励、免费饲养区……）都答完才能接着做；捐了就结束（12-17 22:02，decide.ts 的 decisionWait）
-import { CONTINENT_TAGS } from "./icons.js";
+import { CONTINENT_TAGS, UNIVERSITY_SCIENCE_ICONS } from "./icons.js";
+import { iconsPlayed } from "./effects/sponsors/index.js";
 import { projectById } from "./content/index.js";
 import { takeMapBonus } from "./bonuses.js";
 import { clone } from "./clone.js";
 import { DONATION_AFTER, DONATION_COSTS, MAX_PARTNER_ZOOS, PARTNER_ZOO_NEEDS_II_FROM, REPUTATION_TASK, TASK_STRENGTH } from "./constants.js";
 import { zooMap } from "./content/maps/index.js";
-import type { ContinentTag } from "./content/index.js";
+import type { ContinentTag, Tag } from "./content/index.js";
 import { supportProject, validateSupport } from "./projects.js";
 import { gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
@@ -230,6 +231,8 @@ export function gainPartnerZoo(state: GameState, seat: Seat, continent: Continen
     const index = p.partnerZoos.length;
     p.partnerZoos.push(continent);
     events.push({ type: "partnerZoo", seat, continent });
+    // 伙伴动物园的大洲图标也算打出了图标（12-18 00:10 定的）
+    iconsPlayed(state, seat, [continent], events);
     const bonus = zooMap(p.map).partnerZooSpaces[index];
     if (bonus) takeMapBonus(state, seat, bonus, `第 ${index + 1} 个伙伴动物园`, events);
 }
@@ -241,6 +244,8 @@ export function gainUniversity(state: GameState, seat: Seat, university: Univers
     const index = p.universities.length;
     p.universities.push(university);
     events.push({ type: "university", seat, university });
+    // 大学的研究图标也算打出了图标（12-18 00:10 定的）
+    iconsPlayed(state, seat, Array<Tag>(UNIVERSITY_SCIENCE_ICONS[university]).fill("science"), events);
     if (university === "handLimit") gainReputation(state, seat, 1, "大学", events);
     if (university === "science1reputation2") gainReputation(state, seat, 2, "大学", events);
     const bonus = zooMap(p.map).universitySpaces[index];

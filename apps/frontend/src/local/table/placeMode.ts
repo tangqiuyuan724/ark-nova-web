@@ -12,6 +12,8 @@
 import {
     BUILDINGS,
     parseHex,
+    sponsorById,
+    sponsorPlayItems,
     validateMove,
     zooMap,
     type BuildingType,
@@ -24,7 +26,8 @@ import {
 } from "@ark/engine";
 import { create } from "zustand";
 
-import { send } from "../localGame";
+import { send, useLocalGame } from "../localGame";
+import { stageOrSend } from "./effectStage";
 import { clearAct, takePreX } from "./actMode";
 
 export type PlaceMode =
@@ -219,6 +222,20 @@ export function placeOne(m: OnePlace, at: HexId, hexes: HexId[], ok = true): boo
 /** 确认（地图上的对勾）：发出去，成了就退出放建筑 */
 export function commitOne(m: OnePlace, hexes: HexId[] | null = spotHexes(m)): boolean {
     if (hexes === null) return false;
+    // 赞助商牌带的建筑（M5-2）：几样效果好几样的，先摆着等点先后，点完才连建筑一起打出去
+    if (m.kind === "sponsor") {
+        const state = useLocalGame.getState().state!;
+        if (validateMove(state, m.seat, moveFor(m, hexes)) !== null) return send(m.seat, moveFor(m, hexes)); // 发不出去：照常报原因
+        const items = sponsorPlayItems(state, m.seat, sponsorById(m.card)!);
+        if (items.length >= 2) {
+            clearPlace();
+            return stageOrSend(m.seat, m.card, items, (order) => {
+                const ok = send(m.seat, withOrder(moveFor(m, hexes), order));
+                if (ok && !m.decision) clearAct();
+                return ok;
+            });
+        }
+    }
     const ok = send(m.seat, moveFor(m, hexes));
     if (ok) {
         clearPlace();
@@ -294,6 +311,15 @@ export function hexesAt(type: BuildingType, rot: number, at: HexId): HexId[] {
         .map(([dq, dr]) => [q + dq, r + dr] as const)
         .sort((a, b) => a[0] - b[0] || a[1] - b[1])
         .map(([hq, hr]) => `${hq},${hr}`);
+}
+
+/** 赞助商牌那条指令加上先后（M5-2） */
+function withOrder(move: Move, order: string[]): Move {
+    if (order.length === 0) return move;
+    if (move.t === "sponsors" && move.play) return { ...move, play: { ...move.play, order } };
+    if (move.t === "decide" && (move.choice.kind === "playSponsor" || move.choice.kind === "sponsorForMoney") && move.choice.play)
+        return { ...move, choice: { ...move.choice, play: { ...move.choice.play, order } } } as Move;
+    return move;
 }
 
 /** 这一个放在这里，整条指令（建造：这次造的 + 它；免费饲养区：这一个决定）是什么 */

@@ -13,9 +13,9 @@ import { resetAssociation } from "./association.js";
 import { takeMapBonus } from "./bonuses.js";
 import { BUILDINGS } from "./buildings.js";
 import { BREAK_CALLER_X_TOKENS, BREAK_DISPLAY_DISCARD, BREAK_TRACK_LENGTH, DISPLAY_SIZE, HAND_LIMIT, HAND_LIMIT_UNIVERSITY } from "./constants.js";
-import { sponsorById } from "./content/index.js";
 import { zooMap } from "./content/maps/index.js";
-import { refillDisplay } from "./display.js";
+import { refillDisplay, reputationRange } from "./display.js";
+import { sponsorIncome } from "./effects/sponsors/index.js";
 import { neighbors } from "./hex.js";
 import { queueManual } from "./manual.js";
 import { gainMoney, gainXTokens } from "./resources.js";
@@ -82,6 +82,13 @@ export function continueBreak(state: GameState, events: GameEvent[]) {
             state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "takeFromDisplay", range: DISPLAY_SIZE });
             return;
         }
+        // 科学实验室（201）的收入：从牌库或声望范围拿 1 张，也一个个来（M5-1）
+        if (b.breakDrawQueue.length > 0) {
+            refillDisplay(state, events);
+            const seat = b.breakDrawQueue.shift()!;
+            state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "drawCards", remaining: 1, range: reputationRange(state, seat), thenDiscard: 0 });
+            return;
+        }
         finishBreak(state, events);
     }
 }
@@ -124,10 +131,8 @@ function runIncomeStage(state: GameState, events: GameEvent[]) {
             if (left[i].bonus === "displayCard") b.breakDisplayQueue.push(seat);
             else takeMapBonus(state, seat, left[i].bonus, "地图左边的收入", events);
         }
-        // 带收入的赞助商牌：效果先手动
-        for (const id of p.sponsors) {
-            if ((sponsorById(id)!.effects ?? []).some((e) => e.effectType === "income")) queueManual(state, seat, id);
-        }
+        // 带收入的赞助商牌：自动的做掉（M5-1），还没自动的排手动结算
+        for (const id of sponsorIncome(state, seat, events)) queueManual(state, seat, id);
     }
 }
 

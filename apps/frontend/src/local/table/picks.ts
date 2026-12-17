@@ -10,6 +10,7 @@ import {
     animalCost,
     reputationRange,
     sponsorById,
+    sponsorPlayItems,
     UNIQUE_BUILDING_OF,
     validateMove,
     type GameState,
@@ -23,6 +24,7 @@ import { animalOptions, placeAnimal, cardsInfo, cardsMove, clearAct, setPick, se
 import { pickProject, projectCardCheck } from "./assocMode";
 import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMoveIn } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
+import { stageOrSend } from "./effectStage";
 import { abilityDecision, abilityMove, togglePick } from "./abilityMode";
 import { confirmThen, sendChecked } from "./confirm";
 import { finalScoringName } from "../labels";
@@ -104,7 +106,14 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                         if (c.building) {
                             const decision = m.kind === "playSponsor" ? { id: m.decision, kind: "playSponsor" as const } : undefined;
                             startSponsorPlace(actor, card, from, UNIQUE_BUILDING_OF[card], m.kind === "sponsors" ? m.x : 0, decision, state, m.kind === "sponsors" && m.hypnosis === true);
-                        } else if (send(actor, sponsorMove(m, { card, from })) && m.kind === "sponsors") clearAct();
+                        } else {
+                            // 几样效果的先后（M5-2）：只有一样直接打出去，好几样先摆着等点
+                            stageOrSend(actor, card, sponsorPlayItems(state, actor, sponsorById(card)!), (order) => {
+                                const ok = send(actor, sponsorMove(m, { card, from, ...(order.length ? { order } : {}) }));
+                                if (ok && m.kind === "sponsors") clearAct();
+                                return ok;
+                            });
+                        }
                     },
                 };
             };
@@ -189,7 +198,10 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                         badge: `付 ${level} 元`,
                         onClick: () => {
                             if (c.building) startSponsorPlace(actor, card, "hand", UNIQUE_BUILDING_OF[card], 0, { id: m.decision, kind: "sponsorForMoney" }, state);
-                            else send(actor, { t: "decide", id: m.decision, choice: { kind: "sponsorForMoney", play: { card, from: "hand" } } });
+                            else
+                                stageOrSend(actor, card, sponsorPlayItems(state, actor, sponsorById(card)!), (order) =>
+                                    send(actor, { t: "decide", id: m.decision, choice: { kind: "sponsorForMoney", play: { card, from: "hand", ...(order.length ? { order } : {}) } } }),
+                                );
                         },
                     };
                 },

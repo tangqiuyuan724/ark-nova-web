@@ -68,6 +68,7 @@ import {
     type ActMode,
 } from "./actMode";
 import { ACTION_ICON, CardTokens, Ico } from "./Icon";
+import { EffectOrder } from "./effectStage";
 import { abilityDecision, abilityMove, pickedMove, skipMove, type AbilityAct } from "./abilityMode";
 import { FloatWindow } from "./FloatWindow";
 import {
@@ -135,32 +136,6 @@ function MoveButton({
 }
 
 /** 行动的图标 + 这次的强度（顶上那条地方小，不写"强度"两个字） */
-/**
- * 点了动物住的地方以后（12-17 23:40）：几样收入、能力摆在这里，玩家一个个点，点的先后就是结算顺序；
- * 点过的变绿、排到前面；点到只剩最后一样就打出去。不标 1、2 这些序号，只展示效果（12-17 23:37）
- */
-function EffectOrder({ items, order, card, onClick }: { items: string[]; order: string[] | undefined; card: string; onClick: (item: string) => void }) {
-    if (items.length < 2) return null;
-    const a = animalById(card);
-    const chosen = order ?? [];
-    const label = (item: string) => {
-        if (item === "appeal") return <Ico name="appeal" size={18} n={`+${a?.appeal ?? 0}`} />;
-        if (item === "conservation") return <Ico name="conservation" size={18} n={`+${a?.conservationPoint ?? 0}`} />;
-        if (item === "reputation") return <Ico name="reputation" size={18} n={`+${a?.reputation ?? 0}`} />;
-        const ab = a?.abilities?.[Number(item.split(":")[1])];
-        return ab ? abilityLabel(ab.keyword, ab.value) : item;
-    };
-    return (
-        <div className="zt-options zt-order" aria-label="先后">
-            {inOrder(order, items).map((item) => (
-                <button key={item} type="button" className={`zt-pick${chosen.includes(item) ? " on" : ""}`} aria-pressed={chosen.includes(item)} disabled={chosen.includes(item)} onClick={() => onClick(item)}>
-                    {label(item)}
-                </button>
-            ))}
-        </div>
-    );
-}
-
 function Head({ t, n }: { t: keyof typeof ACTION_ICON; n: number }) {
     return (
         <span className="lp-act-ico" title={`强度 ${n}`}>
@@ -206,7 +181,7 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                             先 <Ico name="reputation" size={20} n="+1" />
                         </label>
                     )}
-                    {m.staged && <EffectOrder items={effectItemsOf(m.staged.card)} order={m.order} card={m.staged.card} onClick={chooseEffect} />}
+                    {m.staged && <EffectOrder items={effectItemsOf(state, m.seat, m.staged.card)} order={m.order} card={m.staged.card} onClick={chooseEffect} />}
                     <div className="zt-row">
                         {m.staged && (
                             <button className="lp-btn" onClick={unstageAnimal}>

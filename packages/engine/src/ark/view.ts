@@ -40,6 +40,7 @@ export function toPlayerView(state: GameState, viewer: Seat | null): GameState {
                       hand: hide(p.hand),
                       finalScoring: state.phase === "ended" ? [...p.finalScoring] : hide(p.finalScoring),
                       animals: p.animals.map((a) => (a.under ? { ...clone(a), under: hide(a.under) } : clone(a))),
+                      ...(p.sponsorUnder ? { sponsorUnder: Object.fromEntries(Object.entries(p.sponsorUnder).map(([k, v]) => [k, hide(v)])) } : {}),
                   },
         ),
         pending: state.pending.map((d) => hideDecision(d, viewer)),

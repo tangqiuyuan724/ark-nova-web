@@ -16,6 +16,7 @@ import { send, undo, undoBlocked, useLocalGame } from "../localGame";
 import { ActionStrip } from "./ActionStrip";
 import { ActPanel, useActingFor } from "./ActPanel";
 import { useAct } from "./actMode";
+import { StagedEffects, useEffectStage } from "./effectStage";
 import { boardPickSkip } from "./boardHot";
 import { usePlacingFor } from "./PlacePanel";
 import { blockedWhy, decisionShort, myDecisions, setFocus, useFocused, useLockedOut } from "./decisionFocus";
@@ -69,7 +70,10 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
     const venomStuck = endErr === "venom-unpaid";
     const strip = actor !== null && state.phase === "actions";
 
-    const panel = doing;
+    // 赞助商摆着等点先后（M5-2）：这时面板就是那一排
+    const stage = useEffectStage((x) => x.stage);
+    const staged = stage !== null && actor !== null && stage.seat === actor ? stage : null;
+    const panel = doing || staged !== null;
     const undoButton = watching ? null : (
         <button className="lp-btn hd-undo" onClick={undo} disabled={undoWhy !== null} title={undoWhy ?? "撤销刚走的一步"}>
             撤销
@@ -86,11 +90,7 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
                 {(panel || buttons || switcher) && (
                     <div className="hd-decide" style={color ? ({ "--who": color } as React.CSSProperties) : undefined}>
                         {switcher}
-                        {panel && (
-                            <div className="lp-act">
-                                <ActPanel state={state} />
-                            </div>
-                        )}
+                        {panel && <div className="lp-act">{staged ? <StagedEffects stage={staged} /> : <ActPanel state={state} />}</div>}
                         {buttons && (
                             <div className="hd-decide-btns">
                                 {keepAction}

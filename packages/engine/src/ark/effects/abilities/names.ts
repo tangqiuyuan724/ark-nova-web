@@ -46,6 +46,12 @@ export const ABILITY_NAME: Record<string, string> = {
     VENOM: "毒液",
     CONSTRICTION: "缠绕",
     HYPNOSIS: "催眠",
+    // 赞助商牌被动效果借用能力的那套决定（M5-2）时的叫法
+    PERCEPTION_2: "洞察力 2",
+    FREE_KIOSK: "免费建贩售亭",
+    FREE_ENCLOSURE_1: "免费建 1 格饲养区",
+    FREE_PAVILION: "免费建休憩亭",
+    OKAPI: "付钱打赞助商",
 };
 
 /** 一个能力的中文名，带上牌上印的数（"疾跑 3"、"标志性动物：欧洲"）；不认识的关键词原样返回 */

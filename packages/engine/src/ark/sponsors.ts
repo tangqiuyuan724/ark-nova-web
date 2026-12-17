@@ -12,6 +12,7 @@ import { clone } from "./clone.js";
 import { sponsorById, type SponsorCard, type Tag } from "./content/index.js";
 import { reputationRange } from "./display.js";
 import { iconCount } from "./icons.js";
+import { iconsPlayed, playedIcons, runTriggerItem, sponsorManualTypes, triggerItems } from "./effects/sponsors/index.js";
 import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainMoney, gainReputation } from "./resources.js";
 import { checkOrder, inOrder } from "./order.js";
@@ -91,7 +92,7 @@ export function validateSponsorPlay(state: GameState, seat: Seat, play: SponsorP
     }
     if (card.strength > budget) return "level-too-high";
     if (!meetsSponsorConditions(state, seat, card, sponsorsUpgraded)) return "condition-not-met";
-    if (checkOrder(play.order, sponsorEffectItems(card)) !== null) return "wrong-choice";
+    if (checkOrder(play.order, sponsorPlayItems(state, seat, card)) !== null) return "wrong-choice";
 
     const building = UNIQUE_BUILDING_OF[play.card];
     if (building === undefined) return play.building === undefined ? null : "wrong-building";
@@ -121,24 +122,37 @@ export function playSponsor(state: GameState, seat: Seat, play: SponsorPlay, eve
         afterBuilding(state, seat, { building, hexes }, events);
     }
 
+    // 牌上的图标打出了：别人的赞助商牌马上触发（M5-1）；自己的（这张也算）放进下面的先后里（M5-2）
+    iconsPlayed(state, seat, playedIcons(play.card), events, true);
+    // 牌上的标记（M5）：繁育合作、繁育计划 2 个，霍加狓马厩 3 个
+    const tokens = SPONSOR_START_TOKENS[play.card];
+    if (tokens !== undefined) (p.sponsorTokens ??= {})[play.card] = tokens;
+
     // 吸引力、保护点、声望按自己挑的顺序拿（12-17 22:46）
     const why = `赞助商 ${play.card}`;
-    for (const item of inOrder(play.order, sponsorEffectItems(card))) {
-        if (item === "appeal") gainAppeal(state, seat, card.appeal!, why, events);
+    for (const item of inOrder(play.order, sponsorPlayItems(state, seat, card))) {
+        if (item.startsWith("sponsor:")) runTriggerItem(state, seat, item.slice("sponsor:".length), play.card, events);
+        else if (item === "appeal") gainAppeal(state, seat, card.appeal!, why, events);
         if (item === "conservation") gainConservation(state, seat, card.conservationPoint!, why, events);
         if (item === "reputation") gainReputation(state, seat, card.reputation!, why, events);
     }
     if (sponsorNeedsManual(card)) queueManual(state, seat, play.card);
 }
 
-/** 打出时要不要手动结算：有"打出时"的效果；独特建筑只放建筑的不用（放建筑已经自动了），动物园学校还要拿牌 */
+/** 打出时要不要手动结算："打出时"的效果还没自动（M5 起按 effects/sponsors 算；只放独特建筑的不算） */
 export function sponsorNeedsManual(card: SponsorCard): boolean {
-    const immediate = (card.effects ?? []).some((e) => e.effectType === "immediate");
-    if (!immediate) return false;
-    return UNIQUE_BUILDING_OF[card.id] === undefined || card.id === "254";
+    return sponsorManualTypes(card).includes("immediate");
 }
 
+/** 打出时放在牌上的标记（M5） */
+export const SPONSOR_START_TOKENS: Record<string, number> = { "215": 2, "218": 2, "253": 3 };
+
 /** 打这张赞助商时拿的几样（按默认顺序） */
+/** 打这张赞助商牌时要结算的几样（按默认顺序）：牌上的吸引力 / 保护点 / 声望、自己的赞助商牌被它的图标触发的（它自己也算，M5-2） */
+export function sponsorPlayItems(state: GameState, seat: Seat, card: SponsorCard): string[] {
+    return [...sponsorEffectItems(card), ...triggerItems(state, seat, card.id)];
+}
+
 export function sponsorEffectItems(card: SponsorCard): string[] {
     const items: string[] = [];
     if ((card.appeal ?? 0) > 0) items.push("appeal");

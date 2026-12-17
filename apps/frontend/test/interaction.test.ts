@@ -117,7 +117,7 @@ describe("先后自己挑（12-17 22:46）", () => {
         setPick({ card: "449", from: "hand" });
         const m0 = mode() as Extract<ActMode, { kind: "animals" }>;
         const play = animalOptions(s0, m0).find((o) => o.card === "449")!;
-        expect(effectItemsOf("449")).toEqual(["appeal", "ability:0"]);
+        expect(effectItemsOf(s0, me, "449")).toEqual(["appeal", "ability:0"]);
         // 点住处：摆着，不发
         expect(placeAnimal(m0, play)).toBe(true);
         expect((mode() as Extract<ActMode, { kind: "animals" }>).staged).toEqual(play);
@@ -170,5 +170,37 @@ describe("先后自己挑（12-17 22:46）", () => {
         expect(taskMove(m, t)).toMatchObject({ t: "association", tasks: [{ support: { order: ["token"] } }] });
         setTokenFirst(false);
         expect(taskMove(mode() as AssocAct, t)).not.toHaveProperty("tasks.0.support.order");
+    });
+});
+
+describe("赞助商的触发放进先后（M5-2）", () => {
+    it("打赞助商：牌上的数值和自己赞助商牌的触发好几样时先摆着，点到只剩一样才打出去，指令带 order", async () => {
+        const { stageOrSend, chooseStaged, useEffectStage, clearStage } = await import("../src/local/table/effectStage");
+        const { sponsorPlayItems, sponsorById } = await import("@ark/engine");
+        const s0 = started(2, "fe-m52");
+        const me = s0.turn!;
+        putCard(s0, me, "sponsors", 4);
+        s0.players[me].money = 50;
+        // 有发言人（研究 → +1 声望）、科学博物馆（研究 → +1 保护点），再打科学研究所（2 个研究图标）
+        for (const id of ["202", "204"]) {
+            s0.board.deck.splice(s0.board.deck.indexOf(id), 1);
+            s0.players[me].sponsors.push(id);
+        }
+        const hand = s0.players[me].hand;
+        s0.board.deck.splice(s0.board.deck.indexOf("223"), 1);
+        hand.push("223");
+        const items = sponsorPlayItems(s0, me, sponsorById("223")!);
+        expect(items).toEqual(["sponsor:202", "sponsor:204"]);
+        clearStage();
+        let sent: string[] | null = null;
+        stageOrSend(me, "223", items, (order) => {
+            sent = order;
+            return true;
+        });
+        expect(useEffectStage.getState().stage?.items).toEqual(items);
+        expect(sent).toBeNull();
+        expect(chooseStaged("sponsor:204")).toBe(true);
+        expect(sent).toEqual(["sponsor:204"]);
+        expect(useEffectStage.getState().stage).toBeNull();
     });
 });

@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 16;
+export const CONTRACT_VERSION = 18;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -168,6 +168,10 @@ export interface PlayerState {
     animals: PlayedAnimal[];
     /** 打出的赞助商牌，按打出的先后 */
     sponsors: CardId[];
+    /** 赞助商牌上放着的标记（M5）：繁育合作、繁育计划 2 个，霍加狓马厩 3 个，用一个少一个 */
+    sponsorTokens?: Record<CardId, number>;
+    /** 压在赞助商牌下面的手牌（M5-2：澳洲专家的育儿袋），和动物下面压的一样没有作用 */
+    sponsorUnder?: Record<CardId, CardId[]>;
     /** 伙伴动物园（大洲），协会行动拿（M1-5） */
     partnerZoos: ContinentTag[];
     /** 大学 */
@@ -285,6 +289,8 @@ export type Decision =
           seat: Seat;
           /** 奖励板块：从手牌打一张赞助商牌，付等级那么多钱（可以不打） */
           kind: "sponsorForMoney";
+          /** 霍加狓马厩（M5-2）：打了就拿掉这张牌上的 1 个标记；没有是奖励板块 */
+          token?: CardId;
       }
     | {
           id: string;
@@ -492,6 +498,8 @@ export interface BoardState {
     breakNextTurn: Seat | null;
     /** 休息收入里"从展示区任意拿 1 张"的人，按叫休息的人起顺时针一个个来，每拿完一个补展示区 */
     breakDisplayQueue: Seat[];
+    /** 休息收入里"从牌库或声望范围拿 1 张"的（科学实验室 201），也一个个来（M5-1） */
+    breakDrawQueue: Seat[];
     /** 剩下的终局计分卡 */
     finalScoringDeck: FinalScoringId[];
     /** 没翻开的基础保护项目（M4-1）：背面朝上一叠，谁都看不到。支配、执着从这里拿（执着挑的时候自己看得到，在决定里） */

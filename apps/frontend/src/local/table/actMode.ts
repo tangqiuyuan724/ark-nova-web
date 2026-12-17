@@ -9,7 +9,7 @@ import {
     ABILITY_DECISION_KINDS,
     ANIMALS_II_REPUTATION_MIN,
     animalById,
-    animalEffectItems,
+    animalPlayItems,
     isAbilityDecision,
     animalsCount,
     animalPlayOptions,
@@ -36,7 +36,7 @@ import {
 } from "@ark/engine";
 import { create } from "zustand";
 
-import { send } from "../localGame";
+import { send, useLocalGame } from "../localGame";
 
 export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore" | "moveIn" | "pilfer";
 export type ToolSub = "take" | "discard" | "upgrade" | null;
@@ -154,11 +154,12 @@ export const openToolkit = (seat: Seat) => setAct({ kind: "toolkit", seat, decis
 export const setActX = (x: number) => patch({ x: Math.max(0, x) } as Partial<ActMode>);
 type AnimalAct = Extract<ActMode, { kind: "animals" | "playAnimal" }>;
 
-/** 这只动物打出去要结算的几样（收入、能力） */
-export const effectItemsOf = (card: string): string[] => {
+/** 这只动物打出去要结算的几样（收入、能力、自己的赞助商牌被它的图标触发的，M5-2） */
+export const effectItemsOf = (state: GameState, seat: Seat, card: string): string[] => {
     const a = animalById(card);
-    return a ? animalEffectItems(a) : [];
+    return a ? animalPlayItems(state, seat, a) : [];
 };
+const liveState = () => useLocalGame.getState().state!;
 
 /** 发出去：成了的话，动物行动结束；"再打一只"的决定清掉摆着的，等下一个决定 */
 function sendAnimal(m: AnimalAct, play: AnimalPlay, order: string[]): boolean {
@@ -174,7 +175,7 @@ function sendAnimal(m: AnimalAct, play: AnimalPlay, order: string[]): boolean {
  * 好几样的先摆着，由玩家在面板上一个个点结算顺序（chooseEffect）
  */
 export function placeAnimal(m: AnimalAct, play: AnimalPlay): boolean {
-    if (effectItemsOf(play.card).length < 2) return sendAnimal(m, play, []);
+    if (effectItemsOf(liveState(), m.seat, play.card).length < 2) return sendAnimal(m, play, []);
     setAct({ ...m, staged: play, order: [] });
     return true;
 }
@@ -184,7 +185,7 @@ export function chooseEffect(item: string): boolean {
     const m = useAct.getState().mode;
     if ((m?.kind !== "animals" && m?.kind !== "playAnimal") || !m.staged) return false;
     const order = [...(m.order ?? []), item];
-    if (effectItemsOf(m.staged.card).length - order.length <= 1) return sendAnimal(m, m.staged, order);
+    if (effectItemsOf(liveState(), m.seat, m.staged.card).length - order.length <= 1) return sendAnimal(m, m.staged, order);
     setAct({ ...m, order });
     return true;
 }

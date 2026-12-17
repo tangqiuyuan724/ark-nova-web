@@ -22,6 +22,7 @@ export function cardLocations(state: GameState): CardId[] {
         ...state.players.flatMap((p) => p.hand),
         ...state.players.flatMap((p) => p.animals.flatMap((a) => [a.card, ...(a.under ?? [])])),
         ...state.players.flatMap((p) => p.sponsors),
+        ...state.players.flatMap((p) => Object.values(p.sponsorUnder ?? {}).flat()),
         ...state.board.projects.map((x) => x.card),
         ...state.pending.flatMap((d) => (d.kind === "keepCards" || (d.kind === "chooseCards" && !d.finalScoring) ? d.options : [])),
     ];

@@ -189,8 +189,12 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     if (choice.kind === "takePartnerZoo" && choice.continent !== null) gainPartnerZoo(state, seat, choice.continent, events);
     if (choice.kind === "sponsorForMoney" && choice.play !== null) {
         const level = sponsorById(choice.play.card)!.strength;
-        state.players[seat].money -= level;
-        events.push({ type: "gain", seat, what: "money", amount: -level, why: "奖励板块：付钱打赞助商" });
+        const p = state.players[seat];
+        p.money -= level;
+        // 霍加狓马厩（M5-2）：用掉牌上 1 个标记
+        const token = d.kind === "sponsorForMoney" ? d.token : undefined;
+        if (token !== undefined && p.sponsorTokens) p.sponsorTokens[token] = (p.sponsorTokens[token] ?? 1) - 1;
+        events.push({ type: "gain", seat, what: "money", amount: -level, why: token ? `赞助商 ${token}：付钱打赞助商` : "奖励板块：付钱打赞助商" });
         playSponsor(state, seat, choice.play, events);
     }
     if (choice.kind === "discardFinalScoring") {

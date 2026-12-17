@@ -1,5 +1,5 @@
 // 免费放建筑（姿态、炫耀）：放一个，或者不放了。姿态还有次数、还有地方放就接着排
-import type { BuildingType } from "../../../buildings.js";
+import { BUILDINGS, type BuildingType } from "../../../buildings.js";
 import { afterBuilding } from "../../../build.js";
 import type { HexId } from "../../../hex.js";
 import { isUpgraded } from "../../../turn.js";
@@ -29,7 +29,8 @@ export const placeBuilding: AbilityDecisionHandler<"placeBuilding"> = {
     apply(state, seat, d, choice, events) {
         if (choice.kind !== "placeBuilding" || choice.building === undefined || choice.hexes === undefined) return;
         const spec = { building: choice.building, hexes: [...choice.hexes] };
-        state.players[seat].buildings.push({ type: spec.building, hexes: spec.hexes });
+        // 欧洲专家放的 1 格饲养区是标准饲养区：空的那面朝上（M5-2）
+        state.players[seat].buildings.push({ type: spec.building, hexes: spec.hexes, ...(BUILDINGS[spec.building].standard ? { occupied: false } : {}) });
         events.push({ type: "built", seat, building: spec.building, hexes: [...spec.hexes], cost: 0 });
         afterBuilding(state, seat, spec, events);
         if (d.remaining > 1 && canPlaceAny(state, seat, d.buildings, d.ignoreBuildII === true)) requeue(state, d, { remaining: d.remaining - 1 });

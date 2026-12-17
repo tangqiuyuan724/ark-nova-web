@@ -15,6 +15,7 @@ import { neighbors, type HexId } from "./hex.js";
 import { iconCount } from "./icons.js";
 import { runAnimalAbility, shareTargets } from "./effects/abilities/index.js";
 import { checkOrder, inOrder } from "./order.js";
+import { iconsPlayed, playedIcons, runTriggerItem, triggerItems } from "./effects/sponsors/index.js";
 import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
@@ -107,7 +108,7 @@ export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPla
     }
     if (!meetsConditions(state, seat, card, animalsUpgraded)) return "condition-not-met";
     if (p.money < animalCost(p, card, play.from)) return "not-enough-money";
-    if (checkOrder(play.order, animalEffectItems(card)) !== null) return "wrong-choice";
+    if (checkOrder(play.order, animalPlayItems(state, seat, card)) !== null) return "wrong-choice";
     // 住哪二选一：和哪只食草动物住一起（群集动物，M4-3-1），或者哪个饲养区
     if (play.share !== undefined) {
         if (play.at !== undefined) return "wrong-enclosure";
@@ -179,14 +180,17 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
         p.animals.push({ card: play.card, housing, tokens });
         events.push({ type: "animalPlayed", seat, card: play.card, from: play.from, cost, housing, at: play.at });
     }
+    // 牌上的图标打出了：别人的赞助商牌马上触发（M5-1）；自己的放进下面的先后里（M5-2）
+    iconsPlayed(state, seat, playedIcons(play.card), events, true);
 
     // 吸引力、保护点、声望、牌上的能力：按自己挑的顺序（12-17 22:46），默认先收入后能力。
     // 自动的能力马上做，还没自动化的排一个手动结算（写着剩哪几个）
     const why = `动物 ${play.card}`;
     let ownAppeal = 0;
     const manual: number[] = [];
-    for (const item of inOrder(play.order, animalEffectItems(card))) {
-        if (item === "appeal") {
+    for (const item of inOrder(play.order, animalPlayItems(state, seat, card))) {
+        if (item.startsWith("sponsor:")) runTriggerItem(state, seat, item.slice("sponsor:".length), play.card, events);
+        else if (item === "appeal") {
             gainAppeal(state, seat, card.appeal!, why, events);
             ownAppeal = card.appeal!;
         } else if (item === "conservation") gainConservation(state, seat, card.conservationPoint!, why, events);
@@ -197,6 +201,11 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
         }
     }
     if (manual.length > 0) queueManual(state, seat, play.card, manual.sort((a, b) => a - b).map((i) => card.abilities![i].keyword));
+}
+
+/** 打这只动物时要结算的几样（按默认顺序）：牌上的、自己的赞助商牌被它的图标触发的（M5-2） */
+export function animalPlayItems(state: GameState, seat: Seat, card: AnimalCard): string[] {
+    return [...animalEffectItems(card), ...triggerItems(state, seat, card.id)];
 }
 
 /** 打这只动物时要结算的几样（按默认顺序）：有的收入、牌上每个能力 */

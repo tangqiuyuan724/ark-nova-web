@@ -41,14 +41,17 @@ export const tuckCards: AbilityDecisionHandler<"tuckCards"> = {
     kind: "tuckCards",
     validate(state, seat, d, choice) {
         if (choice.kind !== "tuckCards") return "wrong-choice";
-        if (choice.cards.length > 0 && !state.players[seat].animals.some((a) => a.card === d.card)) return "wrong-choice";
+        const p = state.players[seat];
+        if (choice.cards.length > 0 && !p.animals.some((a) => a.card === d.card) && !p.sponsors.includes(d.card)) return "wrong-choice";
         return checkCards(choice.cards, state.players[seat].hand, 0, d.max, "not-in-hand");
     },
     apply(state, seat, d, choice, events) {
         if (choice.kind !== "tuckCards" || choice.cards.length === 0) return;
         takeFromHand(state, seat, choice.cards);
-        const animal = state.players[seat].animals.find((a) => a.card === d.card)!;
-        animal.under = [...(animal.under ?? []), ...choice.cards];
+        const p = state.players[seat];
+        const animal = p.animals.find((a) => a.card === d.card);
+        if (animal) animal.under = [...(animal.under ?? []), ...choice.cards];
+        else (p.sponsorUnder ??= {})[d.card] = [...(p.sponsorUnder?.[d.card] ?? []), ...choice.cards]; // 澳洲专家（M5-2）
         events.push({ type: "tuckedCards", seat, card: d.card, cards: [...choice.cards], privateTo: seat });
         gainAppeal(state, seat, POUCH_APPEAL * choice.cards.length, abilityWhy(d), events);
     },
