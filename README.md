@@ -20,8 +20,10 @@
 
 ```
 apps/frontend/     网页（Vite + React）。src/ender 是 E神的卡面组件，public/img 是贴图
-packages/engine/   规则引擎 @ark/engine。现在只有卡牌数据，规则从 M1 开始写
+apps/backend/      游戏服务器（Colyseus）：房间、账户、存档
+packages/engine/   规则引擎 @ark/engine
 tools/data/        数据转换脚本
+tools/deploy/      部署脚本（照大创）：setup-server.sh、deploy.sh、备份、恢复、账户、邀请码
 ```
 
 ## 怎么跑
@@ -30,9 +32,16 @@ tools/data/        数据转换脚本
 
 ```bash
 npm install
-npm run dev        # 网页，打开 http://localhost:3000 是图鉴
-npm test           # 测试
+npm run dev:server # 游戏服务器（2567 端口），另开一个窗口
+npm run dev        # 网页，打开 http://localhost:3000
+npm test           # 测试（快的那套）
+npm run test:long  # 全的那套（改规则以后、上线以前跑）
 npm run typecheck  # 类型检查
 ```
+
+## 部署
+
+线上是 <https://ark-nova.ayuana.top>，和大创在同一台服务器上。push 到 `main`，测试过了等你在 GitHub 上批准，自动部署（`.github/workflows/deploy.yml`）。
+手动部署、备份、账户：`tools/deploy/` 里每个脚本开头都写了怎么用，先 `cp tools/deploy/server.env.example tools/deploy/server.env`。
 
 重新转换卡牌数据：先把 E神的仓库放在根目录的 `Next-Ark-Nova-Cards-main/`（不进 git），再 `npm run data:convert`。

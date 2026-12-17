@@ -1,0 +1,71 @@
+# CD（持续部署），照大创：push 到 main 以后，先跑一遍 CI，过了再等你在 GitHub 上点“批准”，然后部署。
+# 用的就是 Mac 上那套脚本（tools/deploy/deploy.sh），服务器配置从仓库的 Secrets 里拿：
+#   DEPLOY_SSH_KEY   给 GitHub 用的登录私钥（可以用大创 Secrets 里那把 ci 钥匙，同一台服务器）
+#   SERVER_ENV       方舟的 server.env 全文（你 Mac 上 tools/deploy/server.env 的内容）
+# “批准”靠仓库 Settings → Environments → production 里设的 Required reviewers。
+#
+# 部署别的分支：Actions 页面 → Deploy → Run workflow → “Use workflow from” 选那个分支 → Run workflow。
+#   一样先跑 CI、等你批准。分支 push 不会自动部署，只有 main 会。
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 同一时间只部署一个；新的排队等着，不打断正在部署的
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: 部署
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://ark-nova.ayuana.top
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 装依赖（打包网页要用）
+        run: npm ci --no-audit --no-fund
+
+      - name: 要部署的是哪个分支
+        run: |
+          echo "分支：$GITHUB_REF_NAME，提交：$(git log -1 --format='%h %s')"
+          echo "### 部署 \`$GITHUB_REF_NAME\`：$(git log -1 --format='%h %s')" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 准备登录服务器的钥匙和配置
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SERVER_ENV: ${{ secrets.SERVER_ENV }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$SERVER_ENV" ]; then
+            echo "仓库 Secrets 里缺 DEPLOY_SSH_KEY 或者 SERVER_ENV，见《改动说明-M3-4-部署》"
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/ark_ci
+          chmod 600 ~/.ssh/ark_ci
+          # server.env 里写的是你 Mac 上的钥匙，这里在最后加一行换成 ci 的钥匙（后面的覆盖前面的）
+          { printf '%s\n' "$SERVER_ENV"; echo 'SSH_KEY=~/.ssh/ark_ci'; } > tools/deploy/server.env
+
+      - name: 部署
+        run: ./tools/deploy/deploy.sh
+
+      - name: 清掉钥匙
+        if: always()
+        run: rm -f ~/.ssh/ark_ci tools/deploy/server.env

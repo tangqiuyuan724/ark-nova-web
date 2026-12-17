@@ -1,10 +1,13 @@
 name: CI
 
 # 每次 push、每个 PR：装依赖 → 测试 → 类型检查 → 打包网页。
-# 部署（等你批准再部署）M3 才加，照大创的 deploy.yml。
+# main 分支的 push 不在这里跑：deploy.yml 先调用这个文件跑一遍，过了才部署（免得同一次提交跑两遍）。照大创。
+# 跑的是快的那套测试；全的那套（npm run test:long）在你 Mac 上改规则以后、上线以前跑。
 on:
   push:
+    branches-ignore: [main]
   pull_request:
+  workflow_call:        # 给 deploy.yml 用
 
 permissions:
   contents: read

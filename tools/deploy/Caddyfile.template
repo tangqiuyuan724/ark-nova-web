@@ -1,0 +1,36 @@
+# 网页服务器 Caddy 的配置模板（方舟这个网站的）。
+# deploy.sh 把 __DOMAIN__、__PORT__ 填好，写到服务器的 /etc/caddy/sites/ark.caddy（见 common.sh 的 render_caddy）。
+# 同一台服务器上还有大创，总的 /etc/caddy/Caddyfile 只有一行 import，每个网站一个文件。
+# 要改配置就改这个文件再部署，别直接改服务器上的。
+#
+# Caddy 会自动给网址申请 HTTPS 证书，还会自动续期（要先把 ark-nova 解析到这台服务器）。
+
+__DOMAIN__ {
+	encode zstd gzip
+
+	# 游戏服务器：网页（online/net.ts）连的是 wss://网址/colyseus，
+	# 这里去掉 /colyseus 前缀，转给本机 __PORT__ 端口上的 Colyseus。
+	handle_path /colyseus/* {
+		# 账户、对局列表这些接口走下面那一段，不从这条路走
+		@apiOnly path /api/*
+		respond @apiOnly 404
+
+		reverse_proxy localhost:__PORT__
+	}
+
+	# 账户、我的对局、大厅、管理员的接口（/api/…）：游戏服务器看登录的账户决定让不让用
+	handle /api/* {
+		reverse_proxy localhost:__PORT__
+	}
+
+	# 网页和贴图
+	handle {
+		root * /srv/ark/current/web
+		# 打包出来的 js、css 文件名里带着内容的指纹，内容变了名字就变：让浏览器一直缓存
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		# 贴图（卡面、地图）不常变：缓存一周
+		header /img/* Cache-Control "public, max-age=604800"
+		try_files {path} /index.html
+		file_server
+	}
+}

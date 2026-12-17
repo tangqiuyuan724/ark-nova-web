@@ -17,8 +17,9 @@ Next-Ark-Nova-Cards-main/
 _transfer/
 Claude outputs/
 
-# 以后的服务端存档、部署配置
+# 服务端存档、部署配置、从服务器下载的存档备份（pull-backups.sh）
 apps/backend/data/
+backups/
 tools/deploy/server.env
 tools/deploy/server.env.*
 !tools/deploy/server.env.example
