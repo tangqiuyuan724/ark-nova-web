@@ -635,3 +635,284 @@
   padding-left: 20px;
   border-left: 1.5px dashed var(--line);
 }
+
+/* ---------- M2-4：公共的一块 ---------- */
+
+.pb {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 14px 22px;
+  align-items: start;
+}
+.pb-left,
+.pb-right {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.pb .lp-panel {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.pb .lp-row-display {
+  --arkNovaZooCardScale: 0.26;
+  gap: 6px;
+}
+.pb .lp-row-display .lp-card-empty {
+  width: calc(0.26 * 375px);
+  height: calc(0.26 * 522px);
+}
+.pb .lp-slot {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+}
+.pb .lp-slot-no {
+  top: 40px;
+}
+.pb-right .ab {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  border-radius: 10px;
+}
+.pb-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 6px;
+  --arkNovaZooCardScale: 0.24;
+}
+.pb-project {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.pb-project figcaption {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.pb-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+  font-weight: 700;
+}
+.pb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+}
+.pb-pile {
+  color: var(--ink-2);
+}
+.pb-pile b {
+  color: var(--ink);
+  font-size: 16px;
+}
+.pb-cons .ct {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  border-radius: 8px;
+}
+
+/* 声望轨：每格展示区上面一段 */
+.rt-seg {
+  display: flex;
+  gap: 2px;
+  height: 34px;
+}
+.rt-cell {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  border-radius: 6px;
+  background: #d7eee9;
+  color: #2f6d63;
+}
+.rt-cell.hi {
+  background: #f3dde3;
+  color: #8c3f58;
+}
+.rt-n {
+  font-size: 11px;
+  line-height: 14px;
+}
+.rt-bonus {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.rt-cubes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+}
+.sprite-img {
+  display: inline-block;
+  background-repeat: no-repeat;
+}
+
+/* 保护点轨上超过 10 的数 */
+.ct-over {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 8;
+  paint-order: stroke;
+  font: 700 56px Espera, sans-serif;
+  text-anchor: middle;
+}
+
+/* 休息轨 */
+.bt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bt-label {
+  color: var(--ink-2);
+}
+.bt-cells {
+  display: flex;
+  gap: 3px;
+}
+.bt-cells li {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--line);
+  font-size: 10px;
+}
+.bt-cells li.past {
+  background: #a9cfbf;
+}
+.bt-cells li.now {
+  background: var(--sun);
+  box-shadow: 0 0 0 2px #e0a800;
+}
+.bt-cells li.end {
+  width: 22px;
+  background: var(--coral-soft);
+  color: var(--coral);
+  font-weight: 700;
+}
+.bt-text {
+  font-weight: 700;
+}
+
+/* 协会板上叠的东西 */
+.ab-tile circle {
+  stroke: #fff;
+  stroke-width: 10;
+}
+.ab-tile text {
+  fill: #183a30;
+  font: 700 52px "PingFang SC", sans-serif;
+  text-anchor: middle;
+}
+.ab-uni circle {
+  fill: #fff;
+  fill-opacity: 0.92;
+  stroke: #6aa9cc;
+}
+.ab-uni text {
+  font-size: 42px;
+}
+.ab-donated circle {
+  fill: rgb(24 58 48 / 0.72);
+}
+.ab-donated text {
+  fill: #fff;
+  font: 700 30px "PingFang SC", sans-serif;
+  text-anchor: middle;
+}
+.ab-more {
+  fill: #183a30;
+  font: 700 34px "PingFang SC", sans-serif;
+}
+.ab-next {
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 12;
+}
+.ab-hot {
+  fill: rgb(226 244 235 / 0.25);
+  stroke: var(--leaf);
+  stroke-width: 14;
+  cursor: pointer;
+}
+.ab-hot:hover,
+.ab-hot:focus-visible {
+  fill: rgb(226 244 235 / 0.45);
+  stroke: var(--leaf-deep);
+  stroke-width: 22;
+  outline: none;
+}
+.ab-hot.on {
+  fill: rgb(255 201 74 / 0.3);
+  stroke: #e0a800;
+  stroke-width: 22;
+}
+.sprite {
+  overflow: hidden;
+}
+
+/* 协会面板里挑项目 */
+.zt-sub {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1.5px dashed var(--leaf);
+}
+.zt-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 笔记本上展示区缩小一点，协会板留在右边 */
+@media (max-width: 1600px) {
+  .pb {
+    gap: 12px 16px;
+  }
+  .pb .lp-row-display {
+    --arkNovaZooCardScale: 0.215;
+    gap: 3px;
+  }
+  .pb .lp-row-display .lp-card-empty {
+    width: calc(0.215 * 375px);
+    height: calc(0.215 * 522px);
+  }
+  .pb .lp-slot {
+    padding: 3px;
+  }
+  .pb-projects {
+    --arkNovaZooCardScale: 0.2;
+  }
+}
+@media (max-width: 1359px) {
+  .pb {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

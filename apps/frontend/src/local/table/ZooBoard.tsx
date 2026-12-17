@@ -5,6 +5,7 @@ import { BUILDINGS, zooMap, type ActionType, type PlacedBuilding, type PlayerSta
 import { forwardRef, type ReactNode, type SVGProps } from "react";
 
 import { ACTION_LABEL, buildingLabel } from "../labels";
+import type { Hot } from "./AssocBoard";
 import { ATLAS, artFor, atlasCenter } from "./buildingArt";
 import { ACTION_SLOT_TOP, ACTION_SLOT_W, ACTION_SLOT_X, hexCenter, hexPoints, LEFT_SPACES, MAP_H, MAP_W } from "./geometry";
 
@@ -37,10 +38,12 @@ export interface ZooBoardProps {
     cardOn?: ActionType | null;
     /** 正在做 X 标记行动：能点的卡换一种颜色描边 */
     xMode?: boolean;
+    /** 支持保护项目时，地图左边哪个标记能点（拿哪个） */
+    tokenHot?: (i: number) => Hot | null;
     svgProps?: SVGProps<SVGSVGElement>;
 }
 
-export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoard({ p, color, cards = true, title, overlay, cardReady, onCard, cardOn, xMode, svgProps }, ref) {
+export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoard({ p, color, cards = true, title, overlay, cardReady, onCard, cardOn, xMode, tokenHot, svgProps }, ref) {
     const map = zooMap(p.map);
     const height = cards ? ACTION_SLOT_TOP + CARD_SHOW : MAP_H;
     return (
@@ -62,9 +65,31 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
             {overlay}
 
             {/* 左边还没拿走的玩家标记（拿走一个 = 支持过一次保护项目） */}
-            {LEFT_SPACES.map((s, i) =>
-                p.leftTaken.includes(i) ? null : <circle key={i} className="zb-token" cx={s.x + 40} cy={s.y} r={58} />,
-            )}
+            {LEFT_SPACES.map((s, i) => {
+                if (p.leftTaken.includes(i)) return null;
+                const h = tokenHot?.(i);
+                return (
+                    <g key={i}>
+                        <circle className="zb-token" cx={s.x + 40} cy={s.y} r={58} />
+                        {h && (
+                            <circle
+                                className={`ab-hot${h.on ? " on" : ""}`}
+                                cx={s.x + 40}
+                                cy={s.y}
+                                r={86}
+                                role="button"
+                                tabIndex={0}
+                                aria-pressed={h.on}
+                                aria-label={h.title}
+                                onClick={h.onClick}
+                                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), h.onClick())}
+                            >
+                                <title>{h.title}</title>
+                            </circle>
+                        )}
+                    </g>
+                );
+            })}
 
             {/* 右上角笔记本：手边的东西 */}
             <g className="zb-note">

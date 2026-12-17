@@ -1,8 +1,8 @@
 // 做行动时地图右边那栏的面板：这个行动现在多强、能做什么、下一步点哪里。
 // 真正的选择大多在桌面上点（展示区、手牌、地图），面板只放按钮和说明。
-import { strengthOf, validateMove, type GameState, type Move, type Seat } from "@ark/engine";
+import { donationCost, projectById, strengthOf, TASK_STRENGTH, validateMove, zooMap, type GameState, type Move, type ProjectCard, type Seat } from "@ark/engine";
 
-import { cardName, RULE_ERROR_TEXT } from "../labels";
+import { cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { send } from "../localGame";
 import {
     animalOptions,
@@ -24,6 +24,22 @@ import {
     type ActMode,
 } from "./actMode";
 import { XStepper } from "./PlacePanel";
+import {
+    assocMove,
+    assocStrength,
+    assocUpgraded,
+    freeTokens,
+    pickProject,
+    releaseChoices,
+    setDonate,
+    setDraft,
+    slotChecks,
+    tasksOf,
+    taskLabel,
+    toggleTask,
+    usedStrength,
+    type AssocAct,
+} from "./assocMode";
 
 /** 右边那栏要不要换成行动面板（xtoken 只在地图下面提示，不占这一栏） */
 export function useActingFor(seat: Seat, actor: Seat | null): boolean {
@@ -210,6 +226,9 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
             );
         }
 
+        case "association":
+            return <AssocBody state={state} m={m} />;
+
         case "discard": {
             const move: Move = { t: "decide", id: m.decision, choice: { kind: "discardCards", cards: m.cards } };
             return (
@@ -269,4 +288,147 @@ function DrawBatch({ state, m, total }: { state: GameState; m: Extract<ActMode, 
 /** "手牌 2 张、展示区 1 张" */
 function whereCards(hand: number, display: number): string {
     return [hand > 0 && `手牌 ${hand} 张`, display > 0 && `展示区 ${display} 张`].filter(Boolean).join("、");
+}
+
+// ---------- 协会 ----------
+
+const LABELS = { zoo: (c: keyof typeof CONTINENT_LABEL) => CONTINENT_LABEL[c], uni: (u: keyof typeof UNIVERSITY_LABEL) => UNIVERSITY_LABEL[u], card: cardName };
+
+/** 项目牌第 slot 档的条件 */
+function slotCondition(card: ProjectCard, slot: number): string {
+    const tag = tagLabel(card.tag);
+    switch (card.type) {
+        case "Release":
+            return `放走一只${["≥ 4 格", "3 格", "≤ 2 格"][slot]}的${tag}动物`;
+        case "Breed":
+            return `有 1 只${tag}动物，和它同大洲的伙伴动物园`;
+        default:
+            return `${tag} ≥ ${card.slots[slot].indicator ?? 0}`;
+    }
+}
+
+const slotBonus = (card: ProjectCard, slot: number) =>
+    card.slots[slot].bonuses.map((b) => `+${b.bonusValue} ${b.bonusType === "Conservation Point" ? "保护点" : "声望"}`).join("、");
+
+function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
+    const p = state.players[m.seat];
+    const upgraded = assocUpgraded(state, m.seat);
+    const strength = assocStrength(state, m);
+    const used = usedStrength(m);
+    const tasks = tasksOf(m);
+    const move = assocMove(m);
+    const d = m.draft;
+    const card = d ? projectById(d.card) : undefined;
+    const onBoard = d && d.from === "board" ? [...state.board.projects, ...state.board.baseProjects].find((x) => x.card === d.card) : undefined;
+    // 2 人局挡住的档，原因写清楚（引擎给的是"这一档已经有人支持了"）
+    const checks = d ? slotChecks(state, m.seat, d.card, d.from) : [];
+    const why = (i: number) => (onBoard?.tokens[i] === "blocked" ? "2 人局挡住了" : checks[i] ? RULE_ERROR_TEXT[checks[i]!] : null);
+    const tokens = freeTokens(state, m.seat);
+    const left = zooMap(p.map).leftSide;
+    const releases = d && card?.type === "Release" && d.slot !== null ? releaseChoices(state, m.seat, d.card, d.from, d.slot, d.token ?? tokens[0]) : [];
+    const fromText = d ? (d.from === "board" ? "协会板上的" : d.from === "hand" ? "从手牌打出" : `从展示区第 ${d.from + 1} 格打出，${d.from + 1} 元`) : "";
+
+    return (
+        <>
+            <Title sub={`${upgraded ? "II 面：做几项不同的任务，强度加起来 ≤ 行动强度；还能捐 1 次" : "I 面：做 1 项任务"}；能用的工人 ${p.workers.active} 个`}>
+                协会，强度 {strength}
+            </Title>
+            <XStepper x={m.x} max={p.xTokens} onChange={setActX} />
+            <p className="zt-where">在协会板上点：声望（强度 2）、伙伴动物园（3）、大学（4）；保护项目（5）点描绿边的项目牌</p>
+
+            {tasks.length > 0 && (
+                <div className="zt-row">
+                    <span className="zt-planned-list">
+                        这次做：
+                        {m.tasks.map((t, i) => (
+                            <span key={i} className="lp-chip">
+                                {taskLabel(t, LABELS)}
+                                <button onClick={() => toggleTask(state, t)} aria-label="不做这项了">
+                                    ×
+                                </button>
+                            </span>
+                        ))}
+                        {tasks.length > m.tasks.length && <span className="lp-chip">{taskLabel(tasks[tasks.length - 1], LABELS)}</span>}
+                    </span>
+                    <small className={used > strength ? "zt-err" : "zt-x"}>
+                        任务强度 {used} / {strength}
+                    </small>
+                </div>
+            )}
+
+            {d && card && (
+                <div className="zt-sub">
+                    <p className="zt-title">
+                        支持「{cardName(d.card)}」<small>{fromText}；任务强度 {TASK_STRENGTH.project}</small>
+                    </p>
+                    <div className="zt-options" role="radiogroup" aria-label="支持哪一档">
+                        {card.slots.map((_, i) => (
+                            <button
+                                key={i}
+                                role="radio"
+                                aria-checked={d.slot === i}
+                                className={`zt-pick${d.slot === i ? " on" : ""}`}
+                                disabled={checks[i] !== null}
+                                title={why(i) ?? undefined}
+                                onClick={() => setDraft(state, { slot: i })}
+                            >
+                                <b>
+                                    第 {i + 1} 档：{slotBonus(card, i)}
+                                </b>
+                                <small>{why(i) ?? slotCondition(card, i)}</small>
+                            </button>
+                        ))}
+                    </div>
+                    {d.slot !== null && (
+                        <>
+                            <p className="zt-where">拿地图左边哪个标记（地图上也能点），旁边印着的奖励马上拿：</p>
+                            <div className="zt-options" role="radiogroup" aria-label="拿哪个标记">
+                                {tokens.map((i) => (
+                                    <button key={i} role="radio" aria-checked={d.token === i} className={`zt-pick${d.token === i ? " on" : ""}`} onClick={() => setDraft(state, { token: i })}>
+                                        <b>第 {i + 1} 格</b>
+                                        <small>
+                                            {MAP_BONUS_LABEL[left[i].bonus]}
+                                            {left[i].recurring ? "，每次休息再拿" : ""}
+                                        </small>
+                                    </button>
+                                ))}
+                            </div>
+                        </>
+                    )}
+                    {card.type === "Release" && d.slot !== null && (
+                        <>
+                            <p className="zt-where">放走哪只（动物进弃牌堆，吸引力退回它的吸引力）：</p>
+                            <div className="zt-options" role="radiogroup" aria-label="放走哪只">
+                                {releases.map((a) => (
+                                    <button key={a} role="radio" aria-checked={d.release === a} className={`zt-pick${d.release === a ? " on" : ""}`} onClick={() => setDraft(state, { release: a })}>
+                                        <b>{cardName(a)}</b>
+                                    </button>
+                                ))}
+                            </div>
+                        </>
+                    )}
+                    <div className="zt-row">
+                        <button className="lp-btn lp-btn-ghost" onClick={() => pickProject(state, d.card, d.from)}>
+                            不支持这张了
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {upgraded && (
+                <label className="zt-check">
+                    <input type="checkbox" checked={m.donate} onChange={(e) => setDonate(e.target.checked)} />
+                    捐 1 次（{donationCost(state)} 元，+1 保护点；协会板左边那列也能点）
+                </label>
+            )}
+
+            <div className="zt-row">
+                <MoveButton state={state} seat={m.seat} move={move} main after={clearAct}>
+                    {tasks.length === 0 ? "先选任务" : `做协会行动（${tasks.length} 项${m.donate ? "，捐 1 次" : ""}）`}
+                </MoveButton>
+                {tasks.length > 0 && validateMove(state, m.seat, move) !== null && <small className="zt-err">{RULE_ERROR_TEXT[validateMove(state, m.seat, move)!]}</small>}
+                <Cancel />
+            </div>
+        </>
+    );
 }

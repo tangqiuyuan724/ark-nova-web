@@ -12,8 +12,9 @@ import { actorOf, clearNotice, useLocalGame } from "./localGame";
 import { MovesPanel } from "./MovesPanel";
 import { ResultSheet } from "./ResultSheet";
 import { SignBar } from "./SignBar";
-import { BoardStrip, CardZoom, DisplayRow } from "./TablePanels";
-import { AssociationPanel, PlayerMini, Tableau } from "./table/Pieces";
+import { CardZoom } from "./TablePanels";
+import { PlayerMini, Tableau } from "./table/Pieces";
+import { PublicBoard } from "./table/PublicBoard";
 import { Scores } from "./table/ScoreRace";
 import { TABLE_DECISIONS } from "./table/actMode";
 import { ActPanel, useActingFor } from "./table/ActPanel";
@@ -45,7 +46,7 @@ export function GameScreen() {
     // 展示区、手牌里能点的牌（只看真实局面：视图里别人的手牌是背面）
     const picks = usePicks(state, seat, actor);
     // 有桌面上还点不了的决定（升级行动卡、保护点奖励……）：把"其他操作"打开
-    const onTable: readonly string[] = [...TABLE_DECISIONS, "freeEnclosure", "takeFromDisplay"];
+    const onTable: readonly string[] = [...TABLE_DECISIONS, "freeEnclosure", "takeFromDisplay", "takeUniversity", "takePartnerZoo", "conservationTile"];
     const needList = actor !== null && state.pending.some((d) => d.seat === actor && !onTable.includes(d.kind));
     const color = playerColor(seat);
 
@@ -69,18 +70,7 @@ export function GameScreen() {
             )}
             <div className="da">
                 <div className="da-main">
-                    <section className="lp-panel da-public" aria-label="公共的">
-                        <div className="da-display">
-                            <DisplayRow view={view} seat={seat} names={names} pick={picks.display} />
-                        </div>
-                        <div className="da-assoc">
-                            <h2 className="lp-h">协会和保护项目</h2>
-                            <AssociationPanel view={view} names={names} scale={0.24} />
-                        </div>
-                        <div className="da-facts">
-                            <BoardStrip view={view} names={names} />
-                        </div>
-                    </section>
+                    <PublicBoard state={state} view={view} seat={seat} actor={actor} names={names} displayPick={picks.display} />
 
                     <section className="lp-panel da-mine" style={{ "--who": color } as React.CSSProperties} aria-label={`${names[seat]}的动物园`}>
                         <div className="da-zoo">
@@ -103,7 +93,7 @@ export function GameScreen() {
                     </section>
 
                     <details className="da-dev" key={needList ? "need" : "free"} open={needList}>
-                        <summary>其他操作（协会行动、手动结算和桌面上还点不了的决定在这里点）</summary>
+                        <summary>其他操作（手动结算和桌面上还点不了的决定在这里点）</summary>
                         <MovesPanel state={state} actor={actor} names={names} />
                     </details>
                 </div>

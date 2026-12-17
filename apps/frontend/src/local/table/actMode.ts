@@ -20,6 +20,7 @@ import {
     validateMove,
     type ActionType,
     type AnimalPlay,
+    type AssociationTask,
     type DrawBatch,
     type GameState,
     type Move,
@@ -27,6 +28,15 @@ import {
     type SponsorPlay,
 } from "@ark/engine";
 import { create } from "zustand";
+
+/** 正在挑的保护项目 */
+export interface SupportDraft {
+    card: string;
+    from: "board" | "hand" | number;
+    slot: number | null;
+    token: number | null;
+    release: string | null;
+}
 
 /** 挑中的一张牌：手牌里的，或者展示区第几格（0 起） */
 export interface Pick {
@@ -43,6 +53,11 @@ export type ActMode =
     | { kind: "sponsors"; seat: Seat; x: number }
     | { kind: "playSponsor"; seat: Seat; decision: string; budget: number }
     | { kind: "xtoken"; seat: Seat }
+    /**
+     * 协会：tasks 是选好的任务（不含保护项目）；draft 是正在挑的保护项目（牌、档、地图左边哪个标记、放归哪只），
+     * 挑齐了才算一项任务（assocMode.ts 的 tasksOf）
+     */
+    | { kind: "association"; seat: Seat; x: number; tasks: AssociationTask[]; donate: boolean; draft: SupportDraft | null }
     /** 弃牌：点手牌选够 count 张 */
     | { kind: "discard"; seat: Seat; decision: string; count: number; cards: string[] };
 
@@ -56,6 +71,7 @@ const patch = (p: Partial<ActMode>) => {
 
 /** 点了一张行动卡：开始这个行动（建造走 placeMode，不在这里） */
 export function startAction(seat: Seat, card: Exclude<ActionType, "build">) {
+    if (card === "association") setAct({ kind: "association", seat, x: 0, tasks: [], donate: false, draft: null });
     if (card === "animals") setAct({ kind: "animals", seat, x: 0, reputation: false, pick: null });
     if (card === "cards") setAct({ kind: "cards", seat, x: 0, deck: 0, slots: [], snap: false });
     if (card === "sponsors") setAct({ kind: "sponsors", seat, x: 0 });

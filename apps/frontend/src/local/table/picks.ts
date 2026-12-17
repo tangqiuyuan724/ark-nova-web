@@ -17,6 +17,7 @@ import { useMemo } from "react";
 
 import { send } from "../localGame";
 import { animalOptions, cardsInfo, clearAct, setPick, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, toggleSlot, useAct, type Pick } from "./actMode";
+import { pickProject, projectCardCheck } from "./assocMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
 
 export interface CardPick {
@@ -103,6 +104,19 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
             return {
                 display: (i) => (i < range && state.board.display[i] ? { ready: true, on: m.slots.includes(i), onClick: () => toggleSlot(i) } : null),
                 hand: () => null,
+            };
+        }
+
+        // 协会：手牌里的项目牌、II 面声望范围内展示区的项目牌，能支持的描绿边（新打出来的项目牌）
+        if (m && m.kind === "association") {
+            const pickOf = (card: string, from: "hand" | number): CardPick | null => {
+                const on = m.draft?.card === card && m.draft.from === from;
+                if (!on && projectCardCheck(state, m, card, from) !== null) return null;
+                return { ready: true, on, badge: typeof from === "number" ? `打出 +${from + 1} 元` : "打出", onClick: () => pickProject(state, card, from) };
+            };
+            return {
+                display: (i) => (state.board.display[i] ? pickOf(state.board.display[i]!, i) : null),
+                hand: (card) => pickOf(card, "hand"),
             };
         }
 

@@ -9,6 +9,8 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { send } from "../localGame";
 import { animalMove, animalOptions, clearAct, modeForDecision, setAct, startAction, startXToken, TABLE_DECISIONS, useAct } from "./actMode";
+import { MAP_BONUS_LABEL } from "../labels";
+import { setDraft } from "./assocMode";
 import { hexPoints, MAP_H, MAP_W } from "./geometry";
 import { checkAt, clearPlace, hexAtPixel, hexesAt, legalSpots, moveFor, plan, rotate, startBuild, startFree, usePlace } from "./placeMode";
 import { Building, ZooBoard } from "./ZooBoard";
@@ -190,12 +192,27 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         else startAction(seat, t);
     };
     const cardOn: ActionType | null =
-        active?.kind === "build" ? "build" : acting && (acting.kind === "animals" || acting.kind === "cards" || acting.kind === "sponsors") ? acting.kind : null;
+        active?.kind === "build"
+            ? "build"
+            : acting && (acting.kind === "animals" || acting.kind === "cards" || acting.kind === "sponsors" || acting.kind === "association")
+              ? acting.kind
+              : null;
+
+    // 支持保护项目：挑好档以后，地图左边没拿走的标记能点（拿哪个，旁边印着奖励）
+    const draft = acting?.kind === "association" ? acting.draft : null;
+    const left = zooMap(state.players[seat].map).leftSide;
+    const tokenHot = draft
+        ? (i: number) => ({
+              on: draft.token === i,
+              title: `拿这个标记：${MAP_BONUS_LABEL[left[i].bonus]}${left[i].recurring ? "（以后每次休息再拿）" : ""}`,
+              onClick: () => setDraft(state, { token: i }),
+          })
+        : undefined;
     const canX = canMain && validateMove(state, seat, { t: "xToken", card: "cards" }) === null;
 
     return (
         <div className="zt">
-            <ZooBoard ref={svg} p={view.players[seat]} color={color} overlay={overlay} cardReady={cardReady} cardOn={cardOn} onCard={onCard} xMode={xtoken} />
+            <ZooBoard ref={svg} p={view.players[seat]} color={color} overlay={overlay} cardReady={cardReady} cardOn={cardOn} onCard={onCard} xMode={xtoken} tokenHot={tokenHot} />
             {canMain && !active && (acting === null || xtoken) && (
                 <p className="zt-hint">
                     {xtoken ? "点一张行动卡：挪到 1 号位，拿 1 个 X 标记。" : "点一张行动卡开始（强度看它在第几格）。"}

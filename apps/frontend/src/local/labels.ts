@@ -14,6 +14,7 @@ import {
     type MapBonus,
     type Phase,
     type RuleError,
+    type Tag,
     type UniversityId,
 } from "@ark/engine";
 
@@ -52,6 +53,45 @@ export const BONUS_TILE_LABEL: Record<BonusTile, string> = {
     partnerZoo: "拿一个伙伴动物园",
     sponsorMoney: "付钱打赞助商",
 };
+
+/** 奖励板块的图（public/img/project-bonuses/） */
+export const BONUS_TILE_IMG: Record<BonusTile, string> = {
+    reputation2: "reputation-2",
+    xToken3: "x-3",
+    enclosure3: "build-size-3",
+    draw3: "draw-3",
+    money10: "money-10",
+    multiplier: "double-token",
+    university: "university",
+    partnerZoo: "partner-zoo",
+    sponsorMoney: "sponsor-money",
+};
+
+/** 大学的短名字（协会板上放不下长的） */
+export const UNIVERSITY_SHORT: Record<UniversityId, string> = {
+    handLimit: "手牌上限 5\n+1 声望",
+    science2: "2 个科研",
+    science1reputation2: "1 个科研\n+2 声望",
+};
+
+/** 保护项目条件里的图标（项目牌的 tag） */
+export function tagLabel(tag: Tag): string {
+    const special: Record<string, string> = {
+        "all-animals": "不同的动物类别",
+        "all-continents": "不同的大洲",
+        "animal-size-2": "≤ 2 格的动物",
+        "animal-size-4": "≥ 4 格的动物",
+        bird: "鸟类",
+        herbivore: "食草动物",
+        predator: "捕食者",
+        primate: "灵长类",
+        reptile: "爬行动物",
+        rock: "岩石",
+        science: "科研",
+        water: "水",
+    };
+    return special[tag] ?? CONTINENT_LABEL[tag as ContinentTag] ?? tag;
+}
 
 export const MAP_BONUS_LABEL: Record<MapBonus, string> = {
     money5: "5 元",

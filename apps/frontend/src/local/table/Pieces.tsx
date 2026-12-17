@@ -1,9 +1,8 @@
-// 桌面上的几块：一排牌、打出的牌、别人的概况（紧凑版）、协会板。
-import { donationCost, type GameState, type PlayerState, type Seat } from "@ark/engine";
+// 桌面上的几块：一排牌、打出的牌、别人的概况（紧凑版）。协会板 M2-4 起在 AssocBoard.tsx。
+import { type GameState, type PlayerState, type Seat } from "@ark/engine";
 
 import { playerColor } from "../colors";
 import type { Names } from "../describe";
-import { CONTINENT_LABEL } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
 import type { CardPick } from "./picks";
@@ -92,30 +91,3 @@ function Num({ label, v }: { label: string; v: number }) {
     );
 }
 
-/** 协会板（这一版只摆图和保护项目，工人、捐赠格的标记 M2-4 叠上去） */
-export function AssociationPanel({ view, names, scale }: { view: GameState; names: Names; scale: number }) {
-    const b = view.board;
-    const projects = [...b.projects, ...b.baseProjects];
-    return (
-        <div className="tb-assoc">
-            <img src="/img/association-board.jpg" alt="协会板" className="tb-assoc-img" />
-            <p className="tb-assoc-facts">
-                伙伴动物园还有 {b.partnerZoos.map((c) => CONTINENT_LABEL[c]).join("、") || "——"}；大学还有 {b.universities.length} 所；下一次捐 {donationCost(view)} 元
-            </p>
-            <div className="tb-projects" style={{ "--arkNovaZooCardScale": scale } as React.CSSProperties}>
-                {projects.map((x) => (
-                    <figure key={x.card} className="tb-project">
-                        <CardThumb id={x.card} />
-                        <ol className="lp-tokens">
-                            {x.tokens.map((t, i) => (
-                                <li key={i} title={t === null ? "空着" : t === "blocked" ? "2 人局挡住了" : `${names[t]}支持了`}>
-                                    {t === null ? "" : t === "blocked" ? "挡" : <span className="lp-dot" style={{ background: playerColor(t) }} />}
-                                </li>
-                            ))}
-                        </ol>
-                    </figure>
-                ))}
-            </div>
-        </div>
-    );
-}
