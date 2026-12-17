@@ -235,4 +235,7 @@ export const RULE_ERROR_TEXT: Record<RuleError, string> = {
     "level-too-high": "等级超过了行动强度",
     "wrong-amount": "数目不对",
     "not-your-decision": "这不是你的决定",
+    "nothing-to-undo": "还没有能撤销的",
+    "not-your-step": "最后一步不是你走的，撤销不了",
+    "reveals-info": "这一步翻出了新的牌（抽牌、补展示区），撤销不了",
 };

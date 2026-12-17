@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 8;
+export const CONTRACT_VERSION = 9;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -640,4 +640,8 @@ export type RuleError =
     | "not-a-sponsor"
     | "level-too-high"
     | "wrong-amount"
-    | "not-your-decision";
+    | "not-your-decision"
+    // 撤销（M3-1，validateUndo）
+    | "nothing-to-undo"
+    | "not-your-step"
+    | "reveals-info";

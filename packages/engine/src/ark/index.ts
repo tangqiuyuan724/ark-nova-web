@@ -31,3 +31,4 @@ export * from "./sponsors.js";
 export * from "./manual.js";
 export * from "./tracks.js";
 export * from "./endGame.js";
+export * from "./undo.js";

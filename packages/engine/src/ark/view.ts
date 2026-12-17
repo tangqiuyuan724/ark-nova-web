@@ -6,10 +6,11 @@
 //  - 展示区：开局翻开之前
 //  - 弃牌堆：背面朝上（你定的），只留张数
 //  - 事件：别人抽到、弃掉的是哪几张（从展示区拿的是公开的）
+//  - 指令（M3-1，联机发日志时用）：别人留了、弃了哪几张，手动弃的哪张
 // viewer 是 null 时是旁观的人：谁的手牌都看不到。
 import { clone } from "./clone.js";
 import { hideManualOp } from "./manual.js";
-import { HIDDEN, type CardId, type Decision, type GameEvent, type GameState, type Seat } from "./types.js";
+import { HIDDEN, type CardId, type Decision, type GameEvent, type GameState, type Move, type Seat } from "./types.js";
 
 const hide = (cards: readonly CardId[]): CardId[] => cards.map(() => HIDDEN);
 
@@ -69,4 +70,26 @@ export function eventsForViewer(events: readonly GameEvent[], viewer: Seat | nul
         if (e.type === "finalScoringDiscarded" && e.privateTo !== viewer) return { ...e, card: HIDDEN };
         return e;
     });
+}
+
+/**
+ * 指令也按座位过滤（M3-1）：联机时服务器把每一步的指令发给大家写日志，别人的这几种指令里有看不到的牌：
+ * 开局留了哪几张、弃了哪几张手牌、弃了哪张终局计分卡、手动弃的哪张。换成 HIDDEN，张数还在
+ */
+export function moveForViewer(move: Move, mover: Seat, viewer: Seat | null): Move {
+    if (mover === viewer) return move;
+    switch (move.t) {
+        case "keepCards":
+            return { ...move, keep: hide(move.keep) };
+        case "manual":
+            return { ...move, op: hideManualOp(move.op) };
+        case "decide": {
+            const c = move.choice;
+            if (c.kind === "discardCards") return { ...move, choice: { ...c, cards: hide(c.cards) } };
+            if (c.kind === "discardFinalScoring") return { ...move, choice: { ...c, card: HIDDEN } };
+            return move;
+        }
+        default:
+            return move;
+    }
 }

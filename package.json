@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w apps/frontend",
+    "dev:server": "npm start -w apps/backend",
     "build": "npm run build --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
