@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 8;
+export const CONTRACT_VERSION = 10;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -231,6 +231,18 @@ export type Decision =
           /** 赞助商 II：还能再打几级的赞助商牌（可以不打） */
           kind: "playSponsor";
           budget: number;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /**
+           * 协会 II 一项一项做（12-17）：做完一项排这个决定，接着做别的任务（任务强度 ≤ remaining，没做过的那几种），
+           * 或者捐 1 次（donated 是这次已经捐过了），或者不做了
+           */
+          kind: "moreAssociation";
+          remaining: number;
+          done: AssociationTaskType[];
+          donated: boolean;
       }
     | {
           id: string;
@@ -475,6 +487,8 @@ export type DecisionChoice =
     | { kind: "freeEnclosure"; hexes: HexId[] | null }
     /** 再打一张赞助商牌；null 是不打了 */
     | { kind: "playSponsor"; play: SponsorPlay | null }
+    /** 协会 II 接着做：task 是再做一项；task 是 null 时 donate 是捐 1 次（捐完就结束），都没有是不做了 */
+    | { kind: "moreAssociation"; task: AssociationTask | null; donate?: boolean }
     /** 手动结算完了 */
     | { kind: "manualDone" }
     /** 保护点 2 格：upgrade 写升级哪张；不写就是唤醒工人 */
@@ -640,4 +654,8 @@ export type RuleError =
     | "not-a-sponsor"
     | "level-too-high"
     | "wrong-amount"
-    | "not-your-decision";
+    | "not-your-decision"
+    // 撤销（M3-1，validateUndo）
+    | "nothing-to-undo"
+    | "not-your-step"
+    | "reveals-info";

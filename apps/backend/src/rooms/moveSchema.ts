@@ -1,0 +1,104 @@
+// 客户端发来的指令先过一遍格式（照大创的 rooms/moveSchema.ts）：
+// 字段齐不齐、类型对不对、数字在不在范围里、字符串有没有长得离谱。格式不对的连引擎都进不去。
+// 规则上能不能走是引擎（validateMove）的事，这里只管"长得像不像一条指令"。
+// 对着引擎 types.ts 里的 Move、DecisionChoice、ManualOp 一项项写；引擎加了指令，这里也要加（测试会提醒）。
+import { BUILDING_TYPES, type BuildingType, type Move } from "@ark/engine";
+import z from "zod";
+
+/** 牌的编号、决定的编号：不长，只有字母数字和几个符号 */
+const Id = z.string().min(1).max(40).regex(/^[A-Za-z0-9_\-?]+$/);
+/** 六角格："q,r" */
+const Hex = z.string().max(12).regex(/^-?\d{1,3},-?\d{1,3}$/);
+const Hexes = z.array(Hex).min(1).max(8);
+const Action = z.enum(["animals", "cards", "build", "association", "sponsors"]);
+const Building = z.enum(BUILDING_TYPES as [BuildingType, ...BuildingType[]]);
+const Continent = z.enum(["africa", "americas", "asia", "australia", "europe"]);
+const University = z.enum(["handLimit", "science2", "science1reputation2"]);
+/** 展示区第几格（0 起） */
+const Slot = z.number().int().min(0).max(5);
+/** 花几个 X 标记 */
+const X = z.number().int().min(0).max(5);
+/** 小的整数（张数、加减多少） */
+const Small = (min: number, max: number) => z.number().int().min(min).max(max);
+
+const From = z.union([z.literal("hand"), Slot]);
+
+const BuildSpec = z.strictObject({
+    building: Building,
+    hexes: Hexes,
+    moveIn: z.array(Id).max(10).optional(),
+});
+
+const DrawBatch = {
+    deck: Small(0, 10),
+    slots: z.array(Slot).max(6),
+};
+
+const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex });
+
+const SponsorPlay = z.strictObject({ card: Id, from: From, building: Hexes.optional() });
+
+const AssociationTask = z.discriminatedUnion("task", [
+    z.strictObject({ task: z.literal("reputation") }),
+    z.strictObject({ task: z.literal("partnerZoo"), continent: Continent }),
+    z.strictObject({ task: z.literal("university"), university: University }),
+    z.strictObject({
+        task: z.literal("project"),
+        support: z.strictObject({
+            card: Id,
+            from: z.union([z.literal("board"), z.literal("hand"), Slot]),
+            slot: Small(0, 2),
+            token: Small(0, 6),
+            release: Id.optional(),
+        }),
+    }),
+]);
+
+const ManualOp = z.discriminatedUnion("op", [
+    z.strictObject({ op: z.enum(["money", "appeal", "conservation", "reputation", "xTokens"]), delta: Small(-100, 100) }),
+    z.strictObject({ op: z.literal("draw"), count: Small(1, 10) }),
+    z.strictObject({ op: z.literal("takeDisplay"), slot: Slot }),
+    z.strictObject({ op: z.literal("discard"), card: Id }),
+    z.strictObject({ op: z.literal("break"), delta: Small(-20, 20) }),
+    z.strictObject({ op: z.literal("build"), building: Building, hexes: Hexes }),
+    z.strictObject({ op: z.literal("upgrade"), card: Action }),
+    z.strictObject({ op: z.literal("activateWorker") }),
+]);
+
+const DecisionChoice = z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("takeFromDisplay"), slot: Slot.nullable() }),
+    z.strictObject({ kind: z.literal("drawCards"), ...DrawBatch }),
+    z.strictObject({ kind: z.literal("discardCards"), cards: z.array(Id).max(20) }),
+    z.strictObject({ kind: z.literal("playAnimal"), play: AnimalPlay.nullable() }),
+    z.strictObject({ kind: z.literal("upgradeAction"), card: Action }),
+    z.strictObject({ kind: z.literal("freeEnclosure"), hexes: Hexes.nullable() }),
+    z.strictObject({ kind: z.literal("playSponsor"), play: SponsorPlay.nullable() }),
+    z.strictObject({ kind: z.literal("manualDone") }),
+    z.strictObject({ kind: z.literal("moreAssociation"), task: AssociationTask.nullable(), donate: z.boolean().optional() }),
+    z.strictObject({ kind: z.literal("conservation2"), upgrade: Action.optional() }),
+    z.strictObject({ kind: z.literal("conservationTile"), tile: Small(0, 1).nullable() }),
+    z.strictObject({ kind: z.literal("placeMultiplier"), card: Action }),
+    z.strictObject({ kind: z.literal("takeUniversity"), university: University.nullable() }),
+    z.strictObject({ kind: z.literal("takePartnerZoo"), continent: Continent.nullable() }),
+    z.strictObject({ kind: z.literal("sponsorForMoney"), play: SponsorPlay.nullable() }),
+    z.strictObject({ kind: z.literal("discardFinalScoring"), card: Id }),
+    z.strictObject({ kind: z.literal("finalScore"), scoringCards: Small(0, 40), conservation: Small(0, 100), appeal: Small(0, 200) }),
+]);
+
+export const MoveSchema = z.discriminatedUnion("t", [
+    z.strictObject({ t: z.literal("keepCards"), keep: z.array(Id).max(8) }),
+    z.strictObject({ t: z.literal("build"), x: X, builds: z.array(BuildSpec).min(1).max(8) }),
+    z.strictObject({ t: z.literal("cards"), x: X, snap: Slot.optional(), draw: z.strictObject(DrawBatch).optional() }),
+    z.strictObject({ t: z.literal("animals"), x: X, play: AnimalPlay, reputation: z.boolean().optional() }),
+    z.strictObject({ t: z.literal("association"), x: X, tasks: z.array(AssociationTask).max(4), donate: z.boolean().optional() }),
+    z.strictObject({ t: z.literal("sponsors"), x: X, play: SponsorPlay.optional(), breakMoney: z.boolean().optional() }),
+    z.strictObject({ t: z.literal("manual"), op: ManualOp }),
+    z.strictObject({ t: z.literal("xToken"), card: Action }),
+    z.strictObject({ t: z.literal("decide"), id: Id, choice: DecisionChoice }),
+    z.strictObject({ t: z.literal("endTurn") }),
+]);
+
+// 编译时核对：schema 解析出来的东西一定能当成引擎的 Move 用（引擎改了指令、这里没跟上，类型检查会报错）
+type Parsed = z.infer<typeof MoveSchema>;
+const _check: (m: Parsed) => Move = (m) => m;
+void _check;

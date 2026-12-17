@@ -15,5 +15,13 @@ export default defineConfig({
             { find: /^next-i18next$/, replacement: src("ender/shims/nextI18next.ts") },
         ],
     },
-    server: { port: 3000 },
+    server: {
+        port: 3000,
+        // 开发时网页和游戏服务器（npm run dev:server，2567 端口）的接头，和部署以后服务器上的 Caddy 做的一样：
+        //   /colyseus/… 去掉 /colyseus 转给 2567（房间的连接）；/api/… 原样转给 2567（账户、对局列表）
+        proxy: {
+            "/colyseus": { target: "http://localhost:2567", ws: true, rewrite: (path) => path.replace(/^\/colyseus/, "") },
+            "/api": { target: "http://localhost:2567" },
+        },
+    },
 });

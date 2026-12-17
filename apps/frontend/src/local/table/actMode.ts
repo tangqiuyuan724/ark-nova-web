@@ -21,6 +21,7 @@ import {
     type ActionType,
     type AnimalPlay,
     type AssociationTask,
+    type AssociationTaskType,
     type DrawBatch,
     type GameState,
     type Move,
@@ -57,10 +58,23 @@ export type ActMode =
     | { kind: "playSponsor"; seat: Seat; decision: string; budget: number }
     | { kind: "xtoken"; seat: Seat }
     /**
-     * 协会：tasks 是选好的任务（不含保护项目）；draft 是正在挑的保护项目（牌、档、地图左边哪个标记、放归哪只），
-     * 挑齐了才算一项任务（assocMode.ts 的 tasksOf）
+     * 协会（12-17 改成点了就做）：在协会板上点一项任务，马上做。
+     *  - decision 是 null：行动刚开始，点的这一项就是协会行动本身
+     *  - decision 不是 null：协会 II 做完一项以后的"接着做"决定（引擎的 moreAssociation）：remaining 还剩几级，done 做过哪几种，
+     *    donated 这次捐过没有。没有能接着做的任务时问捐不捐；askDonate 是点了"结束"、先问一下捐不捐
+     * draft 是正在挑的保护项目（牌、档、地图左边哪个标记、放归哪只），挑齐了马上做
      */
-    | { kind: "association"; seat: Seat; x: number; tasks: AssociationTask[]; donate: boolean; draft: SupportDraft | null }
+    | {
+          kind: "association";
+          seat: Seat;
+          x: number;
+          decision: string | null;
+          remaining: number | null;
+          done: AssociationTaskType[];
+          donated: boolean;
+          askDonate: boolean;
+          draft: SupportDraft | null;
+      }
     /**
      * 其余在桌面上回答的决定（M2-5）：开局留牌、升级行动卡、保护点 2 格、倍数标记、付钱打赞助商、弃终局计分卡、终局填分。
      * picked：开局留牌选了哪几张
@@ -93,7 +107,7 @@ const patch = (p: Partial<ActMode>) => {
 /** 点了一张行动卡：开始这个行动（建造走 placeMode，不在这里） */
 export function startAction(seat: Seat, card: Exclude<ActionType, "build">) {
     const x = takePreX();
-    if (card === "association") setAct({ kind: "association", seat, x, tasks: [], donate: false, draft: null });
+    if (card === "association") setAct({ kind: "association", seat, x, decision: null, remaining: null, done: [], donated: false, askDonate: false, draft: null });
     if (card === "animals") setAct({ kind: "animals", seat, x, reputation: false, pick: null });
     if (card === "cards") setAct({ kind: "cards", seat, x, deck: 0, slots: [], snap: false });
     if (card === "sponsors") setAct({ kind: "sponsors", seat, x });
@@ -136,7 +150,7 @@ export function toggleDiscard(card: string) {
 
 /** 在桌面上接着做的决定有哪几种 */
 export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore"];
-export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", ...DECIDE_KINDS] as const;
+export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", ...DECIDE_KINDS] as const;
 
 /**
  * 要在桌面上接着做的决定 → 对应的模式（不是这几种返回 null）。
@@ -151,6 +165,8 @@ export function modeForDecision(state: GameState, seat: Seat, id?: string): ActM
     if (d?.kind === "drawCards") return { kind: "drawCards", seat, decision: d.id, remaining: d.remaining, deck: 0, slots: [] };
     if (d?.kind === "playSponsor") return { kind: "playSponsor", seat, decision: d.id, budget: d.budget };
     if (d?.kind === "discardCards") return { kind: "discard", seat, decision: d.id, count: d.count, cards: [] };
+    if (d?.kind === "moreAssociation")
+        return { kind: "association", seat, x: 0, decision: d.id, remaining: d.remaining, done: d.done, donated: d.donated, askDonate: false, draft: null };
     return null;
 }
 

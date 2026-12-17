@@ -22,7 +22,9 @@ export function StartScreen() {
         <main className="lp-start">
             <header className="lp-start-head">
                 <h1>方舟动物园</h1>
-                <p>本地试玩：一台电脑，大家轮流点。</p>
+                <p>
+                    本地试玩：一台电脑，大家轮流点。想和朋友在线打，回<a href="#/">首页</a>开房间。
+                </p>
             </header>
 
             {saved && (

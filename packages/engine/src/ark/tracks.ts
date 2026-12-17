@@ -57,6 +57,7 @@ export const markersMet = (appeal: number, cp: number) => appeal >= targetNumber
 export const REPUTATION_BONUSES: Readonly<Record<number, MapBonus>> = {
     5: "upgrade",
     8: "worker",
+    10: "cardInRange", // 抽 1 张或从声望范围内拿 1 张（12-17 13:35 你说的，图上也有这一格）
     11: "conservation1",
     12: "xToken",
     13: "cardInRange",

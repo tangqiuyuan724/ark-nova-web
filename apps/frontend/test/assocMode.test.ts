@@ -17,18 +17,19 @@ import {
 } from "@ark/engine";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { clearAct, setAct, startAction, useAct } from "../src/local/table/actMode";
+import { leaveGame, newGame, setStorage, useLocalGame } from "../src/local/localGame";
+import { clearAct, modeForDecision, setAct, startAction, useAct } from "../src/local/table/actMode";
 import {
-    assocMove,
+    answerDonate,
+    askingDonate,
+    doTask,
     draftTask,
+    finishAssoc,
     freeTokens,
     pickProject,
     projectCardCheck,
     projectSources,
-    setDraft,
     taskState,
-    tasksOf,
-    toggleTask,
     type AssocAct,
 } from "../src/local/table/assocMode";
 import { REPUTATION_SEGMENTS } from "../src/local/table/Tracks";
@@ -68,7 +69,7 @@ function walk(seed: number, steps: number, check: (s: GameState, seat: Seat) => 
     return n;
 }
 
-const mode = (seat: Seat): AssocAct => ({ kind: "association", seat, x: 0, tasks: [], donate: false, draft: null });
+const mode = (seat: Seat): AssocAct => ({ kind: "association", seat, x: 0, decision: null, remaining: null, done: [], donated: false, askDonate: false, draft: null });
 const legalAssoc = (s: GameState, seat: Seat) =>
     getLegalMoves(s, seat).filter((m): m is Extract<Move, { t: "association" }> => m.t === "association" && !m.donate && m.tasks.length === 1);
 
@@ -112,56 +113,89 @@ describe("协会板上能点的和引擎一致", () => {
     });
 });
 
-describe("挑任务", () => {
-    it("I 面点别的就换掉；选中的再点取消", () => {
-        const s = started("assoc-toggle");
-        const seat = s.turn!;
+describe("点了就做（12-17）", () => {
+    const g = () => useLocalGame.getState();
+    /** 本地试玩开一局、留完牌；association：协会卡放在第几格（强度）、升没升级 */
+    function table(strength: number, upgraded: boolean) {
+        setStorage(null);
+        leaveGame();
+        newGame({ playerCount: 2, names: ["甲", "乙"], seed: "assoc-click" });
+        let st = g().state!;
+        while (st.phase === "setup") {
+            const d = st.pending.filter(isKeepDecision)[0];
+            st = applyMove(st, d.seat, { t: "keepCards", keep: d.options.slice(0, 4) }).state;
+        }
+        const seat = st.turn!;
+        const p = st.players[seat];
+        const slots = p.actionSlots.filter((c) => c.type !== "association");
+        const card = p.actionSlots.find((c) => c.type === "association")!;
+        card.upgraded = upgraded;
+        slots.splice(strength - 1, 0, card);
+        p.actionSlots = slots;
+        p.money = 50;
+        p.workers = { active: 4, lying: 0, onBoard: 0 };
+        useLocalGame.setState({ state: st, steps: [] });
+        return seat;
+    }
+    const more = () => g().state!.pending.find((d) => d.kind === "moreAssociation");
+
+    it("I 面：点声望马上做，退出模式，不排接着做", () => {
+        const seat = table(5, false);
         startAction(seat, "association");
-        toggleTask(s, { task: "reputation" });
-        expect((useAct.getState().mode as AssocAct).tasks).toEqual([{ task: "reputation" }]);
-        toggleTask(s, { task: "partnerZoo", continent: s.board.partnerZoos[0] });
-        expect((useAct.getState().mode as AssocAct).tasks).toHaveLength(1);
-        expect((useAct.getState().mode as AssocAct).tasks[0].task).toBe("partnerZoo");
-        toggleTask(s, { task: "partnerZoo", continent: s.board.partnerZoos[0] });
-        expect((useAct.getState().mode as AssocAct).tasks).toEqual([]);
+        doTask(g().state!, { task: "reputation" });
+        expect(g().steps.at(-1)?.move).toEqual({ t: "association", x: 0, tasks: [{ task: "reputation" }] });
+        expect(useAct.getState().mode).toBeNull();
+        expect(more()).toBeUndefined();
     });
 
-    it("II 面能选好几项不同的；同一种换掉；指令照选的顺序，保护项目放最后", () => {
-        const s = started("assoc-ii");
-        const seat = s.turn!;
-        s.players[seat].actionSlots.find((c) => c.type === "association")!.upgraded = true;
+    it("II 面：做完一项接着做，只亮还能做的；强度用完了问捐不捐；捐完结束", () => {
+        const seat = table(5, true);
         startAction(seat, "association");
-        toggleTask(s, { task: "partnerZoo", continent: s.board.partnerZoos[0] });
-        toggleTask(s, { task: "reputation" });
-        toggleTask(s, { task: "partnerZoo", continent: s.board.partnerZoos[1] });
-        const m = useAct.getState().mode as AssocAct;
-        expect(m.tasks.map((t) => t.task)).toEqual(["reputation", "partnerZoo"]);
-        expect(assocMove(m)).toEqual({ t: "association", x: 0, tasks: m.tasks });
+        doTask(g().state!, { task: "reputation" });
+        expect(more()).toMatchObject({ remaining: 3, done: ["reputation"] });
+        setAct(modeForDecision(g().state!, seat)); // 桌面上自动接上（ZooTable 做的）
+        let m = useAct.getState().mode as AssocAct;
+        expect(m).toMatchObject({ kind: "association", remaining: 3, done: ["reputation"] });
+        expect(taskState(g().state!, m, { task: "reputation" }).err).toBe("same-task-twice");
+        expect(taskState(g().state!, m, { task: "university", university: g().state!.board.universities[0] }).err).toBe("task-too-strong");
+        expect(askingDonate(g().state!, m)).toBe(false);
+        const zoo = g().state!.board.partnerZoos[0];
+        doTask(g().state!, { task: "partnerZoo", continent: zoo });
+        expect(g().state!.players[seat].partnerZoos).toContain(zoo);
+        setAct(modeForDecision(g().state!, seat));
+        m = useAct.getState().mode as AssocAct;
+        expect(m.remaining).toBe(0);
+        expect(askingDonate(g().state!, m)).toBe(true);
+        const before = g().state!.players[seat].conservation;
+        answerDonate(true);
+        expect(g().state!.players[seat].conservation).toBe(before + 1);
+        expect(more()).toBeUndefined();
     });
 
-    it("挑项目：档、标记挑齐了才算一项任务；只剩一个标记时替你选上", () => {
+    it("II 面：点了结束，钱够先问捐不捐，不捐就结束", () => {
+        const seat = table(5, true);
+        startAction(seat, "association");
+        doTask(g().state!, { task: "reputation" });
+        setAct(modeForDecision(g().state!, seat));
+        finishAssoc(g().state!);
+        expect((useAct.getState().mode as AssocAct).askDonate).toBe(true);
+        expect(more()).toBeDefined();
+        answerDonate(false);
+        expect(more()).toBeUndefined();
+    });
+
+    it("挑项目：标记好几个时先停在挑档、挑标记；同一张再点取消", () => {
         const s = started("assoc-draft");
         const seat = s.turn!;
         const card = s.board.baseProjects[0].card;
         setAct(mode(seat));
         pickProject(s, card, "board");
-        let m = useAct.getState().mode as AssocAct;
+        const m = useAct.getState().mode as AssocAct;
         expect(m.draft?.card).toBe(card);
         expect(draftTask(m.draft)).toBeNull(); // 7 个标记都在，没替你选
-        setDraft(s, { slot: 2, token: freeTokens(s, seat)[3] });
-        m = useAct.getState().mode as AssocAct;
-        expect(tasksOf(m)).toEqual([{ task: "project", support: { card, from: "board", slot: 2, token: 3 } }]);
-        // 再点同一张：不支持了
+        expect(freeTokens(s, seat)).toHaveLength(7);
         pickProject(s, card, "board");
         expect((useAct.getState().mode as AssocAct).draft).toBeNull();
-    });
-
-    it("挑齐的项目任务能直接交给引擎（满足条件时通过，不满足时给原因）", () => {
-        const s = started("assoc-send");
-        const seat = s.turn!;
-        const m: AssocAct = { ...mode(seat), draft: { card: s.board.baseProjects[0].card, from: "board", slot: 2, token: 0, release: null } };
-        const err = validateMove(s, seat, assocMove(m));
-        expect(err === null || typeof err === "string").toBe(true);
     });
 });
 

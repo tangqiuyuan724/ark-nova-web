@@ -1,0 +1,145 @@
+// 自己的对局（照大创的 gamesApi.ts）：每个人看、管自己坐过的局。都要登录：
+//
+//   GET    /api/games/mine              我坐过的局（首页"我的对局"）
+//   GET    /api/games/:code             一局的存档（以后回放用，M9）。座位上的人、管理员能看；允许旁观的局登录的人都能看
+//   POST   /api/games/:code/hide        在自己的列表里隐藏、放出来：{ hidden }
+//   POST   /api/games/:code/abandon     弃局：只有一个真人的局是这个人；多人局是房主
+//   DELETE /api/games/:code             真删：只有一个真人的局，这个人能删；多人局只有管理员能删。房间开着时不能删
+//   GET    /api/lobby                   现在开着、正在打的对局（首页"正在进行的对局"）。不让旁观的局只有管理员和座位上的人自己看得到
+//
+// 管理员看所有对局走 admin.ts（/api/admin/…）。
+import type { Seat } from "@ark/engine";
+import express, { type Application, type Response } from "express";
+import { requireAccount, siteGuard } from "./accounts/accountApi.js";
+import { accounts as defaultAccounts, type Account, type AccountStore } from "./accounts/accountStore.js";
+import { gameDetail, listGames, outcomeOf, type AdminGameSummary } from "./admin.js";
+import { isLive, lobbyGames, type LobbyGame } from "./rooms/GameRoom.js";
+import { store } from "./rooms/store.js";
+
+/** "我的对局"里的一局 */
+export interface MyGame extends AdminGameSummary {
+    /** 我坐哪个座位 */
+    mySeat: Seat;
+    /** 我在自己的列表里隐藏了它 */
+    hidden: boolean;
+    /** 房间现在开着 */
+    live: boolean;
+    /** 几个真人 */
+    humans: number;
+    /** 我能不能弃局、真删 */
+    canAbandon: boolean;
+    canDelete: boolean;
+}
+
+export interface MyGameList {
+    games: MyGame[];
+}
+
+export type { LobbyGame };
+
+export interface LobbyList {
+    games: LobbyGame[];
+}
+
+function fail(res: Response, status: number, error: string) {
+    res.status(status).json({ error });
+}
+
+/** 我对这一局能做什么（列表和接口用同一套规矩） */
+function rights(game: AdminGameSummary, me: Account) {
+    const mine = game.seats.find((s) => s.accountId === me.id);
+    const humans = game.seats.filter((s) => s.bot !== true);
+    const finished = game.outcome.status === "ended" || game.abandonedAt !== null;
+    const hostSeat = humans.find((s) => s.host === true);
+    const isHost = mine !== undefined && (hostSeat === undefined || hostSeat.seat === mine.seat);
+    const live = isLive(game.code);
+    return {
+        mine,
+        humans: humans.length,
+        live,
+        canAbandon: !finished && (humans.length === 1 ? mine !== undefined : isHost),
+        canDelete: !live && (me.admin || (humans.length === 1 && mine !== undefined)),
+    };
+}
+
+export function gamesRoutes(app: Application, accounts: AccountStore = defaultAccounts, guard: boolean = process.env.NODE_ENV === "production") {
+    const api = express.Router();
+    const json = express.json({ limit: "16kb" });
+    const auth = [siteGuard(guard), requireAccount(accounts)];
+    const me = (res: Response) => res.locals.account as Account;
+    /** 找到这一局（列表里的概要）；没有是 null */
+    const find = async (code: string) => (await listGames(accounts)).games.find((g) => g.code === code) ?? null;
+
+    api.get("/api/games/mine", ...auth, async (_req, res) => {
+        const who = me(res);
+        const hidden = new Map(store.gamesOf(who.id).map((p) => [p.code, p.hidden]));
+        const games: MyGame[] = [];
+        for (const g of (await listGames(accounts)).games) {
+            if (!hidden.has(g.code)) continue;
+            const r = rights(g, who);
+            if (r.mine === undefined) continue;
+            games.push({ ...g, mySeat: r.mine.seat, hidden: hidden.get(g.code)!, live: r.live, humans: r.humans, canAbandon: r.canAbandon, canDelete: r.canDelete });
+        }
+        const body: MyGameList = { games };
+        res.json(body);
+    });
+
+    api.get("/api/lobby", ...auth, (_req, res) => {
+        const body: LobbyList = { games: lobbyGames(me(res)) };
+        res.json(body);
+    });
+
+    api.get("/api/games/:code", ...auth, (req, res) => {
+        const code = String(req.params.code).toUpperCase();
+        const game = gameDetail(code, accounts);
+        if (game === null) return fail(res, 404, `没有 ${code} 这局`);
+        const who = me(res);
+        const seated = game.seats.some((s) => s.accountId === who.id);
+        if (!seated && !who.admin && !store.allowSpectate(code)) return fail(res, 403, "这一局不让别人看");
+        // 没打完的局，存档里有每个人的指令（开局留了哪几张……），只给座位上的人和管理员；
+        // 别人只在打完以后才能看（打完的局回放里所有信息都公开，总览第 8 节第 8 条）
+        if (!seated && !who.admin && !finishedNow(code)) return fail(res, 403, "这一局还没打完，打完了才能看存档");
+        res.json(game);
+    });
+
+    api.post("/api/games/:code/hide", ...auth, json, (req, res) => {
+        const code = String(req.params.code).toUpperCase();
+        const hidden = req.body?.hidden;
+        if (typeof hidden !== "boolean") return fail(res, 400, "要写明隐藏（true）还是放出来（false）");
+        if (!store.setHidden(code, me(res).id, hidden)) return fail(res, 404, "你没坐过这一局");
+        res.json({ ok: true });
+    });
+
+    api.post("/api/games/:code/abandon", ...auth, async (req, res) => {
+        const code = String(req.params.code).toUpperCase();
+        const game = await find(code);
+        if (game === null) return fail(res, 404, `没有 ${code} 这局`);
+        const r = rights(game, me(res));
+        if (!r.canAbandon) {
+            if (game.outcome.status === "ended" || game.abandonedAt !== null) return fail(res, 409, "这一局已经打完了（或者已经弃局了）");
+            return fail(res, 403, r.humans > 1 ? "多人局只有房主能弃局" : "你不在这一局里");
+        }
+        store.abandon(code);
+        console.log(`${me(res).nickname} 弃了对局 ${code}`);
+        res.json({ ok: true });
+    });
+
+    api.delete("/api/games/:code", ...auth, async (req, res) => {
+        const code = String(req.params.code).toUpperCase();
+        const game = await find(code);
+        if (game === null) return fail(res, 404, `没有 ${code} 这局`);
+        const r = rights(game, me(res));
+        if (r.live) return fail(res, 409, "房间还开着：等大家都离开以后再删");
+        if (!r.canDelete) return fail(res, 403, r.humans > 1 ? "多人局不能自己删：可以弃局、隐藏；真要删找管理员" : "你不在这一局里");
+        store.deleteGame(code);
+        console.log(`${me(res).nickname} 删了对局 ${code}`);
+        res.json({ ok: true });
+    });
+
+    app.use(api);
+}
+
+/** 这一局打完了没有（打完了、弃局了都算）：没打完的局，存档里有每个人看不到的东西 */
+function finishedNow(code: string): boolean {
+    return store.abandonedAt(code) !== null || outcomeOf(code).status === "ended";
+}

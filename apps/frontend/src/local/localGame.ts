@@ -1,6 +1,10 @@
 // 本地试玩：不连服务器，在浏览器里直接调引擎。几个人坐在一台电脑前轮流点。
-// 一条指令的流程和服务器上一样：validateMove 通过了才 applyMove（计划 2.1 节）。M3 接服务器时把 send 换成"发给服务器"。
-//  - 撤销：随时能撤，不限步数（退回那一步执行前的局面）
+// 一条指令的流程和服务器上一样：validateMove 通过了才 applyMove（计划 2.1 节）。
+//
+// 联机（M3-3）也用这个 store 画桌面：net.ts 把服务器发来的局面（自己座位的视图）、日志放进来，再挂上 online。
+// online 不是 null 时，send、undo、离开都交给服务器（online 里的几个函数），这里不跑 applyMove、不存档。
+// 桌面的组件不用管是本地还是联机。
+//  - 撤销：随时能撤，不限步数（退回那一步执行前的局面）；从牌库盲抽了牌的那一步撤不了（12-17 13:46）
 //  - 自动存档：浏览器里存"开局设置 + 每一步的指令"，刷新后从开局重放（引擎是确定的，同样的指令结果一样）
 //  - 随机走：替现在该操作的人走，走一步 / 走到下一次休息结束 / 走到游戏结束
 import {
@@ -11,6 +15,7 @@ import {
     pickRandomMove,
     seatsToAct,
     validateMove,
+    validateUndo,
     type GameEvent,
     type GameState,
     type Move,
@@ -27,16 +32,28 @@ export interface LocalStart {
     seed: string;
 }
 
-/** 走过的一步：谁、什么指令、引擎说发生了什么、执行之前的局面（撤销时退回去） */
+/** 走过的一步：谁、什么指令、引擎说发生了什么、执行之前的局面（本地撤销时退回去；联机的没有） */
 export interface Step {
     seat: Seat;
     move: Move;
     events: GameEvent[];
-    before: GameState;
+    before?: GameState;
 }
 
-/** 谁的眼睛在看：上帝视角（所有牌都看得到），或者某个座位的视图（toPlayerView） */
-export type Viewer = "all" | Seat;
+/**
+ * 谁的眼睛在看：上帝视角（所有牌都看得到）、某个座位的视图（toPlayerView），
+ * 或者公开视角（联机旁观的人：谁的手牌都看不到）
+ */
+export type Viewer = "all" | Seat | "public";
+
+/** 联机时挂上的：我坐哪、指令和撤销发给服务器、离开房间 */
+export interface OnlineLink {
+    /** 我坐哪个座位；旁观是 null */
+    you: Seat | null;
+    send: (move: Move) => void;
+    undo: () => void;
+    leave: () => void;
+}
 
 export type AutoGoal = "step" | "break" | "end";
 export type AutoSpeed = "slow" | "normal" | "fast";
@@ -70,6 +87,8 @@ interface LocalGame {
     picked: Seat | null;
     auto: AutoRun | null;
     autoSpeed: AutoSpeed;
+    /** 联机时不是 null（见文件开头） */
+    online: OnlineLink | null;
 }
 
 const SAVE_KEY = "ark-local-v1";
@@ -121,6 +140,7 @@ export const useLocalGame = create<LocalGame>(() => ({
     picked: null,
     auto: null,
     autoSpeed: savedSpeed(),
+    online: null,
 }));
 
 const get = () => useLocalGame.getState();
@@ -135,8 +155,8 @@ interface SaveFile {
 }
 
 function save() {
-    const { start, steps } = get();
-    if (start === null) return;
+    const { start, steps, online } = get();
+    if (start === null || online !== null) return;
     const file: SaveFile = { contract: CONTRACT_VERSION, start, moves: steps.map((s) => ({ seat: s.seat, move: s.move })) };
     write(SAVE_KEY, JSON.stringify(file));
 }
@@ -158,7 +178,7 @@ export function savedGame(): { start: LocalStart; moves: number; stale: boolean 
 export function newGame(start: LocalStart) {
     stopAuto();
     const state = createGame({ playerCount: start.playerCount }, start.seed);
-    set({ start, state, steps: [], notice: null, viewer: "all", picked: null });
+    set({ start, state, steps: [], notice: null, viewer: "all", picked: null, online: null });
     save();
 }
 
@@ -186,21 +206,35 @@ export function resume(): boolean {
         steps.push({ seat, move, events: r.events, before: state });
         state = r.state;
     }
-    set({ start: file.start, state, steps, notice: notice ?? { kind: "info", text: `接着上次的试玩，已经走了 ${steps.length} 步` }, viewer: "all", picked: null });
+    set({ start: file.start, state, steps, notice: notice ?? { kind: "info", text: `接着上次的试玩，已经走了 ${steps.length} 步` }, viewer: "all", picked: null, online: null });
     if (notice !== null) save();
     return true;
 }
 
-/** 回到开始页（存档留着） */
+/** 回到开始页（存档留着）；联机时是离开房间 */
 export function leaveGame() {
     stopAuto();
-    set({ start: null, state: null, steps: [], notice: null, picked: null });
+    const online = get().online;
+    set({ start: null, state: null, steps: [], notice: null, picked: null, online: null });
+    online?.leave();
 }
 
-/** 执行一条指令。引擎不认就在提示条上写原因，返回 false */
+/**
+ * 执行一条指令。引擎不认就在提示条上写原因，返回 false。
+ * 联机时先在自己的视图上查一遍（查不过的不发），过了就发给服务器、返回 true；服务器拒绝了再在提示条上写原因
+ */
 export function send(seat: Seat, move: Move): boolean {
-    const { state, steps } = get();
+    const { state, steps, online } = get();
     if (state === null) return false;
+    if (online !== null) {
+        const err = online.you === null ? "not-your-turn" : validateMove(state, online.you, move);
+        if (err !== null) {
+            set({ notice: { kind: "error", text: RULE_ERROR_TEXT[err] } });
+            return false;
+        }
+        online.send(move);
+        return true;
+    }
     const err = validateMove(state, seat, move);
     if (err !== null) {
         set({ notice: { kind: "error", text: RULE_ERROR_TEXT[err] } });
@@ -213,11 +247,36 @@ export function send(seat: Seat, move: Move): boolean {
 }
 
 export function undo() {
-    const { steps } = get();
-    if (steps.length === 0 || get().auto !== null) return;
+    const { steps, online } = get();
+    if (online !== null) return online.undo();
+    if (undoBlocked(get()) !== null) return;
     const last = steps[steps.length - 1];
+    if (last.before === undefined) return;
     set({ state: last.before, steps: steps.slice(0, -1), notice: { kind: "info", text: "撤销了一步" } });
     save();
+}
+
+/**
+ * 现在能不能撤销：本地随时能撤（随机走的时候、上一步从牌库抽了牌时不行）；联机按引擎的规矩（validateUndo：只能撤自己的、没翻出新牌的那一步）。
+ * 不能撤的话给原因（鼠标停在按钮上看）
+ */
+export function undoBlocked(s: Pick<LocalGame, "state" | "steps" | "auto" | "online">): string | null {
+    if (s.online !== null) {
+        if (s.state === null || s.online.you === null) return "旁观的人不能撤销";
+        const err = validateUndo(s.state, s.online.you, s.steps.at(-1));
+        return err === null ? null : RULE_ERROR_TEXT[err];
+    }
+    if (s.auto !== null) return "随机走的时候不能撤销";
+    if (s.steps.length === 0) return "还没有能撤销的";
+    // 从牌库盲抽的那一步撤不了（12-17 13:46：抽之前已经问过"抽了不能撤销"）
+    if (s.steps[s.steps.length - 1].events.some((e) => e.type === "drewCards")) return "这一步从牌库抽了牌，撤销不了";
+    return null;
+}
+
+/** 联机：net.ts 把服务器发来的局面、日志放进来（patch 里有什么改什么） */
+export function showOnline(patch: Partial<Pick<LocalGame, "start" | "state" | "steps" | "notice" | "viewer" | "online">>) {
+    stopAuto();
+    set({ ...patch, picked: null });
 }
 
 export function setViewer(viewer: Viewer) {
@@ -238,6 +297,7 @@ export function clearNotice() {
  *  - 上帝视角：能操作的人里挑的那个，没挑就是第一个
  */
 export function actorOf(state: GameState, viewer: Viewer, picked: Seat | null): Seat | null {
+    if (viewer === "public") return null;
     const acting = seatsToAct(state);
     if (viewer !== "all") return acting.includes(viewer) ? viewer : null;
     if (picked !== null && acting.includes(picked)) return picked;

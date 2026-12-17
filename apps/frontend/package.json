@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ark/engine": "*",
+    "@colyseus/sdk": "^0.18.10",
     "clsx": "^2.1.1",
     "i18next": "^27.2.13",
     "lucide-react": "^0.540.0",

@@ -78,6 +78,9 @@ export function CodexPage() {
             <header className="codex-head">
                 <h1>
                     方舟动物园 · 图鉴
+                    <a className="codex-play" href="#/">
+                        首页
+                    </a>
                     <a className="codex-play" href="#/local">
                         本地试玩
                     </a>

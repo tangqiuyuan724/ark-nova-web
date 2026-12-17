@@ -1,0 +1,90 @@
+// 从牌库盲抽之前先问一句（12-17 13:46）：抽出来的牌大家都没见过，抽了就撤销不了。
+// 卡牌行动抽牌、接着抽、地图奖励"抽 1 张"、工具箱里抽牌（刨挖也是在工具箱里弃 1 张再抽 1 张）都走这里。
+//
+// 怎么知道一条指令会不会从牌库抽：在现在的局面上试着走一下，看引擎报的事件里有没有"抽了牌"。
+// 联机时手上只有自己的视图（牌库是一堆背面），照样能试：抽出来的是背面，张数是对的。
+import { applyMove, validateMove, type GameState, type Move, type Seat } from "@ark/engine";
+import { useEffect, useRef } from "react";
+import { create } from "zustand";
+
+import { send } from "../localGame";
+
+interface Ask {
+    n: number;
+    run: () => void;
+}
+
+const useConfirm = create<{ ask: Ask | null }>(() => ({ ask: null }));
+
+/** 这条指令会从牌库盲抽几张（走不了、不抽牌是 0） */
+export function blindDraws(state: GameState, seat: Seat, move: Move): number {
+    if (validateMove(state, seat, move) !== null) return 0;
+    try {
+        const r = applyMove(state, seat, move);
+        return r.events.reduce((n, e) => n + (e.type === "drewCards" && e.seat === seat ? e.cards.length : 0), 0);
+    } catch {
+        return 0;
+    }
+}
+
+/**
+ * 发一条指令；要从牌库盲抽的，先弹框问，点了"抽"才发。after：发出去以后接着做的（比如关掉行动面板）。
+ * 返回值和 send 一样：马上发了、发成功是 true；要问的先返回 false，点了"抽"以后再发、再做 after
+ */
+export function sendChecked(state: GameState, seat: Seat, move: Move, after?: () => void): boolean {
+    const n = blindDraws(state, seat, move);
+    if (n === 0) {
+        const ok = send(seat, move);
+        if (ok) after?.();
+        return ok;
+    }
+    useConfirm.setState({
+        ask: {
+            n,
+            run: () => {
+                if (send(seat, move)) after?.();
+            },
+        },
+    });
+    return false;
+}
+
+/** 问的那个框。GameScreen 里放一个 */
+export function ConfirmDraw() {
+    const ask = useConfirm((s) => s.ask);
+    const box = useRef<HTMLDialogElement>(null);
+    useEffect(() => {
+        const d = box.current;
+        if (!d) return;
+        if (ask && !d.open) d.showModal();
+        if (!ask && d.open) d.close();
+    }, [ask]);
+    const close = () => useConfirm.setState({ ask: null });
+    return (
+        <dialog ref={box} className="cf" onCancel={(e) => (e.preventDefault(), close())} aria-label="从牌库抽牌">
+            {ask && (
+                <>
+                    <p className="cf-text">
+                        从牌库抽 <b className="lp-num">{ask.n}</b> 张，抽了不能撤销
+                    </p>
+                    <div className="cf-btns">
+                        <button className="lp-btn lp-btn-ghost" onClick={close}>
+                            取消
+                        </button>
+                        <button
+                            className="lp-btn lp-btn-main"
+                            autoFocus
+                            onClick={() => {
+                                const run = ask.run;
+                                close();
+                                run();
+                            }}
+                        >
+                            抽
+                        </button>
+                    </div>
+                </>
+            )}
+        </dialog>
+    );
+}

@@ -31,9 +31,10 @@ export function LogPanel({ names }: { names: Names }) {
             <ol className="lp-log-list">
                 {steps.slice(first).reverse().map((s, k) => {
                     const i = steps.length - first - 1 - k;
-                    const events = viewer === "all" ? s.events : eventsForViewer(s.events, viewer);
+                    const who = viewer === "public" ? null : viewer;
+                    const events = who === "all" ? s.events : eventsForViewer(s.events, who);
                     const lines = events.map((e) => describeEvent(e, names)).filter((x): x is string => x !== null);
-                    const hidden = viewer !== "all" && viewer !== s.seat && (s.move.t === "keepCards" || (s.move.t === "decide" && s.move.choice.kind.startsWith("discard")));
+                    const hidden = who !== "all" && who !== s.seat && (s.move.t === "keepCards" || (s.move.t === "decide" && s.move.choice.kind.startsWith("discard")));
                     return (
                         <li key={first + i} style={{ "--who": playerColor(s.seat) } as React.CSSProperties}>
                             <p className="lp-log-move">

@@ -1,0 +1,303 @@
+/*
+ * 首页、房间（开局前）、关于页的外壳，和登录框。颜色、按钮、面板沿用桌面的（local/local.css 的 .lp-* 和颜色变量），
+ * 一样明亮清新。外壳自己只管：顶上的导航、内容区的宽度、页脚、登录框。
+ */
+.ark {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+}
+.ark *:focus-visible,
+.ark-dialog *:focus-visible {
+  outline: 2px solid var(--lagoon);
+  outline-offset: 2px;
+}
+.ark a {
+  color: var(--leaf-deep);
+}
+.ark a.lp-btn {
+  display: inline-block;
+  text-decoration: none;
+  color: var(--ink);
+}
+.ark a.lp-btn-main {
+  color: #fff;
+}
+
+/* ---------- 顶上的导航 ---------- */
+
+.ark-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 12px 28px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.ark .ark-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--leaf-deep);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+/* 品牌的小标：一片叶子（两个圆角对着的方块） */
+.ark-brand-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 2px 14px;
+  background: var(--leaf);
+  box-shadow: inset -6px -6px 0 rgb(255 255 255 / 0.18);
+}
+.ark-links {
+  display: flex;
+  gap: 4px;
+}
+.ark .ark-links a {
+  padding: 6px 12px;
+  border-radius: var(--r-btn);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.ark .ark-links a:hover {
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+}
+.ark .ark-links a.on {
+  color: var(--leaf-deep);
+  font-weight: 700;
+}
+.ark-nav-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ark .ark-room-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--sun-soft);
+  color: #7a4f00;
+  text-decoration: none;
+  font-size: 13px;
+}
+.ark-account {
+  position: relative;
+}
+.ark-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ark-me:hover {
+  border-color: var(--leaf);
+}
+.ark-me i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+  font-style: normal;
+  font-size: 13px;
+}
+.ark-me small {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+.ark-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 180px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(24 58 48 / 0.14);
+}
+.ark-menu-email {
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  color: var(--ink-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ark-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.ark-menu button:hover {
+  background: var(--leaf-soft);
+}
+
+/* ---------- 内容和页脚 ---------- */
+
+.ark-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 28px 40px;
+}
+.ark-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 16px 28px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ark .ark-foot a {
+  color: var(--ink-2);
+}
+.ark-link {
+  margin-left: 4px;
+  color: var(--leaf-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- 登录框 ---------- */
+
+.ark-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 24px 18px;
+  border: none;
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 20px 60px rgb(24 58 48 / 0.25);
+}
+.ark-dialog::backdrop {
+  background: rgb(24 58 48 / 0.35);
+}
+.ark-tabs {
+  display: flex;
+  width: 100%;
+  margin-bottom: 14px;
+}
+.ark-tabs button {
+  flex: 1;
+}
+.ark-dialog-title {
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.ark-note {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--sun-soft);
+  color: #7a4f00;
+}
+.ark-form {
+  display: grid;
+  gap: 14px;
+}
+.ark-field {
+  display: grid;
+  gap: 4px;
+}
+.ark-field > span {
+  font-weight: 600;
+}
+.ark-field input {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--panel);
+  font-size: 15px;
+}
+.ark-field input:focus {
+  border-color: var(--leaf);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--leaf-soft);
+}
+.ark-field small {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ark-field small.bad {
+  color: var(--coral);
+}
+.ark-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+.ark-check input {
+  margin-top: 4px;
+  accent-color: var(--leaf);
+}
+.ark-check small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ark-error {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--coral-soft);
+  color: #8f2a1b;
+}
+.ark-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ark-dev {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ark-dev .lp-btn {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .ark-nav {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 10px 16px;
+  }
+  .ark-main {
+    padding: 20px 16px 32px;
+  }
+}
+
+/* 房间码：5 位字母和数字。卡面的 Espera 字体里有的字母不好认（Y 像 ч），房间码要念给朋友听，换成字形规矩的等宽数字字体 */
+.ark-code {
+  font-family: "DIN Alternate", Bahnschrift, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

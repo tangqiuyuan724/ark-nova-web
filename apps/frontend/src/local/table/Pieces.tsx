@@ -3,10 +3,10 @@ import { appealIncome, handLimit, iconCount, kioskIncome, type GameState, type P
 
 import { playerColor } from "../colors";
 import type { Names } from "../describe";
-import { tagLabel } from "../labels";
+import { ACTION_LABEL, tagLabel } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
-import { Ico, TagBadge } from "./Icon";
+import { ACTION_ICON, Ico, TagBadge } from "./Icon";
 import type { CardPick } from "./picks";
 import { SpriteImg, WORKER_SPRITE } from "./sprites";
 
@@ -115,6 +115,15 @@ export function PlayerMini({ view, names, focus, onPick }: { view: GameState; na
                                     <SpriteImg sheet={WORKER_SPRITE} index={seat} size={26} />
                                     <b>{p.workers.active}</b>
                                 </span>
+                            </span>
+                            {/* 行动卡的顺序：位置就是强度 1~5，II 面紫色底（12-17 18:07） */}
+                            <span className="pm-acts" aria-label="行动卡顺序">
+                                {p.actionSlots.map((c, i) => (
+                                    <span key={c.type} className={`pm-act${c.upgraded ? " up" : ""}`} title={`强度 ${i + 1}：${ACTION_LABEL[c.type]} ${c.upgraded ? "II" : "I"}`}>
+                                        <Ico name={ACTION_ICON[c.type]} size={20} />
+                                        <b className="lp-num">{i + 1}</b>
+                                    </span>
+                                ))}
                             </span>
                             {TAG_ROWS.map((row, r) => (
                                 <span key={r} className="pm-tags">

@@ -20,7 +20,7 @@ export const MAP_BONUSES = [
     "conservation2",
     "worker", // 唤醒一个工人
     "upgrade", // 升级一张行动卡（要选）
-    "cardInRange", // 从声望范围内的展示区拿 1 张（要选）
+    "cardInRange", // 从牌库抽 1 张，或者从声望范围内的展示区拿 1 张（要选）
     "displayCard", // 从展示区任意一格拿 1 张（要选）
     "enclosure2", // 免费造一个 2 格标准饲养区（要选）
 ] as const;

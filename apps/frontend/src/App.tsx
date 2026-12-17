@@ -1,23 +1,37 @@
-// 路由照大创的 #/ 写法：图鉴（首页）、本地试玩（#/local）、开发用的地图标注页（#/dev/maps）。大厅 M3 再加。
-import { useEffect, useState } from "react";
+// 路由（网址 # 后面是哪一页，见 app/router.ts）：首页大厅、房间、本地试玩、图鉴、关于、开发用的地图标注页。
+// 登录框挂在这里，哪一页（包括桌面）都能弹出来。
+import { useEffect } from "react";
 
+import { AccountDialog } from "./app/AccountDialog";
+import { loadAccount } from "./app/account";
+import { useRoute, type Route } from "./app/router";
 import { LocalPage } from "./local/LocalPage";
+import { AboutPage } from "./pages/about/AboutPage";
 import { CodexPage } from "./pages/codex/CodexPage";
+import { HomePage } from "./pages/home/HomePage";
 import { MapEditorPage } from "./pages/maps/MapEditorPage";
-
-function useHash() {
-    const [hash, setHash] = useState(window.location.hash);
-    useEffect(() => {
-        const on = () => setHash(window.location.hash);
-        window.addEventListener("hashchange", on);
-        return () => window.removeEventListener("hashchange", on);
-    }, []);
-    return hash;
-}
+import { RoomPage } from "./pages/room/RoomPage";
 
 export function App() {
-    const hash = useHash();
-    if (hash.startsWith("#/dev/maps")) return <MapEditorPage />;
-    if (hash.startsWith("#/local")) return <LocalPage />;
-    return <CodexPage />;
+    const route = useRoute();
+    useEffect(() => {
+        void loadAccount();
+    }, []);
+    return (
+        <>
+            {page(route)}
+            <AccountDialog />
+        </>
+    );
+}
+
+function page(route: Route) {
+    switch (route.name) {
+        case "home": return <HomePage />;
+        case "room": return <RoomPage key={route.code} code={route.code} watch={route.watch === true} />;
+        case "local": return <LocalPage />;
+        case "codex": return <CodexPage />;
+        case "about": return <AboutPage />;
+        case "maps": return <MapEditorPage />;
+    }
 }

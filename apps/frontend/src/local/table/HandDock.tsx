@@ -1,4 +1,6 @@
 // 底部悬浮框：手牌和终局计分卡（你 12-17 说的）。一直贴在屏幕底边，滚到哪里都看得到。
+//  - 从左到右（12-17 13:10 改的）：手牌 / 终局计分卡的切换 → 牌 → 行动栏（行动卡、X 标记）→ 名字那一栏
+//  - 手牌、终局计分卡共用左边那块地方，最左边点着切换。有能点的牌（比如休息时弃终局计分卡）自己切过去
 //  - 显示的是桌面上正在看的那个人的（点右边概况换人，它跟着换）
 //  - 能收起来，只剩一条"手牌 3 张、终局计分卡 2 张"；收不收记在浏览器里
 //  - 手牌里有能点的牌（打动物、打赞助商、弃牌）时自己展开，免得点不到
@@ -43,6 +45,9 @@ export function HandDock({
     pick,
     finalPick,
     keep,
+    actions,
+    urgent = false,
+    exit,
     breakAt,
     breakTotal,
 }: {
@@ -54,6 +59,12 @@ export function HandDock({
     finalPick?: (card: string) => CardPick | null;
     /** 开局留牌时，左边换成发的那几张（标题、牌、能不能点、确定按钮） */
     keep?: { title: string; ids: readonly string[]; pick: (card: string) => CardPick | null; action: ReactNode } | null;
+    /** 行动栏：做决定的按钮、操作的人的行动卡和 X 标记（table/DockActions.tsx）；什么都没有是 null */
+    actions?: ReactNode;
+    /** 有要现在做的决定：收着的话自己展开 */
+    urgent?: boolean;
+    /** 退出按钮：放在名字上面（12-17 13:36） */
+    exit?: ReactNode;
     /** 休息轨还差几格 */
     /** 休息标记已经推了几格、一共几格 */
     breakAt: number;
@@ -98,10 +109,19 @@ export function HandDock({
     };
 
     // 手牌里有能点的：自己展开（不改记住的设置）
-    const wanted = Boolean(keep) || p.hand.some((c) => pick(c)?.ready) || p.finalScoring.some((c) => finalPick?.(c)?.ready);
+    const handWanted = Boolean(keep) || p.hand.some((c) => pick(c)?.ready);
+    const finalWanted = p.finalScoring.some((c) => finalPick?.(c)?.ready);
+    const wanted = handWanted || finalWanted || urgent;
     useEffect(() => {
         if (wanted) setOpen(true);
     }, [wanted]);
+
+    // 左边显示手牌还是终局计分卡：点最左边的切换；哪边有能点的牌就自己切过去
+    const [tab, setTab] = useState<"hand" | "final">("hand");
+    useEffect(() => {
+        if (finalWanted) setTab("final");
+        else if (handWanted) setTab("hand");
+    }, [handWanted, finalWanted]);
 
     // 把自己的高度告诉页面
     useLayoutEffect(() => {
@@ -116,10 +136,11 @@ export function HandDock({
         };
     }, []);
 
-    // 右边一栏（M2-6 挪到右边）：名字、手牌 / 手牌上限、终局计分卡、开局留牌的确定、收起
+    // 右边一栏（M2-6 挪到右边）：名字、手牌 / 手牌上限、休息、收起（开局留牌的确定 12-17 13:18 挪到了行动栏）
     const limit = handLimit(p);
     const side = (
         <>
+            {exit}
             <span className="hd-who">{name}</span>
             {keep ? (
                 <span className="hd-keep">{keep.title}</span>
@@ -134,7 +155,6 @@ export function HandDock({
                 <b className="lp-num">{breakAt}</b>
                 <small>/{breakTotal}</small>
             </span>
-            {keep?.action}
             <button className="lp-btn lp-btn-ghost hd-toggle" onClick={() => toggle(!open)} aria-expanded={open} title={open ? "收起" : "展开"}>
                 {open ? "▾" : "▴"}
             </button>
@@ -146,18 +166,35 @@ export function HandDock({
             {open ? (
                 <>
                     <div className="hd-grip" onPointerDown={startDrag} role="separator" aria-orientation="horizontal" aria-label="拖动改高度" title="拖动改高度" />
-                    <div className="hd-body" style={{ height: Math.min(h, hMax()) }}>
-                        <div className="hd-hand">
-                            {keep ? <CardRow ids={keep.ids} scale={scale} pick={keep.pick} /> : <CardRow ids={p.hand} scale={scale} pick={pick} />}
+                    <div className={`hd-body${actions ? " with-acts" : ""}`} style={{ height: Math.min(h, hMax()) }}>
+                        <nav className="hd-tabs" role="tablist" aria-label="看手牌还是终局计分卡">
+                            <button role="tab" aria-selected={tab === "hand"} className={tab === "hand" ? "on" : ""} onClick={() => setTab("hand")}>
+                                {keep ? "发牌" : "手牌"}
+                                <b className="lp-num">{keep ? keep.ids.length : p.hand.length}</b>
+                            </button>
+                            <button role="tab" aria-selected={tab === "final"} className={tab === "final" ? "on" : ""} onClick={() => setTab("final")} title="终局计分卡">
+                                终局
+                                <b className="lp-num">{p.finalScoring.length}</b>
+                            </button>
+                        </nav>
+                        <div className="hd-hand" role="tabpanel">
+                            {tab === "final" ? (
+                                <CardRow ids={p.finalScoring} scale={scale} kind="endgame" pick={finalPick} />
+                            ) : keep ? (
+                                <CardRow ids={keep.ids} scale={scale} pick={keep.pick} />
+                            ) : (
+                                <CardRow ids={p.hand} scale={scale} pick={pick} />
+                            )}
                         </div>
-                        <div className="hd-final">
-                            <CardRow ids={p.finalScoring} scale={scale} kind="endgame" pick={finalPick} />
-                        </div>
+                        {actions && <div className="hd-acts">{actions}</div>}
                         <aside className="hd-side">{side}</aside>
                     </div>
                 </>
             ) : (
-                <div className="hd-mini">{side}</div>
+                <div className="hd-mini">
+                    {actions && <div className="hd-acts">{actions}</div>}
+                    {side}
+                </div>
             )}
         </section>
     );

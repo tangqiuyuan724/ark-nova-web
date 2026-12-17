@@ -1,15 +1,17 @@
-// 协会行动在桌面上点（M2-4）。
+// 协会行动在桌面上点（M2-4；12-17 改成点了就做）。
 //  - 协会板上点任务：声望（2）、某个伙伴动物园（3）、某所大学（4）；保护项目（5）点项目牌（协会板上的、手牌里的、II 面还有展示区的）
-//  - I 面只做 1 项：点别的就换掉；II 面能做好几项不同的，强度加起来 ≤ 行动强度，还能捐 1 次
-//  - 保护项目要挑齐：哪张牌 → 哪一档 → 地图左边拿哪个标记 →（放归野外）放走哪只。挑齐了才算一项任务
+//  - 点了马上做：I 面做完这一项就结束；II 面做完一项，引擎排一个"接着做"的决定（moreAssociation），
+//    桌面上接着高亮还能做的任务（没做过的那几种、强度 ≤ 剩下的），直到没有能做的，再高亮捐赠格问捐不捐
+//  - 保护项目要挑齐：哪张牌 → 哪一档 → 地图左边拿哪个标记 →（放归野外）放走哪只。挑齐了马上做
 // 能不能点都拿整条指令问 validateMove，界面不重复写规则；挑项目的档、动物先用引擎的 validateSupport 筛（不用拷贝局面，快）。
 import {
     animalById,
+    donationCost,
     isUpgraded,
+    moreAssociationTasks,
     projectById,
     reputationRange,
     strengthOf,
-    TASK_STRENGTH,
     validateMove,
     validateSupport,
     zooMap,
@@ -24,7 +26,8 @@ import {
     type UniversityId,
 } from "@ark/engine";
 
-import { setAct, useAct, type ActMode, type SupportDraft } from "./actMode";
+import { send } from "../localGame";
+import { clearAct, setAct, useAct, type ActMode, type SupportDraft } from "./actMode";
 
 export type AssocAct = Extract<ActMode, { kind: "association" }>;
 
@@ -40,53 +43,62 @@ export function draftTask(d: SupportDraft | null): AssociationTask | null {
     return { task: "project", support };
 }
 
-/** 这次要做的全部任务（保护项目放最后：先做的声望可能让声望范围变大） */
-export function tasksOf(m: AssocAct): AssociationTask[] {
-    const p = draftTask(m.draft);
-    return p ? [...m.tasks, p] : m.tasks;
+/** 做这一项的指令：行动刚开始是协会行动本身；II 面接着做是回答"接着做"的决定 */
+export function taskMove(m: AssocAct, t: AssociationTask): Move {
+    if (m.decision !== null) return { t: "decide", id: m.decision, choice: { kind: "moreAssociation", task: t } };
+    return { t: "association", x: m.x, tasks: [t] };
 }
 
-export function assocMove(m: AssocAct, tasks = tasksOf(m), donate = m.donate): Move {
-    return { t: "association", x: m.x, tasks, ...(donate ? { donate: true } : {}) };
-}
+/** 捐 1 次 / 不做了（只有"接着做"的时候有） */
+export const donateMove = (m: AssocAct, donate: boolean): Move => ({ t: "decide", id: m.decision!, choice: { kind: "moreAssociation", task: null, ...(donate ? { donate: true } : {}) } });
 
-/** 任务强度用了多少 */
-export const usedStrength = (m: AssocAct) => tasksOf(m).reduce((s, t) => s + TASK_STRENGTH[t.task], 0);
-
-/** 加一项任务：I 面换掉原来的；II 面换掉同一种的 */
-function withTask(tasks: AssociationTask[], upgraded: boolean, t: AssociationTask): AssociationTask[] {
-    if (!upgraded) return [t];
-    return [...tasks.filter((x) => x.task !== t.task), t];
-}
-
-const same = (a: AssociationTask, b: AssociationTask) => JSON.stringify(a) === JSON.stringify(b);
-
-/** 协会板上的一个任务（声望、某个伙伴动物园、某所大学）现在是什么样：选中了 / 能点 / 点不了（原因） */
+/** 协会板上的一个任务（声望、某个伙伴动物园、某所大学）现在能不能点（能的话 null） */
 export function taskState(state: GameState, m: AssocAct, t: AssociationTask): { on: boolean; err: RuleError | null } {
-    if (m.tasks.some((x) => same(x, t))) return { on: true, err: null };
-    const upgraded = assocUpgraded(state, m.seat);
-    const others = upgraded ? m.tasks : [];
-    const draft = upgraded ? draftTask(m.draft) : null;
-    const tasks = [...withTask(others, upgraded, t), ...(draft ? [draft] : [])];
-    return { on: false, err: validateMove(state, m.seat, assocMove(m, tasks, upgraded && m.donate)) };
+    return { on: false, err: validateMove(state, m.seat, taskMove(m, t)) };
 }
 
-/** 点协会板上的一个任务：选中的再点取消 */
-export function toggleTask(state: GameState, t: AssociationTask) {
+/** 点协会板上的一个任务：马上做 */
+export function doTask(state: GameState, t: AssociationTask) {
     const m = useAct.getState().mode;
     if (m?.kind !== "association") return;
-    if (m.tasks.some((x) => same(x, t))) {
-        setAct({ ...m, tasks: m.tasks.filter((x) => !same(x, t)) });
-        return;
-    }
-    const upgraded = assocUpgraded(state, m.seat);
-    setAct({ ...m, tasks: withTask(m.tasks, upgraded, t), draft: upgraded ? m.draft : null });
+    const move = taskMove(m, t);
+    if (validateMove(state, m.seat, move) !== null) return;
+    // 做完：行动刚开始的退出模式（II 面排出来的"接着做"由桌面自动接上）；接着做的等新的决定来换
+    if (send(m.seat, move) && m.decision === null) clearAct();
 }
 
-export function setDonate(donate: boolean) {
-    const m = useAct.getState().mode;
-    if (m?.kind === "association") setAct({ ...m, donate });
+/** 还能接着做的任务（"接着做"的时候；行动刚开始返回 null） */
+export function moreTasks(state: GameState, m: AssocAct): AssociationTask[] | null {
+    if (m.decision === null || m.remaining === null) return null;
+    return moreAssociationTasks(state, m.seat, { remaining: m.remaining, done: m.done });
 }
+
+/** 现在问不问捐不捐：接着做的时候，没有能做的任务了（或者点了"结束"），这次还没捐过，钱够 */
+export function askingDonate(state: GameState, m: AssocAct): boolean {
+    if (m.decision === null || m.donated) return false;
+    if (state.players[m.seat].money < donationCost(state)) return false;
+    return m.askDonate || (moreTasks(state, m)?.length ?? 0) === 0;
+}
+
+/** 点了"结束"：还能捐就先问捐不捐，不能捐就结束 */
+export function finishAssoc(state: GameState) {
+    const m = useAct.getState().mode;
+    if (m?.kind !== "association" || m.decision === null) return;
+    if (!m.donated && state.players[m.seat].money >= donationCost(state) && !m.askDonate) {
+        setAct({ ...m, askDonate: true, draft: null });
+        return;
+    }
+    send(m.seat, donateMove(m, false));
+}
+
+/** 捐 / 不捐 */
+export function answerDonate(donate: boolean) {
+    const m = useAct.getState().mode;
+    if (m?.kind !== "association" || m.decision === null) return;
+    send(m.seat, donateMove(m, donate));
+}
+
+export type { AssociationTaskType };
 
 // ---------- 保护项目 ----------
 
@@ -151,11 +163,10 @@ function sampleSupport(state: GameState, seat: Seat, card: string, from: Support
 
 /** 这张项目牌现在能不能点来支持（能的话返回 null） */
 export function projectCardCheck(state: GameState, m: AssocAct, card: string, from: SupportDraft["from"]): RuleError | null {
+    if (m.askDonate) return "wrong-choice";
     const s = sampleSupport(state, m.seat, card, from);
     if (s === null) return slotChecks(state, m.seat, card, from).find((e) => e !== null) ?? "condition-not-met-project";
-    const upgraded = assocUpgraded(state, m.seat);
-    const tasks: AssociationTask[] = [...(upgraded ? m.tasks : []), { task: "project", support: s }];
-    return validateMove(state, m.seat, assocMove(m, tasks, upgraded && m.donate));
+    return validateMove(state, m.seat, taskMove(m, { task: "project", support: s }));
 }
 
 /** 点了一张项目牌：开始挑（I 面会换掉别的任务）；同一张再点取消 */
@@ -166,12 +177,22 @@ export function pickProject(state: GameState, card: string, from: SupportDraft["
         setAct({ ...m, draft: null });
         return;
     }
-    const upgraded = assocUpgraded(state, m.seat);
     const checks = slotChecks(state, m.seat, card, from);
     const ok = checks.flatMap((e, i) => (e === null ? [i] : []));
     const tokens = freeTokens(state, m.seat);
     const draft: SupportDraft = { card, from, slot: ok.length === 1 ? ok[0] : null, token: tokens.length === 1 ? tokens[0] : null, release: null };
-    setAct({ ...m, tasks: upgraded ? m.tasks.filter((t) => t.task !== "project") : [], draft: autoRelease(state, m.seat, draft) });
+    setDraftAndMaybeGo(state, { ...m, draft: autoRelease(state, m.seat, draft) });
+}
+
+/** 换上挑到一半的项目；挑齐了马上做 */
+function setDraftAndMaybeGo(state: GameState, m: AssocAct) {
+    const t = draftTask(m.draft);
+    if (t !== null && validateMove(state, m.seat, taskMove(m, t)) === null) {
+        setAct({ ...m, draft: null });
+        doTask(state, t);
+        return;
+    }
+    setAct(m);
 }
 
 /** 放归野外只有一只能放走时，替你选上 */
@@ -185,7 +206,7 @@ function autoRelease(state: GameState, seat: Seat, d: SupportDraft): SupportDraf
 export function setDraft(state: GameState, patch: Partial<SupportDraft>) {
     const m = useAct.getState().mode;
     if (m?.kind !== "association" || m.draft === null) return;
-    setAct({ ...m, draft: autoRelease(state, m.seat, { ...m.draft, ...patch }) });
+    setDraftAndMaybeGo(state, { ...m, draft: autoRelease(state, m.seat, { ...m.draft, ...patch }) });
 }
 
 // ---------- 决定：奖励板块拿大学 / 伙伴动物园 ----------

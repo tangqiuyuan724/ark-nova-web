@@ -21,6 +21,7 @@ import {
 } from "./decideMode";
 import { startManualPlace } from "./placeMode";
 import { send } from "../localGame";
+import { sendChecked } from "./confirm";
 import {
     animalOptions,
     animalsAllowed,
@@ -29,7 +30,6 @@ import {
     cardsInfo,
     cardsMove,
     clearAct,
-    setDeck,
     setPick,
     setReputation,
     setSnapMode,
@@ -40,20 +40,17 @@ import {
     type ActMode,
 } from "./actMode";
 import { ACTION_ICON, Ico } from "./Icon";
+import { FloatWindow } from "./FloatWindow";
 import {
-    assocMove,
+    answerDonate,
+    askingDonate,
     assocStrength,
-    assocUpgraded,
+    finishAssoc,
     freeTokens,
     pickProject,
     releaseChoices,
-    setDonate,
     setDraft,
     slotChecks,
-    tasksOf,
-    taskLabel,
-    toggleTask,
-    usedStrength,
     type AssocAct,
 } from "./assocMode";
 
@@ -119,7 +116,8 @@ function MoveButton({
 }) {
     const err = validateMove(state, seat, move);
     return (
-        <button className={`lp-btn${main ? " lp-btn-main" : ""}`} disabled={err !== null} title={err ? RULE_ERROR_TEXT[err] : undefined} onClick={() => send(seat, move) && after?.()}>
+        // 要从牌库盲抽的先弹框问（confirm.tsx）
+        <button className={`lp-btn${main ? " lp-btn-main" : ""}`} disabled={err !== null} title={err ? RULE_ERROR_TEXT[err] : undefined} onClick={() => sendChecked(state, seat, move, after)}>
             {children}
         </button>
     );
@@ -153,11 +151,11 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
             const kinds = new Set(opts.map((o) => `${o.card}@${o.from}`)).size;
             const head =
                 m.kind === "animals" ? (
-                    <Title sub={<Have p={p} extra={`≤ ${animalsAllowed(state, m)} 只`} />}>
+                    <Title sub={`≤ ${animalsAllowed(state, m)} 只`}>
                         <Head t="animals" n={strengthOf(state, m.seat, "animals", m.x)} />
                     </Title>
                 ) : (
-                    <Title sub={<Have p={p} extra={`还能 ${m.remaining} 只`} />}>
+                    <Title sub={`还能 ${m.remaining} 只`}>
                         <Ico name="action-animals" size={24} />
                         再打一只
                     </Title>
@@ -172,7 +170,6 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                         </label>
                     )}
                     {kinds === 0 && <p className="zt-where">没有能打的</p>}
-                    {m.pick && <p className="zt-pickline">「{cardName(m.pick.card)}」→ 饲养区</p>}
                     <div className="zt-row">
                         {m.pick && (
                             <button className="lp-btn" onClick={() => setPick(null)}>
@@ -229,7 +226,10 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
         case "drawCards":
             return (
                 <>
-                    <Title>接着抽，还剩 {m.remaining} 张</Title>
+                    <Title>
+                        <Ico name="action-cards" size={24} />
+                        抽 {m.remaining} 张
+                    </Title>
                     <DrawBatch state={state} m={m} total={m.remaining} />
                 </>
             );
@@ -243,7 +243,7 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
             return (
                 <>
                     {m.kind === "sponsors" ? (
-                        <Title sub={<Have p={p} extra={`≤ ${budget} 级`} />}>
+                        <Title sub={`≤ ${budget} 级`}>
                             <Head t="sponsors" n={strength} />
                         </Title>
                     ) : (
@@ -297,37 +297,35 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
     }
 }
 
-/** 卡牌 II 的一批：牌库抽几张（− +），展示区在桌面上点；可以只抽一部分，剩下的下一批再挑 */
+/**
+ * 卡牌 II、接着抽、地图奖励"抽 1 张"：直接给"抽 1 张"，能抽好几张时再给"抽 N 张"（N = 还能抽几张）。
+ * 展示区声望范围内的牌在桌面上点，点了以后出"拿这 n 张"。从牌库抽的先弹框问（MoveButton → confirm.tsx）
+ */
 function DrawBatch({ state, m, total }: { state: GameState; m: Extract<ActMode, { kind: "cards" | "drawCards" }>; total: number }) {
-    const picked = m.deck + m.slots.length;
-    const move = m.kind === "cards" ? cardsMove(m, { batch: picked > 0 }) : cardsMove(m);
-    const label = picked === 0 ? "开始，下一批再挑" : `抽这 ${picked} 张${picked < total ? `（还剩 ${total - picked}）` : ""}`;
+    const batch = (deck: number, slots: number[]) => cardsMove({ ...m, deck, slots }, { batch: true });
+    const after = m.kind === "cards" ? clearAct : undefined;
+    const picked = m.slots.length;
     return (
-        <>
-            <div className="zt-row">
-                <span className="zt-x">
-                    牌库
-                    <button className="lp-btn" onClick={() => setDeck(m.deck - 1)} disabled={m.deck === 0} aria-label="少抽一张">
-                        −
-                    </button>
-                    <b className="lp-num">{m.deck}</b>
-                    <button className="lp-btn" onClick={() => setDeck(m.deck + 1)} disabled={picked >= total} aria-label="多抽一张">
-                        +
-                    </button>
-                </span>
-            </div>
-            <div className="zt-row">
-                {(m.kind === "cards" || picked > 0) && (
-                    <MoveButton state={state} seat={m.seat} move={move} main after={m.kind === "cards" ? clearAct : undefined}>
-                        {m.kind === "drawCards" && picked === 0 ? "抽" : label}
+        <div className="zt-row">
+            {picked > 0 ? (
+                <MoveButton state={state} seat={m.seat} move={batch(0, m.slots)} main after={after}>
+                    拿这 {picked} 张
+                </MoveButton>
+            ) : (
+                <>
+                    <MoveButton state={state} seat={m.seat} move={batch(1, [])} main after={after}>
+                        抽 1 张
                     </MoveButton>
-                )}
-                {picked > total && <small className="zt-err">最多 {total} 张</small>}
-            </div>
-        </>
+                    {total > 1 && (
+                        <MoveButton state={state} seat={m.seat} move={batch(total, [])} after={after}>
+                            抽 {total} 张
+                        </MoveButton>
+                    )}
+                </>
+            )}
+        </div>
     );
 }
-
 
 // ---------- 协会 ----------
 
@@ -351,11 +349,7 @@ const slotBonus = (card: ProjectCard, slot: number) =>
 
 function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
     const p = state.players[m.seat];
-    const upgraded = assocUpgraded(state, m.seat);
     const strength = assocStrength(state, m);
-    const used = usedStrength(m);
-    const tasks = tasksOf(m);
-    const move = assocMove(m);
     const d = m.draft;
     const card = d ? projectById(d.card) : undefined;
     const onBoard = d && d.from === "board" ? [...state.board.projects, ...state.board.baseProjects].find((x) => x.card === d.card) : undefined;
@@ -365,37 +359,25 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
     const tokens = freeTokens(state, m.seat);
     const left = zooMap(p.map).leftSide;
     const releases = d && card?.type === "Release" && d.slot !== null ? releaseChoices(state, m.seat, d.card, d.from, d.slot, d.token ?? tokens[0]) : [];
-    const fromText = d ? (d.from === "board" ? "协会板上的" : d.from === "hand" ? "从手牌打出" : `从展示区第 ${d.from + 1} 格打出，${d.from + 1} 元`) : "";
+    const asking = askingDonate(state, m);
 
     return (
         <>
-            <Title sub={`工人 ${p.workers.active}`}>
-                <Head t="association" n={strength} />
-            </Title>
-
-            {tasks.length > 0 && (
-                <div className="zt-row">
-                    <span className="zt-planned-list">
-                        {m.tasks.map((t, i) => (
-                            <span key={i} className="lp-chip">
-                                {taskLabel(t, LABELS)}
-                                <button onClick={() => toggleTask(state, t)} aria-label="不做这项了">
-                                    ×
-                                </button>
-                            </span>
-                        ))}
-                        {tasks.length > m.tasks.length && <span className="lp-chip">{taskLabel(tasks[tasks.length - 1], LABELS)}</span>}
-                    </span>
-                    <small className={used > strength ? "zt-err" : "zt-x"}>
-                        {used} / {strength}
-                    </small>
-                </div>
+            {m.decision === null ? (
+                <Title sub={`工人 ${p.workers.active}`}>
+                    <Head t="association" n={strength} />
+                </Title>
+            ) : (
+                <Title>
+                    <Ico name="action-association" size={24} />
+                    还剩 <b className="lp-num">{m.remaining}</b> 级
+                </Title>
             )}
 
             {d && card && (
                 <div className="zt-sub">
                     <p className="zt-title">
-                        支持「{cardName(d.card)}」<small>{fromText}</small>
+                        「{cardName(d.card)}」{typeof d.from === "number" && <small>{d.from + 1} 元</small>}
                     </p>
                     <div className="zt-options" role="radiogroup" aria-label="支持哪一档">
                         {card.slots.map((_, i) => (
@@ -405,41 +387,30 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
                                 aria-checked={d.slot === i}
                                 className={`zt-pick${d.slot === i ? " on" : ""}`}
                                 disabled={checks[i] !== null}
-                                title={why(i) ?? undefined}
+                                title={why(i) ?? slotCondition(card, i)}
                                 onClick={() => setDraft(state, { slot: i })}
                             >
-                                <b>
-                                    第 {i + 1} 档：{slotBonus(card, i)}
-                                </b>
-                                <small>{why(i) ?? slotCondition(card, i)}</small>
+                                <b>{slotBonus(card, i)}</b>
                             </button>
                         ))}
                     </div>
-                    {d.slot !== null && (
-                        <>
-                            <div className="zt-options" role="radiogroup" aria-label="拿哪个标记">
-                                {tokens.map((i) => (
-                                    <button key={i} role="radio" aria-checked={d.token === i} className={`zt-pick${d.token === i ? " on" : ""}`} onClick={() => setDraft(state, { token: i })}>
-                                        <b>第 {i + 1} 格</b>
-                                        <small>
-                                            {MAP_BONUS_LABEL[left[i].bonus]}
-                                            {left[i].recurring ? "，每次休息再拿" : ""}
-                                        </small>
-                                    </button>
-                                ))}
-                            </div>
-                        </>
+                    {d.slot !== null && tokens.length > 1 && (
+                        <div className="zt-options" role="radiogroup" aria-label="拿哪个标记">
+                            {tokens.map((i) => (
+                                <button key={i} role="radio" aria-checked={d.token === i} className={`zt-pick${d.token === i ? " on" : ""}`} onClick={() => setDraft(state, { token: i })} title={left[i].recurring ? "每次休息再拿" : undefined}>
+                                    <b>{MAP_BONUS_LABEL[left[i].bonus]}</b>
+                                </button>
+                            ))}
+                        </div>
                     )}
-                    {card.type === "Release" && d.slot !== null && (
-                        <>
-                            <div className="zt-options" role="radiogroup" aria-label="放走哪只">
-                                {releases.map((a) => (
-                                    <button key={a} role="radio" aria-checked={d.release === a} className={`zt-pick${d.release === a ? " on" : ""}`} onClick={() => setDraft(state, { release: a })}>
-                                        <b>{cardName(a)}</b>
-                                    </button>
-                                ))}
-                            </div>
-                        </>
+                    {card.type === "Release" && d.slot !== null && releases.length > 1 && (
+                        <div className="zt-options" role="radiogroup" aria-label="放走哪只">
+                            {releases.map((a) => (
+                                <button key={a} role="radio" aria-checked={d.release === a} className={`zt-pick${d.release === a ? " on" : ""}`} onClick={() => setDraft(state, { release: a })}>
+                                    <b>{cardName(a)}</b>
+                                </button>
+                            ))}
+                        </div>
                     )}
                     <div className="zt-row">
                         <button className="lp-btn lp-btn-ghost" onClick={() => pickProject(state, d.card, d.from)}>
@@ -449,31 +420,25 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
                 </div>
             )}
 
-            {upgraded && (
-                <label className="zt-check">
-                    <input type="checkbox" checked={m.donate} onChange={(e) => setDonate(e.target.checked)} />
-                    捐 1 次 <Ico name="money" size={20} n={donationCost(state)} /> → <Ico name="conservation" size={20} n="+1" />
-                </label>
-            )}
-
             <div className="zt-row">
-                <MoveButton state={state} seat={m.seat} move={move} main after={clearAct}>
-                    {tasks.length === 0 ? "先选任务" : `做 ${tasks.length} 项${m.donate ? " + 捐" : ""}`}
-                </MoveButton>
-                {tasks.length > 0 && validateMove(state, m.seat, move) !== null && <small className="zt-err">{RULE_ERROR_TEXT[validateMove(state, m.seat, move)!]}</small>}
-                <Cancel />
+                {m.decision === null ? (
+                    <Cancel />
+                ) : asking ? (
+                    <>
+                        <button className="lp-btn lp-btn-main" onClick={() => answerDonate(true)}>
+                            捐 <Ico name="money" size={18} n={donationCost(state)} /> → <Ico name="conservation" size={18} n="+1" />
+                        </button>
+                        <button className="lp-btn" onClick={() => answerDonate(false)}>
+                            不捐
+                        </button>
+                    </>
+                ) : (
+                    <button className="lp-btn" onClick={() => finishAssoc(state)}>
+                        结束
+                    </button>
+                )}
             </div>
         </>
-    );
-}
-
-/** 手上的钱（图标上压数字），再加一句这次的限制 */
-function Have({ p, extra }: { p: { money: number }; extra?: string }) {
-    return (
-        <span className="zt-have">
-            <Ico name="money" size={20} n={p.money} title="手上的钱" />
-            {extra && <span>{extra}</span>}
-        </span>
     );
 }
 
@@ -494,16 +459,16 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
         case "upgradeAction":
             return (
                 <>
-                    <Title>升级一张行动卡</Title>
+                    <Title>升级行动卡</Title>
                 </>
             );
         case "conservation2":
             return (
                 <>
-                    <Title>升级一张行动卡，或者唤醒一个工人</Title>
+                    <Title>升级或唤醒工人</Title>
                     <div className="zt-row">
                         <MoveButton state={state} seat={m.seat} move={workerMove(m)}>
-                            唤醒工人（躺着 {p.workers.lying}）
+                            唤醒工人
                         </MoveButton>
                     </div>
                 </>
@@ -511,15 +476,15 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
         case "placeMultiplier":
             return (
                 <>
-                    <Title>倍数标记放在哪张行动卡上</Title>
+                    <Title>放倍数标记</Title>
                 </>
             );
         case "sponsorForMoney": {
             const n = sponsorForMoneyChoices(state, m).length;
             return (
                 <>
-                    <Title sub={<Have p={p} />}>付钱打一张赞助商</Title>
-                    {n === 0 && <p className="zt-where">没有能打的赞助商</p>}
+                    <Title>付钱打赞助商</Title>
+                    {n === 0 && <p className="zt-where">没有能打的</p>}
                     <div className="zt-row">
                         <MoveButton state={state} seat={m.seat} move={sponsorForMoneySkip(m)}>
                             不打了
@@ -531,7 +496,7 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
         case "discardFinalScoring":
             return (
                 <>
-                    <Title>弃一张终局计分卡</Title>
+                    <Title>弃 1 张终局计分卡</Title>
                 </>
             );
         case "finalScore":
@@ -584,6 +549,23 @@ function FinalScoreBody({ state, m }: { state: GameState; m: DecideAct }) {
 
 // ---------- 手动结算工具箱（M2-5） ----------
 
+/**
+ * 工具箱（手动结算）放在单独的小窗里（12-17 13:46）：按住标题栏能拖着走，位置记在浏览器里。
+ * 不占悬浮框的行动栏，开着也能照常点桌面（拿展示区的牌、弃手牌、升级行动卡、放建筑都要点桌面）
+ */
+export function ToolWindow({ state, actor }: { state: GameState; actor: Seat | null }) {
+    const m = useAct((s) => s.mode);
+    if (m === null || m.kind !== "toolkit" || m.seat !== actor) return null;
+    const d = m.decision ? state.pending.find((x) => x.id === m.decision) : undefined;
+    const card = d?.kind === "manual" ? d.card : null;
+    const title = card ? `手动结算「${cardName(card)}」` : "工具箱";
+    return (
+        <FloatWindow storeKey="ark-tool-pos" fallback={() => ({ x: Math.max(16, window.innerWidth - 420), y: 120 })} title={title} label={title} onClose={clearAct} closeLabel="关掉工具箱">
+            <ToolBody state={state} m={m} />
+        </FloatWindow>
+    );
+}
+
 function ToolBody({ state, m }: { state: GameState; m: ToolAct }) {
     const d = m.decision ? state.pending.find((x) => x.id === m.decision) : undefined;
     const card = d?.kind === "manual" ? d.card : null;
@@ -597,7 +579,6 @@ function ToolBody({ state, m }: { state: GameState; m: ToolAct }) {
     );
     return (
         <>
-            <Title>{card ? `手动结算「${cardName(card)}」` : "工具箱"}</Title>
             {card && (
                 <div className="zt-tool-card">
                     <CardThumb id={card} />
@@ -624,18 +605,18 @@ function ToolBody({ state, m }: { state: GameState; m: ToolAct }) {
                 ))}
             </div>
             <div className="zt-row">
-                <button className="lp-btn" disabled={tryOp(manual({ op: "draw", count: 1 })) !== null} onClick={() => send(m.seat, manual({ op: "draw", count: 1 }))}>
-                    从牌库抽 1 张
+                <button className="lp-btn" disabled={tryOp(manual({ op: "draw", count: 1 })) !== null} onClick={() => sendChecked(state, m.seat, manual({ op: "draw", count: 1 }))}>
+                    抽 1 张
                 </button>
-                {subBtn("take", "从展示区拿…", "再点展示区的一张")}
+                {subBtn("take", "拿展示区…", "再点展示区的一张")}
                 {subBtn("discard", "弃手牌…", "再点底部悬浮框里的一张手牌")}
             </div>
             <div className="zt-row">
                 <button className="lp-btn" disabled={tryOp(manual({ op: "break", delta: 1 })) !== null} onClick={() => send(m.seat, manual({ op: "break", delta: 1 }))}>
-                    推休息标记 1 格
+                    休息 +1
                 </button>
                 <button className="lp-btn" disabled={tryOp(manual({ op: "break", delta: -1 })) !== null} onClick={() => send(m.seat, manual({ op: "break", delta: -1 }))}>
-                    退 1 格
+                    休息 −1
                 </button>
                 <small className="zt-x">{b.breakRemaining}</small>
             </div>
@@ -653,11 +634,7 @@ function ToolBody({ state, m }: { state: GameState; m: ToolAct }) {
                     <MoveButton state={state} seat={m.seat} move={manualDone(m.decision)} main>
                         结算完了
                     </MoveButton>
-                ) : (
-                    <button className="lp-btn lp-btn-ghost" onClick={clearAct}>
-                        关掉工具箱
-                    </button>
-                )}
+                ) : null}
             </div>
         </>
     );

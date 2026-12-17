@@ -2,7 +2,7 @@
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
 import { playAnimal, validateAnimalPlay } from "./animals.js";
 import { afterBuilding } from "./build.js";
-import { checkPartnerZoo, checkUniversity, gainPartnerZoo, gainUniversity } from "./association.js";
+import { applyMoreAssociation, checkPartnerZoo, checkUniversity, gainPartnerZoo, gainUniversity, validateMoreAssociation } from "./association.js";
 import { activateWorker } from "./bonuses.js";
 import { continueBreak } from "./breakTrack.js";
 import { applyFinalScore, continueFinalScoring, validateFinalScore } from "./endGame.js";
@@ -101,6 +101,9 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return validateSponsorPlay(state, seat, choice.play, isUpgraded(state, seat, "sponsors"), d.budget);
         case "manual":
             return choice.kind === "manualDone" ? null : "wrong-choice";
+        case "moreAssociation":
+            if (choice.kind !== "moreAssociation") return "wrong-choice";
+            return validateMoreAssociation(state, seat, d, choice);
         case "finalScore":
             if (choice.kind !== "finalScore") return "wrong-choice";
             return validateFinalScore(state, seat, choice.scoringCards, choice.conservation, choice.appeal);
@@ -135,6 +138,7 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         const budget = d.budget - sponsorById(choice.play.card)!.strength;
         if (budget > 0) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, budget });
     }
+    if (choice.kind === "moreAssociation" && d.kind === "moreAssociation") applyMoreAssociation(state, seat, d, choice, events);
     if (choice.kind === "conservation2") {
         if (choice.upgrade !== undefined) {
             state.players[seat].actionSlots.find((a) => a.type === choice.upgrade)!.upgraded = true;

@@ -4,7 +4,9 @@
  * 数字用方舟卡面上的 Espera 字体。最显眼的只有顶上那块"导览牌"（像动物园里的指路牌），其余都安静。
  * 能点的东西：叶绿描边 + 浅绿底。
  */
-.lp {
+.lp,
+.ark,
+.ark-dialog {
   --paper: #f2f8f5;
   --panel: #ffffff;
   --leaf: #1f9d6b;
@@ -22,6 +24,13 @@
   --r-panel: 16px;
   --r-btn: 10px;
 
+  color: var(--ink);
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.lp {
   min-height: 100vh;
   background: var(--paper);
   color: var(--ink);
@@ -165,6 +174,10 @@
 .lp-start-head p {
   color: var(--ink-2);
   font-size: 16px;
+}
+.lp-start-head a {
+  color: var(--leaf-deep);
+  font-weight: 600;
 }
 .lp-start h2 {
   font-size: 18px;

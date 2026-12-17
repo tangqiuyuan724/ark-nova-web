@@ -1,0 +1,229 @@
+/*
+ * 首页。最显眼的是右上那张"门票"：左边大的一联开房间，右边撕下来的副券填房间码。
+ * 房间码用卡面上的 Espera 字体，像票上印的号码。其余都安静：白面板、细线。
+ */
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  align-items: center;
+  gap: 24px 40px;
+  margin-bottom: 28px;
+}
+.home-copy h1 {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  color: var(--leaf-deep);
+}
+.home-copy p {
+  max-width: 26em;
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+.home-notice {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* ---------- 门票 ---------- */
+
+.ticket {
+  --notch: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  border-radius: 18px;
+  background: var(--panel);
+  /* 主券和副券之间的两个半圆缺口 */
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at calc(100% - 200px) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - 200px) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - 200px) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - 200px) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  filter: drop-shadow(0 6px 18px rgb(24 58 48 / 0.12));
+}
+.ticket-main {
+  padding: 22px 24px;
+  border-left: 8px solid var(--leaf);
+  border-radius: 18px 0 0 18px;
+}
+.ticket-main h2 {
+  font-size: 20px;
+  font-weight: 800;
+}
+.ticket-note {
+  margin: 4px 0 16px;
+  color: var(--ink-2);
+}
+.ticket-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ticket-row .lp-btn {
+  padding: 9px 20px;
+  font-size: 15px;
+}
+.ticket-stub {
+  padding: 18px 18px 18px 20px;
+  border-left: 2px dashed var(--line);
+  background: var(--sun-soft);
+  border-radius: 0 18px 18px 0;
+}
+.ticket-join {
+  display: grid;
+  gap: 6px;
+}
+.ticket-join label {
+  font-weight: 700;
+}
+.ticket-code {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1.5px solid #e8d29a;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 26px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ticket-code::placeholder {
+  color: #d9cfae;
+}
+.ticket-code:focus {
+  border-color: var(--leaf);
+  outline: none;
+}
+.ticket-join small {
+  color: #8a6d24;
+  font-size: 12px;
+}
+
+/* ---------- 两个列表 ---------- */
+
+.home-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.home-list {
+  padding: 16px 18px;
+}
+.home-empty {
+  color: var(--ink-2);
+  padding: 6px 0 4px;
+}
+.games {
+  display: grid;
+}
+.games-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.games-row:first-child {
+  border-top: none;
+}
+.games-row.turn {
+  margin: 0 -10px;
+  padding: 10px;
+  border-radius: 12px;
+  border-top-color: transparent;
+  background: var(--sun-soft);
+}
+.games-row.turn + .games-row {
+  border-top-color: transparent;
+}
+.games-row.done {
+  color: var(--ink-2);
+}
+.games-code {
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  color: var(--leaf-deep);
+}
+.games-row.done .games-code {
+  color: var(--ink-2);
+}
+.games-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.games-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.games-player {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.games-player::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--who);
+}
+.games-player.me {
+  font-weight: 700;
+}
+.games-player small {
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.games-meta {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.games-row.turn .games-meta {
+  color: #7a4f00;
+  font-weight: 700;
+}
+.games-meta small {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.games-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.home-also {
+  margin-top: 20px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 900px) {
+  .home-hero,
+  .home-lists {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .ticket {
+    grid-template-columns: 1fr;
+    -webkit-mask: none;
+    mask: none;
+  }
+  .ticket-main {
+    border-radius: 18px 18px 0 0;
+  }
+  .ticket-stub {
+    border-left: none;
+    border-top: 2px dashed var(--line);
+    border-radius: 0 0 18px 18px;
+  }
+  .home-copy h1 {
+    font-size: 34px;
+  }
+}

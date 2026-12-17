@@ -5,11 +5,12 @@
 //   右边窄栏：每个人的概况（点了看他的动物园，分数在卡片上）、日志（M2-6 去掉了单独的分数栏）
 //   做行动时的面板（这次多强、按钮、取消）在顶上那条里（M2-6）
 import { BREAK_TRACK_LENGTH, seatsToAct, toPlayerView, type Seat } from "@ark/engine";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { playerColor } from "./colors";
 import { LogPanel } from "./LogPanel";
-import { actorOf, clearNotice, pickActor, useLocalGame } from "./localGame";
+import { PlaceWindow } from "./table/PlacePanel";
+import { actorOf, clearNotice, leaveGame, pickActor, useLocalGame } from "./localGame";
 import { MovesPanel } from "./MovesPanel";
 import { ResultSheet } from "./ResultSheet";
 import { SignBar } from "./SignBar";
@@ -17,6 +18,9 @@ import { CardZoom } from "./TablePanels";
 import { PlayerMini, Tableau } from "./table/Pieces";
 import { PublicBoard } from "./table/PublicBoard";
 import { TABLE_DECISIONS } from "./table/actMode";
+import { ToolWindow } from "./table/ActPanel";
+import { ConfirmDraw } from "./table/confirm";
+import { useDockActions } from "./table/DockActions";
 import { HandDock } from "./table/HandDock";
 import { useKeepDock } from "./table/keepDock";
 import { usePicks } from "./table/picks";
@@ -29,24 +33,36 @@ export function GameScreen() {
     const notice = useLocalGame((s) => s.notice);
     const viewer = useLocalGame((s) => s.viewer);
     const picked = useLocalGame((s) => s.picked);
+    const online = useLocalGame((s) => s.online !== null);
     const names = start.names;
 
-    const view = useMemo(() => (viewer === "all" ? state : toPlayerView(state, viewer)), [state, viewer]);
+    // 联机时服务器发来的本来就是自己座位的视图（旁观的人是公开视角），不用再过滤
+    const view = useMemo(() => (viewer === "all" || online ? state : toPlayerView(state, viewer === "public" ? null : viewer)), [state, viewer, online]);
     const actor = actorOf(state, viewer, picked);
     const acting = seatsToAct(state);
 
     // 看谁的动物园：点右边的人换；没点过就跟着现在操作的人（某个人的视角下默认是他自己）
     const [focus, setFocus] = useState<Seat | null>(null);
     useEffect(() => setFocus(null), [actor, viewer]);
-    const seat = focus ?? (viewer !== "all" ? viewer : (actor ?? state.turn ?? state.turnOrder[0]));
+    const seat = focus ?? (viewer !== "all" && viewer !== "public" ? viewer : (actor ?? state.turn ?? state.turnOrder[0]));
     const me = view.players[seat];
     // 展示区、手牌里能点的牌（只看真实局面：视图里别人的手牌是背面）
     const picks = usePicks(state, seat, actor);
     const keep = useKeepDock(state, seat, actor);
+    // 底部悬浮框的行动栏：做决定的按钮、行动卡（12-17 13:18）
+    const dock = useDockActions(state, actor, keep?.action ?? null);
+    // 退出放在悬浮框名字上面（12-17 13:36）：本地试玩回开始页，联机回首页（座位留着）
+    const exit = (
+        <button className="lp-btn lp-btn-ghost hd-exit" onClick={leaveGame} title={online ? "回首页。座位还给你留着，从“我的对局”回来" : "回开始页（存档留着）"}>
+            退出
+        </button>
+    );
     // 有桌面上还点不了的决定：把"全部走法"打开（M2-5 起每种决定都能在桌面上点，正常不会打开）
     const onTable: readonly string[] = [...TABLE_DECISIONS, "freeEnclosure", "takeFromDisplay", "takeUniversity", "takePartnerZoo", "conservationTile"];
     const needList = actor !== null && state.pending.some((d) => d.seat === actor && !onTable.includes(d.kind));
     const color = playerColor(seat);
+    const aside = useRef<HTMLElement>(null);
+    useFitSticky(aside);
 
     // 打完了自动打开成绩表；撤销回打完之前就关掉
     const ended = state.phase === "ended";
@@ -57,7 +73,6 @@ export function GameScreen() {
 
     return (
         <>
-            <SignBar state={state} actor={actor} names={names} onShowResult={() => setShowResult(true)} />
             {notice && (
                 <div className={`lp-notice lp-notice-${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>
                     <span>{notice.text}</span>
@@ -88,7 +103,8 @@ export function GameScreen() {
                     </details>
                 </div>
 
-                <aside className="da-aside">
+                <aside className="da-aside" ref={aside}>
+                    <SignBar state={state} actor={actor} names={names} onShowResult={() => setShowResult(true)} />
                     <section className="lp-panel">
                         <PlayerMini view={view} names={names} focus={seat} onPick={setFocus} />
                         {viewer === "all" && acting.length > 1 && (
@@ -111,9 +127,38 @@ export function GameScreen() {
                     <LogPanel names={names} />
                 </aside>
             </div>
-            <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} finalPick={picks.final} keep={keep} breakAt={BREAK_TRACK_LENGTH[view.options.playerCount] - view.board.breakRemaining} breakTotal={BREAK_TRACK_LENGTH[view.options.playerCount]} />
+            <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} finalPick={picks.final} keep={keep} actions={dock.node} urgent={dock.urgent} exit={exit} breakAt={BREAK_TRACK_LENGTH[view.options.playerCount] - view.board.breakRemaining} breakTotal={BREAK_TRACK_LENGTH[view.options.playerCount]} />
             <CardZoom />
+            <ToolWindow state={state} actor={actor} />
+            <PlaceWindow state={state} actor={actor} />
+            <ConfirmDraw />
             {ended && showResult && <ResultSheet result={state.result!} names={names} onClose={() => setShowResult(false)} />}
         </>
     );
+}
+
+/**
+ * 右边那栏比屏幕矮：贴着顶上不动；比屏幕高（日志长了，12-17 18:07）：先跟着页面往上走，走到最下面露出来
+ * （下沿碰到底部悬浮框）再停住。CSS 的 sticky 只会贴顶，所以这里按高度算 top
+ */
+function useFitSticky(ref: React.RefObject<HTMLElement | null>) {
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const page = el.closest<HTMLElement>(".lp") ?? document.documentElement;
+        const fit = () => {
+            const dock = parseFloat(getComputedStyle(page).getPropertyValue("--dock-h")) || 0;
+            el.style.top = `${Math.min(12, window.innerHeight - dock - el.offsetHeight - 12)}px`;
+        };
+        fit();
+        const ro = new ResizeObserver(fit);
+        ro.observe(el);
+        const dock = document.querySelector(".hd");
+        if (dock) ro.observe(dock);
+        window.addEventListener("resize", fit);
+        return () => {
+            ro.disconnect();
+            window.removeEventListener("resize", fit);
+        };
+    }, [ref]);
 }

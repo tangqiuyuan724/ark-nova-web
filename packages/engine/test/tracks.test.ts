@@ -23,7 +23,7 @@ import {
     type Move,
     type PlayerCount,
 } from "../src/ark/index.js";
-import { addAnimal, give, putCard, seeded, settle, started } from "./helpers.js";
+import { addAnimal, give, putCard, seeded, settle, started, walkSeeds } from "./helpers.js";
 
 const me = (s: GameState) => s.players[s.turn!];
 const pendingOf = (s: GameState, kind: string) => s.pending.filter((d) => d.kind === kind);
@@ -90,7 +90,16 @@ describe("声望轨的奖励格（规则书第 9 页）", () => {
         expect(me(s).workers.active).toBe(2);
     });
 
-    it("卡牌 II 从 10 一口气走到 15：11、14 各 +1 保护点，12、15 各 +1 X 标记，13 从声望范围内拿 1 张", () => {
+    it("走到 10：抽 1 张（牌库或声望范围内）", () => {
+        const s = started(2, "tracks");
+        const seat = s.turn!;
+        putCard(s, seat, "cards", 0, true); // 卡牌升到 II 面才能过 9
+        me(s).reputation = 9;
+        gainReputation(s, seat, 1, "测试", []);
+        expect(pendingOf(s, "drawCards")).toMatchObject([{ remaining: 1, range: 5, thenDiscard: 0 }]);
+    });
+
+    it("卡牌 II 从 10 一口气走到 15：11、14 各 +1 保护点，12、15 各 +1 X 标记，13 抽 1 张（牌库或声望范围内）", () => {
         const s = started(2, "tracks");
         const seat = s.turn!;
         putCard(s, seat, "cards", 0, true);
@@ -98,7 +107,7 @@ describe("声望轨的奖励格（规则书第 9 页）", () => {
         gainReputation(s, seat, 5, "测试", []);
         expect(me(s).conservation).toBe(2);
         expect(me(s).xTokens).toBe(2);
-        expect(pendingOf(s, "takeFromDisplay")).toMatchObject([{ range: 6 }]);
+        expect(pendingOf(s, "drawCards")).toMatchObject([{ remaining: 1, range: 6, thenDiscard: 0 }]);
         expect(pendingOf(s, "conservation2")).toHaveLength(1); // 保护点到了 2
     });
 });
@@ -374,7 +383,7 @@ describe("随机走（有了收入和轨道奖励）", () => {
     it.each([2, 3, 4] as PlayerCount[])("%i 人局：随机电脑走 1000 步，每步都过不变量；休息走完、打出过动物", (n) => {
         let breaks = 0;
         let animals = 0;
-        for (const seed of [1, 2]) {
+        for (const seed of walkSeeds([1, 2])) {
             const random = seeded(seed * 97 + n);
             let s = createGame({ playerCount: n }, `tracks-walk-${n}-${seed}`);
             for (let step = 0; step < 1000; step++) {

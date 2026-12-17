@@ -2,8 +2,10 @@
 import { BUILDABLE_TYPES, BUILDINGS, candidatePlacements, createGame, isKeepDecision, applyMove, validateMove, zooMap, type GameState } from "@ark/engine";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { leaveGame, newGame, setStorage, useLocalGame } from "../src/local/localGame";
+
 import { hexCenter } from "../src/local/table/geometry";
-import { clearPlace, hexAtPixel, hexesAt, legalSpots, plan, rotate, rotatePlanned, shapesOf, startBuild, startFree, usePlace } from "../src/local/table/placeMode";
+import { checkAt, clearPlace, confirmBuild, hexAtPixel, hexesAt, legalSpots, nextPlannedRot, pickType, placeableType, plan, rotate, rotatePlanned, shapesOf, startBuild, startFree, usePlace, workingRots } from "../src/local/table/placeMode";
 
 function started(): GameState {
     let s = createGame({ playerCount: 2 }, "place");
@@ -119,6 +121,109 @@ describe("能放的地方", () => {
         const m = usePlace.getState().mode!;
         expect(m.kind).toBe("free");
         expect(m.type).toBe("enclosure2");
+    });
+});
+
+describe("12-17 18:07：最左上那格是锚点，只列放得下的", () => {
+    it.each([...BUILDABLE_TYPES])("%s：每个方向的锚点都是最左边一列最上面那格（转的时候这格不动）", (type) => {
+        for (const shape of shapesOf(type)) {
+            const minQ = Math.min(...shape.map(([q]) => q));
+            expect(minQ).toBe(0);
+            const topInLeft = Math.min(...shape.filter(([q]) => q === 0).map(([, r]) => r));
+            expect(topInLeft).toBe(0);
+        }
+    });
+
+    it("选建筑时挑一个放得下的方向；转向跳过放不下的方向", () => {
+        const s = started();
+        const seat = s.turn!;
+        s.players[seat].money = 50;
+        startBuild(seat);
+        for (const type of BUILDABLE_TYPES) {
+            const m = usePlace.getState().mode!;
+            if (!placeableType(s, m, type)) continue;
+            pickType(type, s);
+            const now = usePlace.getState().mode!;
+            const rots = workingRots(s, now);
+            expect(rots).toContain(now.rot);
+            expect(legalSpots(s, now).length).toBeGreaterThan(0);
+            rotate(1, s);
+            expect(rots).toContain(usePlace.getState().mode!.rot);
+        }
+    });
+
+    it("placeableType 和 legalSpots 对得上：放得下 = 某个方向有能放的位置", () => {
+        const s = started();
+        const seat = s.turn!;
+        s.players[seat].money = 50;
+        startBuild(seat);
+        const m = usePlace.getState().mode!;
+        for (const type of BUILDABLE_TYPES) {
+            const any = shapesOf(type).some((_, rot) => legalSpots(s, { ...m, type, rot } as never).length > 0);
+            expect(placeableType(s, m, type)).toBe(any);
+        }
+    });
+
+    it("建造 I 面放好一个以后，别的位置还是能放（点了换掉），不会因为“只能造一个”全变红", () => {
+        const s = started();
+        const seat = s.turn!;
+        s.players[seat].money = 50;
+        startBuild(seat);
+        pickType("enclosure1", s);
+        const m0 = usePlace.getState().mode!;
+        const spots = legalSpots(s, m0);
+        expect(spots.length).toBeGreaterThan(1);
+        plan({ building: "enclosure1", hexes: spots[0] }, false, spots[0][0], 0);
+        const m1 = usePlace.getState().mode!;
+        expect(checkAt(s, m1, spots[1])).toBeNull();
+        expect(legalSpots(s, m1).length).toBe(spots.length);
+    });
+
+    it("放上去的建筑能不能转（地图上画不画转向图标）和 rotatePlanned 一致", () => {
+        const s = started();
+        const seat = s.turn!;
+        s.players[seat].money = 50;
+        s.players[seat].actionSlots.find((c) => c.type === "build")!.upgraded = true;
+        startBuild(seat);
+        const m0 = usePlace.getState().mode!;
+        for (const hexes of legalSpots(s, { ...m0, type: "enclosure1" } as never).slice(0, 3)) {
+            startBuild(seat);
+            plan({ building: "enclosure1", hexes }, true, hexes[0], 0);
+            const m = usePlace.getState().mode!;
+            if (m.kind !== "build") throw new Error();
+            expect(nextPlannedRot(s, m, 0)).toBeNull(); // 1 格的只有一个方向
+            expect(rotatePlanned(s, 0)).toBe(false);
+        }
+    });
+});
+
+describe("地图上的对勾（12-17 18:21）", () => {
+    it("放好以后点对勾：发出建造指令，退出放建筑；没放东西时点了什么都不做", () => {
+        setStorage(null);
+        leaveGame();
+        newGame({ playerCount: 2, names: ["甲", "乙"], seed: "place-ok" });
+        let st = useLocalGame.getState().state!;
+        while (st.phase === "setup") {
+            const d = st.pending.filter(isKeepDecision)[0];
+            st = applyMove(st, d.seat, { t: "keepCards", keep: d.options.slice(0, 4) }).state;
+        }
+        const seat = st.turn!;
+        st.players[seat].money = 50;
+        useLocalGame.setState({ state: st, steps: [] });
+        startBuild(seat);
+        const empty = usePlace.getState().mode!;
+        if (empty.kind !== "build") throw new Error();
+        expect(confirmBuild(empty)).toBe(false);
+        pickType("enclosure1", st);
+        const spot = legalSpots(st, usePlace.getState().mode!)[0];
+        plan({ building: "enclosure1", hexes: spot }, false, spot[0], 0);
+        const m = usePlace.getState().mode!;
+        if (m.kind !== "build") throw new Error();
+        expect(confirmBuild(m)).toBe(true);
+        expect(usePlace.getState().mode).toBeNull();
+        const after = useLocalGame.getState().state!;
+        expect(after.players[seat].buildings.some((b) => b.type === "enclosure1" && b.hexes.join() === spot.join())).toBe(true);
+        leaveGame();
     });
 });
 

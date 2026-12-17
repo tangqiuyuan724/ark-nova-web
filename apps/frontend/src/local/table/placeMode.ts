@@ -1,5 +1,6 @@
 // 在地图上放建筑的状态（计划第 4 节"建造"那一行）：
-//  - 建造行动：选一种建筑 → 地图上跟着鼠标出现虚影，R 键或滚轮转向 → 点能放的位置加进"这次造的" → II 面可以接着造 → 确定
+//  - 建造行动：选一种建筑 → 地图上跟着鼠标出现虚影，R 键转向 → 点能放的位置加进"这次造的" → II 面可以接着造 → 确定。
+//    放上去的建筑旁边有转向、取消两个小图标（12-17 18:07）；转的时候最左上那格不动（地图上画绿色小十字）
 //  - 免费饲养区（地图左边、奖励板块给的）：建筑固定，点下去就放
 //  - 赞助商牌带的独特建筑：打牌时接着放，点下去就打出这张牌
 // 能不能放、要多少钱，都问引擎的 validateMove（把"这次造的"加上这一个，整条指令一起查），界面不重复写规则。
@@ -19,6 +20,7 @@ import {
 } from "@ark/engine";
 import { create } from "zustand";
 
+import { send } from "../localGame";
 import { takePreX } from "./actMode";
 
 export type PlaceMode =
@@ -63,9 +65,13 @@ export function startManualPlace(seat: Seat) {
     setMode({ kind: "manual", seat, type: null, rot: 0 });
 }
 
-export function pickType(type: BuildingType) {
+/** 选一种建筑：方向挑第一个哪里能放下的（12-17 18:07：不再写"这个方向放不下，转一下"） */
+export function pickType(type: BuildingType, state?: GameState) {
     const m = usePlace.getState().mode;
-    if (m?.kind === "build" || m?.kind === "manual") setMode({ ...m, type, rot: 0 });
+    if (m?.kind !== "build" && m?.kind !== "manual") return;
+    const next = { ...m, type, rot: 0 };
+    const rots = state ? workingRots(state, next) : [];
+    setMode({ ...next, rot: rots[0] ?? 0 });
 }
 
 export function setX(x: number) {
@@ -73,12 +79,32 @@ export function setX(x: number) {
     if (m?.kind === "build") setMode({ ...m, x: Math.max(0, x) });
 }
 
-/** 转一下（顺时针 60°；形状转了以后一样的方向会跳过） */
-export function rotate(step = 1) {
+/**
+ * 转一下（顺时针 60°；形状转了以后一样的方向会跳过）。
+ * 给了 state 就跳过哪里都放不下的方向（都放不下就照常转）
+ */
+export function rotate(step = 1, state?: GameState) {
     const m = usePlace.getState().mode;
     if (m === null || m.type === null) return;
     const n = shapesOf(m.type).length;
-    setMode({ ...m, rot: (((m.rot + step) % n) + n) % n });
+    const ok = state ? new Set(workingRots(state, m)) : null;
+    let r = m.rot;
+    for (let k = 0; k < n; k++) {
+        r = (((r + step) % n) + n) % n;
+        if (ok === null || ok.size === 0 || ok.has(r)) break;
+    }
+    setMode({ ...m, rot: r });
+}
+
+/** 这次造的整条建造指令 */
+export const buildMove = (m: Extract<PlaceMode, { kind: "build" }>): Move => ({ t: "build", x: m.x, builds: m.planned });
+
+/** 确认建造（小窗的"建造"按钮、地图上的对勾都是这个）：发出去，成了就退出放建筑 */
+export function confirmBuild(m: Extract<PlaceMode, { kind: "build" }>): boolean {
+    if (m.planned.length === 0) return false;
+    const ok = send(m.seat, buildMove(m));
+    if (ok) clearPlace();
+    return ok;
 }
 
 export function unplan(i: number) {
@@ -105,7 +131,16 @@ export function plan(spec: BuildSpec, buildII: boolean, at: HexId, rot: number) 
  */
 export function rotatePlanned(state: GameState, i: number): boolean {
     const m = usePlace.getState().mode;
-    if (m?.kind !== "build" || !m.planned[i]) return false;
+    if (m?.kind !== "build") return false;
+    const next = nextPlannedRot(state, m, i);
+    if (next === null) return false;
+    setMode({ ...m, planned: next.planned, anchors: m.anchors.map((a, j) => (j === i ? { at: a.at, rot: next.rot } : a)) });
+    return true;
+}
+
+/** 第 i 个"这次造的"转到下一个能放的方向是什么样；转不了是 null（地图上就不画转向图标） */
+export function nextPlannedRot(state: GameState, m: Extract<PlaceMode, { kind: "build" }>, i: number): { rot: number; planned: BuildSpec[] } | null {
+    if (!m.planned[i] || !m.anchors[i]) return null;
     const { at, rot } = m.anchors[i];
     const type = m.planned[i].building;
     const n = shapesOf(type).length;
@@ -113,17 +148,17 @@ export function rotatePlanned(state: GameState, i: number): boolean {
         const r = (rot + k) % n;
         const hexes = hexesAt(type, r, at);
         const planned = m.planned.map((b, j) => (j === i ? { building: type, hexes } : b));
-        if (validateMove(state, m.seat, { t: "build", x: m.x, builds: planned }) === null) {
-            setMode({ ...m, planned, anchors: m.anchors.map((a, j) => (j === i ? { at, rot: r } : a)) });
-            return true;
-        }
+        if (validateMove(state, m.seat, { t: "build", x: m.x, builds: planned }) === null) return { rot: r, planned };
     }
-    return false;
+    return null;
 }
 
 // ---------- 形状和位置 ----------
 
-/** 一种建筑的每个方向：相对"锚点"（离中心最近的那一格）的偏移。虚影的锚点跟着鼠标 */
+/**
+ * 一种建筑的每个方向：相对"锚点"的偏移。虚影的锚点跟着鼠标，转的时候锚点那格不动。
+ * 锚点是最左上那格：最左边一列里最上面那格（12-17 18:07；以前是离中心最近的那格）
+ */
 const shapeCache = new Map<BuildingType, [number, number][][]>();
 export function shapesOf(type: BuildingType): [number, number][][] {
     const hit = shapeCache.get(type);
@@ -134,13 +169,10 @@ export function shapesOf(type: BuildingType): [number, number][][] {
             const { q, r } = parseHex(c);
             return [q, r] as [number, number];
         });
-        // 锚点：离几何中心最近的那一格（平顶格的像素位置）
-        const px = cells.map(([q, r]) => [1.5 * q, Math.sqrt(3) * (r + q / 2)]);
-        const cx = px.reduce((s, p) => s + p[0], 0) / px.length;
-        const cy = px.reduce((s, p) => s + p[1], 0) / px.length;
         let best = 0;
-        px.forEach((p, i) => {
-            if (Math.hypot(p[0] - cx, p[1] - cy) < Math.hypot(px[best][0] - cx, px[best][1] - cy)) best = i;
+        cells.forEach(([q, r], i) => {
+            const [bq, br] = cells[best];
+            if (q < bq || (q === bq && r < br)) best = i;
         });
         const [aq, ar] = cells[best];
         return cells.map(([q, r]) => [q - aq, r - ar] as [number, number]);
@@ -170,8 +202,12 @@ export function moveFor(mode: PlaceMode, hexes: HexId[]): Move {
 }
 
 export function checkAt(state: GameState, mode: PlaceMode, hexes: HexId[]): RuleError | null {
-    return validateMove(state, mode.seat, moveFor(mode, hexes));
+    // 建造 I 面只造一个：再点一个位置是换掉放好的那个，所以不连着放好的一起查
+    const m = mode.kind === "build" && mode.planned.length > 0 && !buildUpgraded(state, mode.seat) ? { ...mode, planned: [] } : mode;
+    return validateMove(state, mode.seat, moveFor(m, hexes));
 }
+
+const buildUpgraded = (state: GameState, seat: Seat) => state.players[seat].actionSlots.find((c) => c.type === "build")!.upgraded;
 
 /** 当前这种建筑、这个方向，所有能放的位置（每个位置一组格子） */
 export function legalSpots(state: GameState, mode: PlaceMode): HexId[][] {
@@ -183,6 +219,27 @@ export function legalSpots(state: GameState, mode: PlaceMode): HexId[][] {
         if (checkAt(state, mode, hexes) === null) out.push(hexes);
     }
     return out;
+}
+
+/** 当前这种建筑哪些方向地图上能放下（至少一个位置） */
+export function workingRots(state: GameState, mode: PlaceMode): number[] {
+    if (mode.type === null) return [];
+    const out: number[] = [];
+    for (let r = 0; r < shapesOf(mode.type).length; r++) if (canPlace(state, { ...mode, rot: r })) out.push(r);
+    return out;
+}
+
+/** 这种建筑（任何方向）地图上有没有地方放：放建筑的小窗只列能放的（12-17 18:07） */
+export function placeableType(state: GameState, mode: PlaceMode, type: BuildingType): boolean {
+    const m = { ...mode, type } as PlaceMode;
+    for (let r = 0; r < shapesOf(type).length; r++) if (canPlace(state, { ...m, rot: r })) return true;
+    return false;
+}
+
+function canPlace(state: GameState, mode: PlaceMode): boolean {
+    const map = zooMap(state.players[mode.seat].map);
+    for (const h of map.hexes) if (checkAt(state, mode, hexesAt(mode.type!, mode.rot, `${h.q},${h.r}`)) === null) return true;
+    return false;
 }
 
 /** 地图原图上的一点落在哪一格（平顶格，轴坐标四舍五入） */

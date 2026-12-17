@@ -1,0 +1,208 @@
+/*
+ * 房间（开局前）。上面一张大门票印着房间码（和首页的门票一个样子），复制链接在副券上；
+ * 下面左边座位、右边开局设置。座位左边一道玩家颜色，和桌上一致。
+ */
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.room-panel {
+  max-width: 560px;
+  margin: 40px auto;
+  padding: 24px 28px;
+}
+.room-title {
+  margin-bottom: 10px;
+  font-size: 22px;
+  font-weight: 800;
+}
+.room-wait {
+  color: var(--ink-2);
+}
+.room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.room-reconnect {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 0;
+  border-radius: 0;
+}
+
+/* ---------- 门票 ---------- */
+
+.room-ticket {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  border-radius: 18px;
+  background: var(--panel);
+  -webkit-mask:
+    radial-gradient(circle 12px at calc(100% - 260px) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 12px at calc(100% - 260px) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle 12px at calc(100% - 260px) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 12px at calc(100% - 260px) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  filter: drop-shadow(0 6px 18px rgb(24 58 48 / 0.12));
+}
+.room-ticket-main {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  padding: 18px 28px;
+  border-left: 8px solid var(--leaf);
+  border-radius: 18px 0 0 18px;
+}
+.room-ticket-label {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.room-code {
+  font-size: 52px;
+  line-height: 1.1;
+  letter-spacing: 0.2em;
+  color: var(--leaf-deep);
+}
+.room-ticket-stub {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 6px;
+  padding: 16px 22px;
+  border-left: 2px dashed var(--line);
+  border-radius: 0 18px 18px 0;
+  background: var(--sun-soft);
+}
+.room-ticket-stub .lp-btn {
+  padding: 8px 20px;
+  font-size: 15px;
+}
+.room-ticket-stub small {
+  color: #8a6d24;
+}
+
+/* ---------- 座位 ---------- */
+
+.seats {
+  display: grid;
+  gap: 8px;
+}
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px 6px 14px;
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--who);
+  border-radius: 12px;
+}
+.seat.me {
+  background: var(--leaf-soft);
+}
+.seat.empty {
+  border-style: dashed;
+  border-left-style: solid;
+  border-left-color: color-mix(in srgb, var(--who) 30%, transparent);
+  color: var(--ink-2);
+}
+.seat-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+  flex: none;
+}
+.seat-dot.on {
+  background: var(--leaf);
+}
+.seat-name {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-weight: 600;
+}
+.seat.empty .seat-name {
+  font-weight: 400;
+}
+.seat-name small {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 400;
+}
+.room-spectators {
+  margin-top: 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* ---------- 开局设置 ---------- */
+
+.room-opt {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.room-opt:first-of-type {
+  border-top: none;
+}
+label.room-opt {
+  justify-content: flex-start;
+}
+.room-opt input {
+  margin-top: 4px;
+  accent-color: var(--leaf);
+}
+.room-opt small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.room-opt .lp-segment button {
+  padding: 4px 16px;
+  font-size: 14px;
+}
+.room-start {
+  padding: 9px 24px;
+  font-size: 15px;
+}
+.room-error {
+  margin: 12px 0 0;
+}
+
+@media (max-width: 820px) {
+  .room {
+    grid-template-columns: 1fr;
+  }
+  .room-ticket {
+    grid-template-columns: 1fr;
+    -webkit-mask: none;
+    mask: none;
+  }
+  .room-ticket-main {
+    border-radius: 18px 18px 0 0;
+  }
+  .room-ticket-stub {
+    border-left: none;
+    border-top: 2px dashed var(--line);
+    border-radius: 0 0 18px 18px;
+  }
+  .room-code {
+    font-size: 40px;
+  }
+}

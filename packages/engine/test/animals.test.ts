@@ -23,6 +23,7 @@ import {
     type Move,
     type PlayerCount,
 } from "../src/ark/index.js";
+import { walkSeeds } from "./helpers.js";
 
 function seeded(seed: number) {
     let s = seed;
@@ -445,7 +446,7 @@ function placementsFor(s: GameState, seat: number, type: BuildingType, pred: (h:
 describe("随机走（加上动物行动）", () => {
     it.each([2, 3, 4] as PlayerCount[])("%i 人局：随机电脑走 800 步，每步都过不变量，有人打出过动物", (n) => {
         let played = 0;
-        for (const seed of [1, 2, 3]) {
+        for (const seed of walkSeeds([1, 2, 3])) {
             const random = seeded(seed * 7919 + n);
             let s = createGame({ playerCount: n }, `animals-walk-${n}-${seed}`);
             for (let step = 0; step < 800; step++) {

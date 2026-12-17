@@ -17,6 +17,14 @@ import {
     type PlayerCount,
 } from "../src/ark/index.js";
 
+/**
+ * 随机走、随机打完整局的测试平时只跑一小份（12-17 你说测试太慢）：每种人数 1 个种子、1 局。
+ * 要跑全的（每种人数几个种子、每种人数打 4 局），设 ARK_LONG_TESTS=1：npm run test:long
+ */
+export const LONG_TESTS = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ARK_LONG_TESTS === "1";
+/** 随机走用几个种子 */
+export const walkSeeds = (all: number[]): number[] => (LONG_TESTS ? all : all.slice(0, 1));
+
 export function seeded(seed: number) {
     let s = seed;
     return () => {
@@ -102,7 +110,9 @@ export function settle(s: GameState, seat?: number): GameState {
         if (who === undefined) return s;
         const d = s.pending.find((x) => x.seat === who);
         if (d === undefined) return s;
-        const move = getLegalMoves(s, who).find((m) => m.t === "decide");
+        // 协会 II 的"接着做"：答"不做了"（别的待决定照旧挑第一个能走的）
+        const decides = getLegalMoves(s, who).filter((m) => m.t === "decide");
+        const move = decides.find((m) => m.t === "decide" && m.choice.kind === "moreAssociation" && m.choice.task === null && m.choice.donate !== true) ?? decides[0];
         if (move === undefined) throw new Error(`答不了 ${d.kind}`);
         s = applyMove(s, who, move).state;
     }
