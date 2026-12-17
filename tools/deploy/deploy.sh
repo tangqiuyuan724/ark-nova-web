@@ -56,22 +56,70 @@ npm run build -w apps/frontend
 step "部署前先备份存档（服务器上留一份，再传到 OSS）"
 backup_before_deploy
 
+# 贴图（50MB）不跟着每次部署传（12-17 19:13：从 GitHub 往国内服务器传很慢，一次要 20 多分钟）。
+# 放在服务器的 $ARK_ROOT/shared/img，每个版本的 web/img 指过去。贴图有变化（git 里那个文件夹的指纹变了）才传一次
+step "贴图：和服务器上的一样就不传"
+img_tree=$(git rev-parse HEAD:apps/frontend/public/img)
+remote_tree=$(remote "cat $ARK_ROOT/shared/img/.tree 2>/dev/null" || true)
+if [ "$img_tree" = "$remote_tree" ]; then
+    echo "没变，不传"
+else
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+        echo "贴图变了，要传 50MB。从 GitHub 传到国内很慢（可能 20 多分钟）；下次贴图有变化时，先在 Mac 上跑一次 deploy.sh 会快很多"
+    else
+        echo "贴图变了，传一次（50MB）"
+    fi
+    # 先传到 img.new，传完再换上，换的那一下网页上的贴图不会缺
+    git archive --format=tar HEAD:apps/frontend/public/img | remote "set -e
+        mkdir -p $ARK_ROOT/shared
+        rm -rf $ARK_ROOT/shared/img.new $ARK_ROOT/shared/img.old
+        mkdir $ARK_ROOT/shared/img.new
+        tar -x -C $ARK_ROOT/shared/img.new
+        echo $img_tree > $ARK_ROOT/shared/img.new/.tree
+        chmod -R a+rX $ARK_ROOT/shared
+        if [ -d $ARK_ROOT/shared/img ]; then mv $ARK_ROOT/shared/img $ARK_ROOT/shared/img.old; fi
+        mv $ARK_ROOT/shared/img.new $ARK_ROOT/shared/img
+        rm -rf $ARK_ROOT/shared/img.old"
+    echo "传好了"
+fi
+
 step "上传代码和网页 → $ARK_ROOT/releases/$release"
 remote "mkdir -p $ARK_ROOT/releases/$release/web"
-# 代码：贴图在网页里已经有一份（打包时从 public/ 拷进 dist/），代码这份里就不带了，少传 50MB
-git archive --format=tar HEAD -- . ':(exclude)apps/frontend/public/img' | remote "tar -x -C $ARK_ROOT/releases/$release"
+# 代码：服务器上只跑游戏服务器，只传它要的（后端、引擎、部署脚本、依赖清单）；网页的源码用不着（网页是这边打包好的），
+# 再压缩一下。原来 4MB，现在 0.3MB 左右
+git archive --format=tar HEAD -- package.json package-lock.json tsconfig.base.json apps/backend packages tools/deploy apps/frontend/package.json |
+    gzip -9 | remote "tar -xz -C $ARK_ROOT/releases/$release"
+# 网页：打包好的 dist，除了 img（上面单独传）；也压缩。0.35MB 左右
 # COPYFILE_DISABLE=1：别让 Mac 的 tar 夹带 ._ 开头的隐藏文件
-COPYFILE_DISABLE=1 tar -c -C apps/frontend/dist . | remote "tar -x --warning=no-unknown-keyword -C $ARK_ROOT/releases/$release/web"
+web_entries=()
+while IFS= read -r f; do web_entries+=("${f##*/}"); done < <(find apps/frontend/dist -mindepth 1 -maxdepth 1 ! -name img)
+COPYFILE_DISABLE=1 tar -c -C apps/frontend/dist "${web_entries[@]}" | gzip -9 |
+    remote "tar -xz --warning=no-unknown-keyword -C $ARK_ROOT/releases/$release/web"
 
 step "在服务器上装依赖，切换到新版本，重启游戏服务器"
 remote "set -e
     cd $ARK_ROOT/releases/$release
     ln -sfn $ARK_ROOT/data apps/backend/data          # 存档放在 releases 外面，换版本不会丢
-    # 服务器上 npm 用的是国内镜像（npmmirror），新版本的包镜像有时还没同步（12-17 18:35 就缺过 @colyseus/monitor 0.18.8）：
-    # 装不上就改从 npm 官方源再装一次，慢一点但不会缺
-    if ! npm ci --workspace apps/backend --include-workspace-root --no-audit --no-fund --loglevel=error; then
-        echo '国内镜像上缺包，改从 npm 官方源装'
-        npm ci --workspace apps/backend --include-workspace-root --no-audit --no-fund --loglevel=error --registry=https://registry.npmjs.org
+    ln -sfn $ARK_ROOT/shared/img web/img              # 贴图放在 releases 外面，只在有变化时传（上面那一步）
+    install_deps() {
+        # 服务器上 npm 用的是国内镜像（npmmirror），新版本的包镜像有时还没同步（12-17 18:35 就缺过 @colyseus/monitor 0.18.8）：
+        # 装不上就改从 npm 官方源再装一次，慢一点但不会缺
+        if ! npm ci --workspace apps/backend --include-workspace-root --no-audit --no-fund --loglevel=error; then
+            echo '国内镜像上缺包，改从 npm 官方源装'
+            npm ci --workspace apps/backend --include-workspace-root --no-audit --no-fund --loglevel=error --registry=https://registry.npmjs.org
+        fi
+    }
+    # 依赖清单（package-lock.json）和正在跑的版本一样：直接沿用它装好的 node_modules（硬链接，几秒钟，不多占地方）
+    old=$ARK_ROOT/current
+    if [ -d \$old/node_modules ] && cmp -s \$old/package-lock.json package-lock.json; then
+        if cp -al \$old/node_modules node_modules && { [ ! -d \$old/apps/backend/node_modules ] || cp -al \$old/apps/backend/node_modules apps/backend/node_modules; }; then
+            echo '依赖没变，沿用上一个版本装好的'
+        else
+            rm -rf node_modules apps/backend/node_modules
+            install_deps
+        fi
+    else
+        install_deps
     fi
     chmod -R a+rX $ARK_ROOT/releases/$release         # 跑游戏服务器的普通用户 ark、Caddy 都要能读
     ln -sfn $ARK_ROOT/releases/$release $ARK_ROOT/current

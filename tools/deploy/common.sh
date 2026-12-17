@@ -66,7 +66,8 @@ backup_before_deploy() {
 }
 
 # 用 Caddyfile.template 生成方舟这个网站的配置，装到服务器的 /etc/caddy/sites/ark.caddy，
-# 先检查写得对不对，再让 Caddy 重新加载（不会断开正在玩的人，大创也不受影响）。
+# 先检查写得对不对，配置变了才让 Caddy 重新加载（重新加载会把正连着的网页断开一下，大创的也是，网页会自己重连；
+# 配置没变就不加载，平常部署都是这样）。
 # 真正干活的是 caddy-install.sh（和大创那份一样，传到服务器上用 root 跑）
 render_caddy() {
     local site
