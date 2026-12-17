@@ -16,7 +16,7 @@ import {
 } from "@ark/engine";
 import { matchMaker } from "colyseus";
 import appConfig from "../src/app.config.js";
-import { GameRoom, MAX_SPECTATORS, SEAT_TAKEN, SPECTATE_OFF, type Snapshot, type SyncReply, type Undone } from "../src/rooms/GameRoom.js";
+import { GameRoom, MAX_SPECTATORS, SEAT_TAKEN, SPECTATE_OFF, lobbyGames, type Snapshot, type SyncReply, type Undone } from "../src/rooms/GameRoom.js";
 import { replay } from "../src/rooms/replay.js";
 import { store } from "../src/rooms/store.js";
 import { accounts } from "../src/accounts/accountStore.js";
@@ -284,6 +284,108 @@ describe("GameRoom", () => {
         expect(reply.you).toBe(1);
         expect(reply.state!.version).toBe(0);
         await back.leave();
+    });
+
+    it("掉线（合上笔记本、断网）：座位标成不在线；60 秒里凭重连令牌回来，再要一次局面就能接着打（M3-2）", async () => {
+        const { room, clients: [alice, bob] } = await roomWith("Da", "Db");
+        const rb = record(bob);
+        await alice.request("start", {});
+        await until(() => rb.latest.snap !== null, "开局");
+        const bobMeta = () => [...room.state.players.values()].find((p) => p.nickname === "Db")!;
+        // Bob 掉线（不是自己点离开）：服务器留着座位，标成不在线
+        await bob.leave(false);
+        await until(() => !bobMeta().connected, "Bob 标成不在线");
+        // 他掉线的时候 Alice 留了牌：Bob 收不到这条消息
+        const snapA = ((await alice.request("sync")) as SyncReply).state!;
+        const d = snapA.pending.find((x) => x.seat === 0 && isKeepDecision(x))!;
+        await alice.request("move", { move: { t: "keepCards", keep: isKeepDecision(d) ? d.options.slice(0, 4) : [] }, version: 0 });
+        // 60 秒里凭重连令牌回来（网页里 SDK 自动做的就是这个）：还是原来的 sessionId，座位又在线了
+        const token = bob.reconnectionToken;
+        const again = await colyseus.sdk.reconnect(token);
+        expect(again.sessionId).toBe(bob.sessionId);
+        await until(() => bobMeta().connected, "Bob 重连回来");
+        const reply = (await again.request("sync")) as SyncReply;
+        expect(reply.you).toBe(1);
+        expect(reply.state!.version).toBe(1);
+        expect(reply.steps).toHaveLength(1);
+        expect(reply.steps[0].move).toEqual({ t: "keepCards", keep: [HIDDEN, HIDDEN, HIDDEN, HIDDEN] }); // Alice 留了哪几张，Bob 看不到
+    }, 20_000);
+
+    it("打到一半服务器重启（房间被关掉）：凭存档建回来，电脑接着走，打完的成绩和存档重放的一样（M3-2）", async () => {
+        const { room, clients: [alice] } = await roomWith("Za");
+        await alice.request("addBot", {});
+        await alice.request("start", {});
+        const code = room.roomId;
+        // 走一阵：Alice 留牌、随机走几步，电脑自己走
+        const random = randomFrom(7);
+        const playSome = async (client: typeof alice, r: ReturnType<typeof record>, rm: GameRoom, until_: () => boolean) => {
+            const end = Date.now() + 120_000;
+            while (!until_()) {
+                if (Date.now() > end) throw new Error(`打不下去：第 ${rm.state.version} 步`);
+                const snap = r.latest.snap;
+                if (snap === null || snap.state.version !== rm.state.version || !rm.state.acting.includes(snap.you!)) {
+                    await tick(1);
+                    continue;
+                }
+                try {
+                    await client.request("move", { move: pickRandomMove(getLegalMoves(snap.state, snap.you!), random), version: snap.state.version });
+                } catch (e) {
+                    if ((e as { reason?: string }).reason !== "stale-version") throw e;
+                }
+            }
+        };
+        const ra = record(alice);
+        await until(() => ra.latest.snap !== null, "开局");
+        await playSome(alice, ra, room, () => room.state.version >= 60);
+        const before = store.load(code)!.moves.length;
+        expect(before).toBeGreaterThanOrEqual(60);
+
+        // "重启"：房间直接关掉（连着的人被断开），内存里什么都不剩，只剩存档
+        await room.disconnect();
+        await waitUntilGone(code);
+
+        // Alice 回来：凭账户建回房间，还坐原来的座位，局面就是关掉之前那一步
+        const back = await colyseus.sdk.create("game", { resume: code, ...join("Za") });
+        const rebuilt = (await matchMaker.getLocalRoomById(code)) as unknown as GameRoom;
+        const rr = record(back);
+        const reply = (await back.request("sync")) as SyncReply;
+        expect(reply.you).toBe(0);
+        expect(reply.state!.version).toBe(before);
+        expect(reply.steps).toHaveLength(before);
+        rr.latest.snap = { state: reply.state!, step: null, you: reply.you };
+        // 接着打完
+        await playSome(back as unknown as typeof alice, rr, rebuilt, () => rebuilt.state.phase === "ended");
+        await tick(20);
+        expect(replay(store.load(code)!).state.result).toEqual(fullOf(rebuilt).result);
+        expect(fullOf(rebuilt).result).not.toBeNull();
+        await back.leave();
+    }, 180_000);
+
+    it("正在进行的对局：开了局、有人在线的才列；关了旁观的只有座位上的人、管理员看得到（M3-2）", async () => {
+        const { room, clients: [alice] } = await roomWith("Ea", "Eb");
+        const idOf = (name: string) => accounts.sessionAccount(sessionOf(name))!.id;
+        expect(lobbyGames({ id: idOf("Ea"), admin: false }).some((g) => g.code === room.roomId)).toBe(false); // 还没开局
+        await alice.request("start", {});
+        const forA = lobbyGames({ id: idOf("Ea"), admin: false }).find((g) => g.code === room.roomId)!;
+        expect(forA).toMatchObject({ mine: true, allowSpectate: true, spectators: 0 });
+        expect(forA.players.map((p) => p.nickname)).toEqual(["Ea", "Eb"]);
+        expect([...forA.acting].sort()).toEqual([0, 1]);
+        const stranger = { id: idOf("Ec"), admin: false };
+        expect(lobbyGames(stranger).find((g) => g.code === room.roomId)?.mine).toBe(false);
+        await alice.request("setSpectate", { allow: false });
+        expect(lobbyGames(stranger).some((g) => g.code === room.roomId)).toBe(false);
+        expect(lobbyGames({ id: stranger.id, admin: true }).some((g) => g.code === room.roomId)).toBe(true);
+    });
+
+    it("弃了的局建不回来（M3-2）", async () => {
+        const { room, clients: [alice, bob] } = await roomWith("Ya", "Yb");
+        await alice.request("start", {});
+        const code = room.roomId;
+        await alice.leave();
+        await bob.leave();
+        await waitUntilGone(code);
+        store.abandon(code);
+        await expect(colyseus.sdk.create("game", { resume: code, ...join("Ya") })).rejects.toThrow();
     });
 
     it("随机打完整局（2 个人 + 2 个电脑 + 1 个旁观）：每个人收到的消息里没有他不该知道的牌；存档重放出一样的结果", async () => {

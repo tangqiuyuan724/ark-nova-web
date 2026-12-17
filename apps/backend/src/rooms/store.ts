@@ -243,6 +243,12 @@ export class GameStore {
         }));
     }
 
+    /** 一局开局的时间（SQLite 记的 UTC）；没有这一局是 null */
+    createdAt(code: string): string | null {
+        const row = this.db.prepare("SELECT created_at FROM games WHERE code = ?").get(code) as { created_at: string } | undefined;
+        return row?.created_at ?? null;
+    }
+
     /** 这个房间码有没有存档 */
     has(code: string): boolean {
         return this.db.prepare("SELECT 1 FROM games WHERE code = ?").get(code) !== undefined;
