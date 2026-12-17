@@ -348,13 +348,13 @@ describe("动物 II（规则书第 13 页）", () => {
         expect(r3.state.board.display.every((c) => c !== null)).toBe(true);
     });
 
-    it("规则书的例子：强度 5 先 +1 声望（3 → 4），第 3 格就进了范围", () => {
+    it("规则书的例子：强度 5 先 +1 声望（3 → 4），第 3 格就进了范围；+1 声望总是拿，不用选（12-18 00:49）", () => {
         const s = animalsAt(5, true);
         const seat = s.turn!;
         me(s).reputation = 3; // 范围第 1~2 格
         toDisplay(s, 2, "405");
-        expect(err(s, animals(play("405", START_ENCLOSURE, 2)))).toBe("out-of-range");
-        const r = applyMove(s, seat, animals(play("405", START_ENCLOSURE, 2), 0, true));
+        expect(err(s, animals(play("405", START_ENCLOSURE, 2)))).toBeNull();
+        const r = applyMove(s, seat, animals(play("405", START_ENCLOSURE, 2)));
         expect(r.state.players[seat].reputation).toBe(4);
         expect(r.events).toContainEqual(expect.objectContaining({ type: "animalPlayed", from: 2, cost: 8 + 3 }));
     });

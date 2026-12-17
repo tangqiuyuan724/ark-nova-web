@@ -1,6 +1,6 @@
 // 赞助商牌效果（M5）：一张牌一个对象，写着它管牌上哪几类效果、在哪些时机做什么。
 // 牌上的某类效果（打出时 / 被动 / 收入 / 终局）有了这里的实现就是自动；没有的照旧走手动结算（manual.ts）。
-import type { Tag } from "../../content/index.js";
+import type { AnimalCard, Tag } from "../../content/index.js";
 import type { GameEvent, GameState, Seat } from "../../types.js";
 
 export type SponsorEffectType = "immediate" | "passive" | "income" | "endgame";
@@ -18,6 +18,16 @@ export interface SponsorEffect {
     covers: SponsorEffectType[];
     /** 休息第 ⑤ 步收入 */
     income?(ctx: SponsorContext): void;
+    /** 打出这张牌时（"打出时"的效果，M5-3 起）。在打赞助商的先后那一排里是一项（"effect"） */
+    onPlay?(ctx: SponsorContext): void;
+    /**
+     * 主人打出一只动物时（不看图标，看这只动物，M5-3：世界动物园协会特别任务）。在打动物的先后那一排里和图标触发一样是一项
+     */
+    animal?: {
+        applies(state: GameState, owner: Seat, animal: AnimalCard): boolean;
+        chip(animal: AnimalCard): TriggerChip;
+        on(ctx: SponsorContext, animal: AnimalCard): void;
+    };
     /**
      * 有牌放进某个动物园、打出了图标（M5-1）。scope：any = 任何人的动物园都算；own = 只算主人自己的。
      * icons：这次打出的图标，一个图标一项（一张牌两个研究图标就是两项）。tags：管哪几种图标。
@@ -28,7 +38,7 @@ export interface SponsorEffect {
         tags: readonly Tag[];
         chip(icons: readonly Tag[]): TriggerChip;
         /** 有些要牌上还有标记才做（霍加狓马厩） */
-        active?(state: GameState, owner: Seat, card: string): boolean;
+        active?(state: GameState, owner: Seat, card: string, icons: readonly Tag[], placed: boolean): boolean;
         on(ctx: SponsorContext & { by: Seat; icons: readonly Tag[] }): void;
     };
 }

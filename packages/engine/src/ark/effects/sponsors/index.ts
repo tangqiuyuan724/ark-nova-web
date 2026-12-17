@@ -1,18 +1,22 @@
 // 赞助商牌效果的总表（M5）。一张牌的某类效果在这里有实现就是自动，没有的还是手动结算。
 import { UNIQUE_BUILDING_OF } from "../../buildings.js";
-import { animalById, sponsorById, type SponsorCard, type Tag } from "../../content/index.js";
+import { animalById, sponsorById, type AnimalCard, type SponsorCard, type Tag } from "../../content/index.js";
 import type { GameEvent, GameState, Seat } from "../../types.js";
 import { ANY_ZOO_EFFECTS } from "./anyZoo.js";
 import { INCOME_EFFECTS } from "./income.js";
 import { OWN_ZOO_EFFECTS } from "./ownZoo.js";
+import { RULE_EFFECTS } from "./ruleEffects.js";
+import { WAZA_EFFECTS } from "./waza.js";
 import type { SponsorEffect, SponsorEffectType, TriggerChip } from "./types.js";
 
 export * from "./types.js";
 export { SIDE_ENTRANCE_MONEY, sideEntranceIncome, sponsorshipMoney } from "./income.js";
 export { PERCEPTION_2 } from "./ownZoo.js";
+export { finishAnimalsAction, wazaReveal } from "./waza.js";
+export * from "./rules.js";
 
 /** 一张牌可能好几个文件各管一类（比如 201 的收入在 income.ts，打出时在别处），合在一起 */
-const FILES: Record<string, SponsorEffect>[] = [INCOME_EFFECTS, ANY_ZOO_EFFECTS, OWN_ZOO_EFFECTS];
+const FILES: Record<string, SponsorEffect>[] = [INCOME_EFFECTS, ANY_ZOO_EFFECTS, OWN_ZOO_EFFECTS, RULE_EFFECTS, WAZA_EFFECTS];
 export const SPONSOR_EFFECTS: Record<string, SponsorEffect[]> = {};
 for (const file of FILES)
     for (const [id, effect] of Object.entries(file)) (SPONSOR_EFFECTS[id] ??= []).push(effect);
@@ -69,11 +73,12 @@ export function playedIcons(cardId: string): Tag[] {
 type IconTrigger = NonNullable<SponsorEffect["icons"]>;
 
 /** owner 的这张赞助商牌，这几个图标会不会触发它（触发了的那几个效果） */
-function triggersOf(state: GameState, owner: Seat, id: string, icons: readonly Tag[], by: Seat): IconTrigger[] {
+/** placed：这张牌（这几个图标）已经放进动物园了没有（探险家要看图标是不是第一次有，M5-3） */
+function triggersOf(state: GameState, owner: Seat, id: string, icons: readonly Tag[], by: Seat, placed: boolean): IconTrigger[] {
     return (SPONSOR_EFFECTS[id] ?? [])
         .map((e) => e.icons)
         .filter((t): t is IconTrigger => t !== undefined)
-        .filter((t) => (t.scope === "any" || owner === by) && icons.some((i) => t.tags.includes(i)) && (t.active?.(state, owner, id) ?? true));
+        .filter((t) => (t.scope === "any" || owner === by) && icons.some((i) => t.tags.includes(i)) && (t.active?.(state, owner, id, icons, placed) ?? true));
 }
 
 /**
@@ -82,23 +87,42 @@ function triggersOf(state: GameState, owner: Seat, id: string, icons: readonly T
  */
 export function triggerItems(state: GameState, seat: Seat, cardId: string): string[] {
     const icons = playedIcons(cardId);
-    if (icons.length === 0) return [];
+    const animal = animalById(cardId);
     const own = [...state.players[seat].sponsors];
     if (sponsorById(cardId) !== undefined && !own.includes(cardId)) own.push(cardId);
-    return own.filter((id) => triggersOf(state, seat, id, icons, seat).length > 0).map((id) => `sponsor:${id}`);
+    return own
+        .filter((id) => (icons.length > 0 && triggersOf(state, seat, id, icons, seat, false).length > 0) || (animal !== undefined && animalHooksOf(state, seat, id, animal).length > 0))
+        .map((id) => `sponsor:${id}`);
+}
+
+type AnimalHook = NonNullable<SponsorEffect["animal"]>;
+const animalHooksOf = (state: GameState, owner: Seat, id: string, animal: AnimalCard): AnimalHook[] =>
+    (SPONSOR_EFFECTS[id] ?? []).map((e) => e.animal).filter((h): h is AnimalHook => h !== undefined && h.applies(state, owner, animal));
+
+/** 这张赞助商牌有没有"打出时"要做的（在打它的先后那一排里是 "effect"） */
+export const hasOnPlay = (id: string) => (SPONSOR_EFFECTS[id] ?? []).some((e) => e.onPlay);
+
+/** 做这张赞助商牌"打出时"的效果 */
+export function runOnPlay(state: GameState, seat: Seat, id: string, events: GameEvent[]) {
+    for (const e of SPONSOR_EFFECTS[id] ?? []) e.onPlay?.({ state, owner: seat, card: id, events });
 }
 
 /** "先后"那一排里一个赞助商触发怎么显示 */
 export function triggerChip(id: string, cardId: string): TriggerChip {
     const icons = playedIcons(cardId);
     const t = (SPONSOR_EFFECTS[id] ?? []).map((e) => e.icons).find((x) => x && icons.some((i) => x.tags.includes(i)));
-    return t ? t.chip(icons) : {};
+    if (t) return t.chip(icons);
+    const animal = animalById(cardId);
+    const h = animal && (SPONSOR_EFFECTS[id] ?? []).map((e) => e.animal).find((x) => x !== undefined);
+    return h && animal ? h.chip(animal) : {};
 }
 
 /** 做"先后"那一排里的一个赞助商触发 */
 export function runTriggerItem(state: GameState, seat: Seat, id: string, cardId: string, events: GameEvent[]) {
     const icons = playedIcons(cardId);
-    for (const t of triggersOf(state, seat, id, icons, seat)) t.on({ state, owner: seat, card: id, by: seat, icons, events });
+    for (const t of triggersOf(state, seat, id, icons, seat, true)) t.on({ state, owner: seat, card: id, by: seat, icons, events });
+    const animal = animalById(cardId);
+    if (animal) for (const h of animalHooksOf(state, seat, id, animal)) h.on({ state, owner: seat, card: id, events }, animal);
 }
 
 /**
@@ -111,7 +135,7 @@ export function iconsPlayed(state: GameState, by: Seat, icons: readonly Tag[], e
     for (let k = skipBy ? 1 : 0; k < n; k++) {
         const owner = ((by + k) % n) as Seat;
         for (const id of state.players[owner].sponsors) {
-            for (const t of triggersOf(state, owner, id, icons, by)) t.on({ state, owner, card: id, by, icons, events });
+            for (const t of triggersOf(state, owner, id, icons, by, true)) t.on({ state, owner, card: id, by, icons, events });
         }
     }
 }

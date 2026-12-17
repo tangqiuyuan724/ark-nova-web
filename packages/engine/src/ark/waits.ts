@@ -23,7 +23,9 @@ export function decisionWait(state: GameState, d: Decision): DecisionWait | null
     // 终局计分：自己弃完终局计分卡才能填分（12-17 22:13 起别的决定不用等弃牌；大家都弃完才能结束回合，turn.ts）
     if (d.kind === "finalScore" && others.some((x) => x.kind === "discardFinalScoring")) return "finalDiscard";
     // 上一只动物的能力（狩猎留哪张、日光浴卖哪几张……）做完才打下一只（M4-2）
-    if (d.kind === "playAnimal" && abilityPending(state, d.seat)) return "ability";
+    if (d.kind === "playAnimal" && (abilityPending(state, d.seat) || others.some((x) => x.kind === "animalEffects"))) return "ability";
+    // 上一样带出来的决定（排在它前面的）做完才点下一样（12-18 00:53）
+    if (d.kind === "animalEffects" && state.pending.slice(0, state.pending.indexOf(d)).some((x) => x.seat === d.seat && tierOf(x) === 0)) return "ability";
     // 协会 II 接着做：这次任务带出来的决定（保护点奖励、地图左边标记的免费饲养区、拿大学……）都答完才能接着做（12-17 22:02）
     if (d.kind === "moreAssociation" && others.some((x) => tierOf(x) === 0)) return "associationEffects";
     // 倍数标记再做一次、"做完以后"的：这次行动带出来的都做完才做（M4-4）

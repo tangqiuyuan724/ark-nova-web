@@ -15,6 +15,7 @@ import { reputationRange } from "./display.js";
 import { zooMap } from "./content/maps/index.js";
 import { CONTINENT_TAGS, projectIconCount } from "./icons.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
+import { MIGRATION_CP, owns, WILDCARD_SPONSORS } from "./effects/sponsors/rules.js";
 import type { GameEvent, GameState, PlayerState, ProjectState, ProjectSupport, RuleError, Seat } from "./types.js";
 
 /** 场上的项目（上方 + 下方基础项目）里找这张 */
@@ -42,8 +43,14 @@ export function validateSupport(state: GameState, seat: Seat, s: ProjectSupport,
 
     if (!Number.isInteger(s.slot) || s.slot < 0 || s.slot >= card.slots.length) return "wrong-choice";
     if (checkOrder(s.order, projectEffectItems(card, s.slot)) !== null) return "wrong-choice";
+    if (s.wildcard !== undefined) {
+        if (card.type !== "Base" || !(WILDCARD_SPONSORS as readonly string[]).includes(s.wildcard) || !owns(p, s.wildcard)) return "wrong-choice";
+        if ((p.sponsorTokens?.[s.wildcard] ?? 0) < 1) return "wrong-choice";
+    }
     if (onBoard !== undefined) {
-        if (onBoard.tokens.includes(seat)) return "already-supported";
+        // 迁徙记录（224）：放归野外项目能支持好几次（M5-3）
+        const again = card.type === "Release" && owns(p, "224");
+        if (onBoard.tokens.includes(seat) && !again) return "already-supported";
         if (onBoard.tokens[s.slot] !== null) return "slot-taken";
     }
     const left = zooMap(p.map).leftSide;
@@ -74,7 +81,9 @@ export function checkCondition(p: PlayerState, card: ProjectCard, s: ProjectSupp
         }
         default: {
             if (s.release !== undefined) return "wrong-choice";
-            return projectIconCount(p, card.tag) >= (slot.indicator ?? 0) ? null : "condition-not-met-project";
+            // 全球繁育计划、育种计划的标记当 1 个图标（M5-3）
+            const extra = s.wildcard !== undefined ? 1 : 0;
+            return projectIconCount(p, card.tag) + extra >= (slot.indicator ?? 0) ? null : "condition-not-met-project";
         }
     }
 }
@@ -90,6 +99,12 @@ export function supportProject(state: GameState, seat: Seat, s: ProjectSupport, 
     events.push({ type: "projectSupported", seat, card: s.card, slot: s.slot, token: s.token });
 
     if (s.release !== undefined) releaseAnimal(state, seat, s.release, events);
+    if (s.wildcard !== undefined) {
+        p.sponsorTokens![s.wildcard] -= 1;
+        events.push({ type: "sponsorTokenUsed", seat, card: s.wildcard });
+    }
+    // 迁徙记录（224）：支持放归野外 +1 保护点（M5-3）
+    if (card.type === "Release" && owns(p, "224")) gainConservation(state, seat, MIGRATION_CP, "赞助商 224", events);
 
     // 那一档的奖励、地图左边标记的奖励按自己挑的顺序拿（12-17 22:46）
     const why = `保护项目 ${s.card}`;

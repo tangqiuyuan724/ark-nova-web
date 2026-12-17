@@ -30,7 +30,7 @@ import { reputationRange } from "./display.js";
 import { FINAL_SCORING_MAX_PER_CARD } from "./endGame.js";
 import { gainReputation } from "./resources.js";
 import { validateSponsorPlay } from "./sponsors.js";
-import { applyMove } from "./move.js";
+import { applyMove, validateMove } from "./move.js";
 import { isUpgraded, owesVenom, strengthOf, validateEndTurn, withBorrowed } from "./turn.js";
 import { isKeepDecision, type ActionType, type AssociationTask, type Decision, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
@@ -57,7 +57,7 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                 case "keepCards":
                     return [];
                 case "takeFromDisplay": {
-                    const slots = takeableSlots(state, d.range);
+                    const slots = takeableSlots(state, d.range, d.smallAnimal === true);
                     if (slots.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot: null } }];
                     return slots.map((slot) => ({ t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot } }));
                 }
@@ -69,11 +69,15 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                 case "discardCards":
                     return combinations(state.players[seat].hand, d.count).map((cards) => ({ t: "decide", id: d.id, choice: { kind: "discardCards", cards } }));
                 case "playAnimal":
-                    return [null, ...animalPlayOptions(state, seat, isUpgraded(state, seat, "animals"))].map((play) => ({
-                        t: "decide",
-                        id: d.id,
-                        choice: { kind: "playAnimal", play },
-                    }));
+                    return [null, ...animalPlayOptions(state, seat, isUpgraded(state, seat, "animals"))]
+                        .map((play): Move => ({ t: "decide", id: d.id, choice: { kind: "playAnimal", play } }))
+                        .filter((m) => !d.waza || validateMove(state, seat, m) === null);
+                case "archaeologist":
+                    return [null, ...d.options].map((bonus) => ({ t: "decide", id: d.id, choice: { kind: "archaeologist", bonus } }));
+                case "wazaSize":
+                    return (["small", "large"] as const).map((size) => ({ t: "decide", id: d.id, choice: { kind: "wazaSize", size } }));
+                case "animalEffects":
+                    return d.items.map((item) => ({ t: "decide", id: d.id, choice: { kind: "animalEffect", item } }));
                 case "upgradeAction":
                     return state.players[seat].actionSlots
                         .filter((c) => !c.upgraded)

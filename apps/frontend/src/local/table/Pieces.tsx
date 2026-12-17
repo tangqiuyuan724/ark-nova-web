@@ -77,10 +77,11 @@ const TAG_ROWS: readonly (readonly Tag[])[] = [
  *   钱、收入（休息时拿多少：吸引力那一格的 + 贩售亭）、吸引力、保护点、声望、X 标记、手牌、能用的工人 / 一共几个
  *   动物园里的图标：每种几个（没有的淡掉）
  */
-export function PlayerMini({ view, names, focus, onPick }: { view: GameState; names: Names; focus: Seat; onPick?: (s: Seat) => void }) {
+/** order：从上到下的座位，自己的永远在第一个（12-18 00:40），后面按行动顺序；没给就按行动顺序 */
+export function PlayerMini({ view, names, focus, onPick, order }: { view: GameState; names: Names; focus: Seat; onPick?: (s: Seat) => void; order?: readonly Seat[] }) {
     return (
         <ol className="pm">
-            {view.turnOrder.map((seat) => {
+            {(order ?? view.turnOrder).map((seat) => {
                 const p = view.players[seat];
                 const on = seat === focus;
                 const turn = view.turn === seat;

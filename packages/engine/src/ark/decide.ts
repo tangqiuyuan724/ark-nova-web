@@ -1,6 +1,10 @@
 // 待决定。按 id 认；同一个人的几个决定可以自己挑先后。
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
-import { moveAnimalIn, playAnimal, validateAnimalPlay, validateMoveInAll } from "./animals.js";
+import { continueAnimalEffects, moveAnimalIn, playAnimal, runAnimalItems, validateAnimalPlay, validateMoveInAll } from "./animals.js";
+import { finishAnimalsAction, isSmall, wazaReveal } from "./effects/sponsors/index.js";
+import { takeMapBonus } from "./bonuses.js";
+import { DISPLAY_SIZE } from "./constants.js";
+import { animalById } from "./content/index.js";
 import { afterBuilding } from "./build.js";
 import { applyMoreAssociation, checkPartnerZoo, checkUniversity, gainPartnerZoo, gainUniversity, validateMoreAssociation } from "./association.js";
 import { activateWorker } from "./bonuses.js";
@@ -31,8 +35,15 @@ export { abilityPending, decisionWait, extraActionFor, isFollowUp, type Decision
 import { abilityPending, decisionWait } from "./waits.js";
 
 /** 展示区里在范围内、有牌的格子（0 起） */
-export function takeableSlots(state: GameState, range: number): number[] {
-    return state.board.display.slice(0, range).flatMap((c, i) => (c === null ? [] : [i]));
+export function takeableSlots(state: GameState, range: number, smallAnimal = false): number[] {
+    return state.board.display.slice(0, range).flatMap((c, i) => {
+        if (c === null) return [];
+        if (smallAnimal) {
+            const a = animalById(c);
+            if (a === undefined || !isSmall(a)) return []; // 世界动物园协会小型动物计划：只能拿小型动物（M5-3）
+        }
+        return [i];
+    });
 }
 
 export function validateDecide(state: GameState, seat: Seat, id: string, choice: DecisionChoice): RuleError | null {
@@ -82,11 +93,11 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return "wrong-choice"; // 开局选牌用 keepCards 指令
         case "takeFromDisplay": {
             if (choice.kind !== "takeFromDisplay") return "wrong-choice";
-            const slots = takeableSlots(state, d.range);
+            const slots = takeableSlots(state, d.range, d.smallAnimal === true);
             if (choice.slot === null) return slots.length === 0 ? null : "wrong-choice";
             if (choice.slot < 0 || choice.slot >= d.range) return "out-of-range";
             if (state.board.display[choice.slot] === null) return "empty-slot";
-            return null;
+            return slots.includes(choice.slot) ? null : "wrong-choice";
         }
         case "drawCards":
             if (choice.kind !== "drawCards") return "wrong-choice";
@@ -97,7 +108,21 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
         case "playAnimal":
             if (choice.kind !== "playAnimal") return "wrong-choice";
             if (choice.play === null) return null;
+            if (d.waza) {
+                // 世界动物园协会小型动物计划（M5-3）：只能从手牌打小型动物
+                const a = animalById(choice.play.card);
+                if (choice.play.from !== "hand" || a === undefined || !isSmall(a)) return "wrong-choice";
+            }
             return validateAnimalPlay(state, seat, choice.play, isUpgraded(state, seat, "animals"));
+        case "archaeologist":
+            if (choice.kind !== "archaeologist") return "wrong-choice";
+            return choice.bonus === null || d.options.includes(choice.bonus) ? null : "wrong-choice";
+        case "wazaSize":
+            if (choice.kind !== "wazaSize") return "wrong-choice";
+            return choice.size === "small" || choice.size === "large" ? null : "wrong-choice";
+        case "animalEffects":
+            if (choice.kind !== "animalEffect") return "wrong-choice";
+            return d.items.includes(choice.item) ? null : "wrong-choice";
         case "upgradeAction": {
             if (choice.kind !== "upgradeAction") return "wrong-choice";
             const c = state.players[seat].actionSlots.find((a) => a.type === choice.card);
@@ -138,8 +163,18 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
 
 export function applyDecide(state: GameState, seat: Seat, id: string, choice: DecisionChoice): GameEvent[] {
     const d = findDecision(state, seat, id)!;
+    const at = state.pending.indexOf(d);
     state.pending = state.pending.filter((x) => x !== d);
     const events: GameEvent[] = [];
+    if (d.kind === "animalEffects" && choice.kind === "animalEffect") {
+        // 结算点的这一样；它带出来的决定（育儿袋放哪几张……）和剩下的几样放回原来的位置，排在后面的决定前面（12-18 00:53）
+        const before = state.pending.length;
+        const card = animalById(d.card)!;
+        const ownAppeal = runAnimalItems(state, seat, card, [choice.item], d.ownAppeal, events);
+        continueAnimalEffects(state, seat, card, d.items.filter((i) => i !== choice.item), ownAppeal, events);
+        state.pending.splice(at, 0, ...state.pending.splice(before));
+        return events;
+    }
     if (isAbilityDecision(d)) {
         applyAbilityDecision(state, seat, d, choice, events);
         return events;
@@ -214,10 +249,17 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         events.push({ type: "built", seat, building, hexes: [...hexes], cost: 0 });
         afterBuilding(state, seat, { building, hexes }, events);
     }
-    if (choice.kind === "playAnimal" && d.kind === "playAnimal" && choice.play !== null) {
-        playAnimal(state, seat, choice.play, events);
-        if (d.remaining > 1) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining: d.remaining - 1 });
+    if (choice.kind === "playAnimal" && d.kind === "playAnimal") {
+        if (choice.play !== null) playAnimal(state, seat, choice.play, events);
+        if (d.waza) {
+            // 世界动物园协会小型动物计划（M5-3）：打了再从展示区拿 1 张小型动物（有的话）
+            if (choice.play !== null && takeableSlots(state, DISPLAY_SIZE, true).length > 0)
+                state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "takeFromDisplay", range: DISPLAY_SIZE, smallAnimal: true });
+        } else if (choice.play !== null && d.remaining > 1) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining: d.remaining - 1 });
+        else finishAnimalsAction(state, seat);
     }
+    if (choice.kind === "archaeologist" && choice.bonus !== null) takeMapBonus(state, seat, choice.bonus, "赞助商 221", events);
+    if (choice.kind === "wazaSize") wazaReveal(state, seat, choice.size, events);
     if (choice.kind === "finalScore") applyFinalScore(state, seat, choice.scoringCards, choice.conservation, choice.appeal, events);
     if (choice.kind === "moveIn" && d.kind === "moveIn") {
         const b = moveInBuilding(state, seat, d)!;

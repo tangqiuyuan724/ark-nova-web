@@ -11,6 +11,7 @@
 // 能不能放、要多少钱，都问引擎的 validateMove（把"这次造的"加上这一个，整条指令一起查），界面不重复写规则。
 import {
     BUILDINGS,
+    engineerExtra,
     parseHex,
     sponsorById,
     sponsorPlayItems,
@@ -27,7 +28,8 @@ import {
 import { create } from "zustand";
 
 import { send, useLocalGame } from "../localGame";
-import { stageOrSend } from "./effectStage";
+import { clearStage, stageOrSend } from "./effectStage";
+import { sendChecked } from "./confirm";
 import { clearAct, takePreX } from "./actMode";
 
 export type PlaceMode =
@@ -151,17 +153,26 @@ export function unplan(i: number) {
     if (m?.kind === "build") setMode({ ...m, planned: m.planned.filter((_, j) => j !== i), anchors: m.anchors.filter((_, j) => j !== i) });
 }
 
-export function plan(spec: BuildSpec, buildII: boolean, at: HexId, rot: number) {
+export function plan(spec: BuildSpec, buildII: boolean, at: HexId, rot: number, state?: GameState) {
     const m = usePlace.getState().mode;
     if (m?.kind !== "build") return;
-    // I 面只能造一个：新选的替掉原来的；II 面接着加，加完回到"选建筑"
+    // I 面只能造一个：新选的替掉原来的；II 面接着加，加完回到"选建筑"。
+    // 工程师（217，M5-3）：再放一个和放好的一样的，是多造的那 1 个，接着加
     const anchor = { at, rot };
+    const add = buildII || (state !== undefined && engineerCanAdd(state, m, spec.building));
     setMode({
         ...m,
-        planned: buildII ? [...m.planned, spec] : [spec],
-        anchors: buildII ? [...m.anchors, anchor] : [anchor],
+        planned: add ? [...m.planned, spec] : [spec],
+        anchors: add ? [...m.anchors, anchor] : [anchor],
         type: buildII ? null : m.type,
     });
+}
+
+/** 工程师：这次造的里再加一个 type 是不是"多造的那 1 个"（放好的里有这种、还没多造过、不是特殊饲养区） */
+export function engineerCanAdd(state: GameState, m: Extract<PlaceMode, { kind: "build" }>, type: BuildingType): boolean {
+    if (!m.planned.some((b) => b.building === type)) return false;
+    const extra = engineerExtra(state.players[m.seat], [...m.planned, { building: type, hexes: [] }]);
+    return extra === type;
 }
 
 /**
@@ -227,20 +238,17 @@ export function commitOne(m: OnePlace, hexes: HexId[] | null = spotHexes(m)): bo
         const state = useLocalGame.getState().state!;
         if (validateMove(state, m.seat, moveFor(m, hexes)) !== null) return send(m.seat, moveFor(m, hexes)); // 发不出去：照常报原因
         const items = sponsorPlayItems(state, m.seat, sponsorById(m.card)!);
-        if (items.length >= 2) {
-            clearPlace();
-            return stageOrSend(m.seat, m.card, items, (order) => {
-                const ok = send(m.seat, withOrder(moveFor(m, hexes), order));
-                if (ok && !m.decision) clearAct();
-                return ok;
-            });
-        }
+        clearPlace();
+        // 要翻开牌库的牌（斑鬣狗园的狩猎）先弹框问（12-18 00:41）
+        return stageOrSend(m.seat, m.card, items, (order) =>
+            sendChecked(state, m.seat, withOrder(moveFor(m, hexes), order), () => {
+                clearStage();
+                if (!m.decision) clearAct();
+            }),
+        );
     }
     const ok = send(m.seat, moveFor(m, hexes));
-    if (ok) {
-        clearPlace();
-        if (m.kind === "sponsor" && !m.decision) clearAct();
-    }
+    if (ok) clearPlace();
     return ok;
 }
 
@@ -338,7 +346,8 @@ export function moveFor(mode: PlaceMode, hexes: HexId[]): Move {
 
 export function checkAt(state: GameState, mode: PlaceMode, hexes: HexId[]): RuleError | null {
     // 建造 I 面只造一个：再点一个位置是换掉放好的那个，所以不连着放好的一起查
-    const m = mode.kind === "build" && mode.planned.length > 0 && !buildUpgraded(state, mode.seat) ? { ...mode, planned: [] } : mode;
+    const replace = mode.kind === "build" && mode.planned.length > 0 && !buildUpgraded(state, mode.seat) && !(mode.type && engineerCanAdd(state, mode, mode.type));
+    const m = replace ? { ...mode, planned: [] } : mode;
     return validateMove(state, mode.seat, moveFor(m, hexes));
 }
 

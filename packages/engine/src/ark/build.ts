@@ -9,10 +9,14 @@ import { MOVE_IN_BUILDINGS, movableInto } from "./animals.js";
 import { BUILD_COST_PER_HEX, BUILDINGS, FULL_MAP_APPEAL } from "./buildings.js";
 import { scratchFor } from "./clone.js";
 import { takeMapBonus } from "./bonuses.js";
-import { gainAppeal } from "./resources.js";
+import { gainAppeal, gainMoney } from "./resources.js";
+import { owns } from "./effects/sponsors/rules.js";
+import { neighbors } from "./hex.js";
+import type { BuildingType } from "./buildings.js";
+import type { MapBonus } from "./content/maps/index.js";
 import { beginMainAction, endMainAction, isUpgraded, validateMainAction } from "./turn.js";
-import type { BuildSpec, GameEvent, GameState, RuleError, Seat } from "./types.js";
-import { isMapFull, mapHexes, validatePlacement } from "./zoo.js";
+import type { BuildSpec, GameEvent, GameState, PlayerState, RuleError, Seat } from "./types.js";
+import { coveredHexes, isBorder, isMapFull, mapHexes, validatePlacement } from "./zoo.js";
 
 export function validateBuild(state: GameState, seat: Seat, x: number, builds: BuildSpec[]): RuleError | null {
     const err = validateMainAction(state, seat, x, "build");
@@ -36,11 +40,14 @@ export function applyBuild(state: GameState, seat: Seat, x: number, builds: Buil
 function runBuild(state: GameState, seat: Seat, strength: number, builds: BuildSpec[], events: GameEvent[]): RuleError | null {
     if (builds.length === 0) return "nothing-to-do";
     const upgraded = isUpgraded(state, seat, "build");
-    if (!upgraded && builds.length > 1) return "too-many-buildings";
-    if (new Set(builds.map((b) => b.building)).size !== builds.length) return "same-building-twice";
-    if (builds.reduce((s, b) => s + BUILDINGS[b.building].size, 0) > strength) return "too-big";
-
     const p = state.players[seat];
+    // 工程师（217，M5-3）：多造 1 个和这次某个一样的建筑（特殊饲养区除外），照常付钱，不占强度、不算建造 I 的那 1 个
+    const extra = engineerExtra(p, builds);
+    if (extra === "bad") return "same-building-twice";
+    const counted = builds.length - (extra ? 1 : 0);
+    if (!upgraded && counted > 1) return "too-many-buildings";
+    if (builds.reduce((s, b) => s + BUILDINGS[b.building].size, 0) - (extra ? BUILDINGS[extra].size : 0) > strength) return "too-big";
+
     for (const b of builds) {
         const info = BUILDINGS[b.building];
         if (info === undefined || info.sponsor !== undefined) return "wrong-building";
@@ -57,6 +64,22 @@ function runBuild(state: GameState, seat: Seat, strength: number, builds: BuildS
 }
 
 /**
+ * 这次造的里有没有工程师多造的那 1 个（M5-3）：没有重复的是 null；有工程师、只重复了 1 个、不是特殊饲养区的，是那种建筑；
+ * 别的重复都不行（"bad"）
+ */
+export function engineerExtra(p: PlayerState, builds: readonly BuildSpec[]): BuildingType | null | "bad" {
+    const seen = new Set<BuildingType>();
+    const dup: BuildingType[] = [];
+    for (const b of builds) {
+        if (seen.has(b.building)) dup.push(b.building);
+        seen.add(b.building);
+    }
+    if (dup.length === 0) return null;
+    if (dup.length > 1 || !owns(p, "217") || BUILDINGS[dup[0]].special || BUILDINGS[dup[0]].unique) return "bad";
+    return dup[0];
+}
+
+/**
  * 造好一个建筑以后的事：休憩亭 +1 吸引力、放置奖励、盖满地图 +7；爬行馆、鸟禽馆有能搬进去的动物就排"搬动物"（M4-3-1）。
  * 独特建筑（M1-6）、手动结算里放建筑、动物能力免费放的也走这里
  */
@@ -70,10 +93,30 @@ export function afterBuilding(state: GameState, seat: Seat, b: BuildSpec, events
     const map = mapHexes(p);
     for (const id of b.hexes) {
         const bonus = map.get(id)?.bonus;
-        if (bonus !== undefined) takeMapBonus(state, seat, bonus, "放置奖励", events);
+        if (bonus === undefined) continue;
+        takeMapBonus(state, seat, bonus, "放置奖励", events);
+        // 考古学家（221，M5-3）：地图边上格子的放置奖励，再拿 1 个别的没盖住的放置奖励（挑一种）
+        if (owns(p, "221") && isBorder(p, id)) {
+            const options = archaeologistOptions(p);
+            if (options.length > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "archaeologist", options });
+        }
+    }
+    // 水文学家（241）/ 地质学家（242）：每盖 1 格挨着水域 / 岩石的格子 1 元（M5-3）
+    for (const [card, terrain] of [["241", "water"], ["242", "rock"]] as const) {
+        if (!owns(p, card)) continue;
+        const n = b.hexes.filter((id) => neighbors(id).some((nb) => map.get(nb)?.terrain === terrain)).length;
+        if (n > 0) gainMoney(state, seat, n, `赞助商 ${card}`, events);
     }
     if (!p.fullMapBonus && isMapFull(p)) {
         p.fullMapBonus = true;
         gainAppeal(state, seat, FULL_MAP_APPEAL, "盖满整张地图", events);
     }
+}
+
+/** 考古学家能拿的：地图上还没盖住的放置奖励，每种一个（拿哪格结果都一样，M5-3） */
+export function archaeologistOptions(p: PlayerState): MapBonus[] {
+    const covered = coveredHexes(p);
+    const out: MapBonus[] = [];
+    for (const [id, h] of mapHexes(p)) if (h.bonus !== undefined && !covered.has(id) && !out.includes(h.bonus)) out.push(h.bonus);
+    return out;
 }

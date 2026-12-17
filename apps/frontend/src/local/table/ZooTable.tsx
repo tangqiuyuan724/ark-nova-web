@@ -141,7 +141,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
             placeOne(active, at, hexes, ok);
             return;
         }
-        plan({ building: active.type, hexes }, state.players[seat].actionSlots.find((c) => c.type === "build")!.upgraded, at, active.rot);
+        plan({ building: active.type, hexes }, state.players[seat].actionSlots.find((c) => c.type === "build")!.upgraded, at, active.rot, state);
     };
 
     // ---------- 打动物：挑好的那只能住哪些饲养区 ----------

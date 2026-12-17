@@ -81,6 +81,7 @@ import {
     releaseChoices,
     setDraft,
     setTokenFirst,
+    wildcardChoices,
     slotChecks,
     type AssocAct,
 } from "./assocMode";
@@ -175,12 +176,6 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
             return (
                 <>
                     {head}
-                    {m.kind === "animals" && canReputation(state, m) && (
-                        <label className="zt-check">
-                            <input type="checkbox" checked={m.reputation} onChange={(e) => setReputation(e.target.checked)} />
-                            先 <Ico name="reputation" size={20} n="+1" />
-                        </label>
-                    )}
                     {m.staged && <EffectOrder items={effectItemsOf(state, m.seat, m.staged.card)} order={m.order} card={m.staged.card} onClick={chooseEffect} />}
                     <div className="zt-row">
                         {m.staged && (
@@ -367,7 +362,8 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
     const card = d ? projectById(d.card) : undefined;
     const onBoard = d && d.from === "board" ? [...state.board.projects, ...state.board.baseProjects].find((x) => x.card === d.card) : undefined;
     // 2 人局挡住的档，原因写清楚（引擎给的是"这一档已经有人支持了"）
-    const checks = d ? slotChecks(state, m.seat, d.card, d.from) : [];
+    const checks = d ? slotChecks(state, m.seat, d.card, d.from, d.wildcard) : [];
+    const wildcards = d ? wildcardChoices(state, m.seat, d.card) : [];
     const why = (i: number) => (onBoard?.tokens[i] === "blocked" ? "2 人局挡住了" : checks[i] ? RULE_ERROR_TEXT[checks[i]!] : null);
     const tokens = freeTokens(state, m.seat);
     const left = zooMap(p.map).leftSide;
@@ -411,6 +407,12 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
                         <input type="checkbox" checked={m.tokenFirst === true} onChange={(e) => setTokenFirst(e.target.checked)} />
                         先拿地图左边标记的奖励
                     </label>
+                    {wildcards.map((w) => (
+                        <label key={w.card} className="zt-check">
+                            <input type="checkbox" checked={d.wildcard === w.card} onChange={(e) => setDraft(state, { wildcard: e.target.checked ? w.card : undefined })} />
+                            用「{cardName(w.card)}」的 1 个标记当图标（剩 {w.left} 个）
+                        </label>
+                    ))}
                     {d.slot !== null && tokens.length > 1 && (
                         <div className="zt-options" role="radiogroup" aria-label="拿哪个标记">
                             {tokens.map((i) => (
@@ -686,6 +688,54 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                                 给 1 张手牌（随机）
                             </MoveButton>
                         )}
+                    </div>
+                </>
+            );
+        }
+        case "archaeologist": {
+            // 考古学家（M5-3）：再拿一个地图上没盖住的放置奖励，每种一个按钮
+            if (d?.kind !== "archaeologist") return null;
+            return (
+                <>
+                    <Title>「{cardName("221")}」</Title>
+                    <div className="zt-row">
+                        {d.options.map((bonus) => (
+                            <MoveButton key={bonus} state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "archaeologist", bonus } }} main>
+                                {MAP_BONUS_LABEL[bonus]}
+                            </MoveButton>
+                        ))}
+                        <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "archaeologist", bonus: null } }}>
+                            不拿
+                        </MoveButton>
+                    </div>
+                </>
+            );
+        }
+        case "animalEffects": {
+            // 刚打出的动物还没结算的几样：点哪样马上结算哪样，只剩一样自动结算（12-18 00:53）
+            if (d?.kind !== "animalEffects") return null;
+            return (
+                <>
+                    <Title>
+                        <Ico name="action-animals" size={24} />「{cardName(d.card)}」
+                    </Title>
+                    <EffectOrder items={d.items} order={undefined} card={d.card} onClick={(item) => sendChecked(state, m.seat, { t: "decide", id: d.id, choice: { kind: "animalEffect", item } })} />
+                </>
+            );
+        }
+        case "wazaSize": {
+            // WAZA 特别任务（M5-3）：标小型还是大型；标了从牌库翻到第一张那种动物
+            if (d?.kind !== "wazaSize") return null;
+            return (
+                <>
+                    <Title>「{cardName("227")}」</Title>
+                    <div className="zt-row">
+                        <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "wazaSize", size: "small" } }} main>
+                            小型动物（≤ 2 格）
+                        </MoveButton>
+                        <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "wazaSize", size: "large" } }} main>
+                            大型动物（≥ 4 格）
+                        </MoveButton>
                     </div>
                 </>
             );

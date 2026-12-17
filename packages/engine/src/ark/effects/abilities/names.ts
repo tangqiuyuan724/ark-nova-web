@@ -52,6 +52,9 @@ export const ABILITY_NAME: Record<string, string> = {
     FREE_ENCLOSURE_1: "免费建 1 格饲养区",
     FREE_PAVILION: "免费建休憩亭",
     OKAPI: "付钱打赞助商",
+    NEW_ICONS: "新图标",
+    FREE_ENCLOSURE_5: "免费放 5 格饲养区",
+    WAZA: "世界动物园协会特别任务",
 };
 
 /** 一个能力的中文名，带上牌上印的数（"疾跑 3"、"标志性动物：欧洲"）；不认识的关键词原样返回 */

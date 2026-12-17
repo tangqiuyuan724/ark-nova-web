@@ -137,6 +137,12 @@ export function decisionShort(d: Decision): string {
             return "终局计分";
         case "moveIn":
             return `搬进${buildingLabel(d.building)}`;
+        case "archaeologist":
+            return "考古学家";
+        case "wazaSize":
+            return "标小型还是大型";
+        case "animalEffects":
+            return `「${cardName(d.card)}」接着结算`;
         case "pilfer":
             return "被偷";
         case "extraAction":

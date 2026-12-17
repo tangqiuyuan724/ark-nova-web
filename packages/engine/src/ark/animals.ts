@@ -14,13 +14,15 @@ import { reputationRange } from "./display.js";
 import { neighbors, type HexId } from "./hex.js";
 import { iconCount } from "./icons.js";
 import { runAnimalAbility, shareTargets } from "./effects/abilities/index.js";
+import { FLOCK } from "./effects/abilities/flockAnimal.js";
 import { checkOrder, inOrder } from "./order.js";
-import { iconsPlayed, playedIcons, runTriggerItem, triggerItems } from "./effects/sponsors/index.js";
+import { finishAnimalsAction, iconsPlayed, playedIcons, runTriggerItem, triggerItems } from "./effects/sponsors/index.js";
 import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
 import type { AnimalPlay, GameEvent, GameState, Housing, PlacedBuilding, PlayerState, RuleError, Seat } from "./types.js";
 import { adjacentTerrain } from "./zoo.js";
+import { conditionSkips, isLarge, isSmall, LARGE_ANIMAL_DISCOUNT, owns, SMALL_ANIMAL_DISCOUNT, wazaAllows } from "./effects/sponsors/rules.js";
 
 const CONTINENTS: readonly ContinentTag[] = ["africa", "americas", "asia", "australia", "europe"];
 
@@ -48,10 +50,10 @@ export function validateAnimals(state: GameState, seat: Seat, x: number, play: A
     const strength = strengthOf(state, seat, "animals", x);
     if (animalsCount(upgraded, strength) === 0) return "nothing-to-do";
     if (reputation === true && !(upgraded && strength >= ANIMALS_II_REPUTATION_MIN)) return "wrong-choice";
-    // 在拷贝上先把声望加上（声望范围会变大），再查第一只
+    // 在拷贝上先把声望加上（声望范围会变大），再查第一只。动物 II 强度 ≥ 5 的 +1 声望总是拿（12-18 00:49：不用选）
     const copy = clone(state);
     beginMainAction(copy, seat, "animals", x, []);
-    if (reputation === true) gainReputation(copy, seat, 1, "动物 II", []);
+    if (upgraded && strength >= ANIMALS_II_REPUTATION_MIN) gainReputation(copy, seat, 1, "动物 II", []);
     return validateAnimalPlay(copy, seat, play, upgraded);
 }
 
@@ -59,10 +61,13 @@ export function applyAnimals(state: GameState, seat: Seat, x: number, play: Anim
     const events: GameEvent[] = [];
     const upgraded = isUpgraded(state, seat, "animals");
     const strength = beginMainAction(state, seat, "animals", x, events);
-    if (reputation === true) gainReputation(state, seat, 1, "动物 II 强度 5", events);
+    // 动物 II 强度 ≥ 5：+1 声望总是拿（12-18 00:49；指令里的 reputation 留着兼容，写不写都一样）
+    if (upgraded && strength >= ANIMALS_II_REPUTATION_MIN) gainReputation(state, seat, 1, "动物 II 强度 5", events);
+    state.actionAnimals = []; // 记这次动物行动打了哪几只（世界动物园协会小型动物计划，M5-3）
     playAnimal(state, seat, play, events);
     const remaining = animalsCount(upgraded, strength) - 1;
     if (remaining > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playAnimal", remaining });
+    else finishAnimalsAction(state, seat);
     endMainAction(state, seat, "animals");
     return events;
 }
@@ -72,27 +77,34 @@ export function applyAnimals(state: GameState, seat: Seat, x: number, play: Anim
 /** 打这只动物要付多少钱：牌价 − 伙伴动物园折扣（不低于 0）+ 从展示区打的格子号 */
 export function animalCost(p: PlayerState, card: AnimalCard, from: "hand" | number): number {
     const discount = card.tags.filter((t) => (CONTINENTS as readonly Tag[]).includes(t) && p.partnerZoos.includes(t as ContinentTag)).length;
-    const base = Math.max(0, card.price - PARTNER_ZOO_DISCOUNT * discount);
+    // 小型 / 大型动物专家（229 / 230）再便宜 3 / 4 元（M5-3）
+    const expert = (owns(p, "229") && isSmall(card) ? SMALL_ANIMAL_DISCOUNT : 0) + (owns(p, "230") && isLarge(card) ? LARGE_ANIMAL_DISCOUNT : 0);
+    const base = Math.max(0, card.price - PARTNER_ZOO_DISCOUNT * discount - expert);
     return base + (from === "hand" ? 0 : from + 1);
 }
 
-/** 打出条件（牌左边）：同一个图标写几次就要几个 */
+/**
+ * 打出条件（牌左边）：同一个图标写几次就要几个。
+ * 世界动物园协会大型动物计划（263）：大型动物可以少 1 个条件（M5-3）；世界动物园协会特别任务（227）标了以后另一种不能打
+ */
 export function meetsConditions(state: GameState, seat: Seat, card: AnimalCard, animalsUpgraded: boolean): boolean {
     const p = state.players[seat];
+    if (!wazaAllows(p, card)) return false;
     const need = new Map<string, number>();
     for (const r of card.requirements ?? []) need.set(r, (need.get(r) ?? 0) + 1);
+    let missing = 0;
     for (const [req, n] of need) {
         if (req === "animalsII") {
-            if (!animalsUpgraded) return false;
+            if (!animalsUpgraded) missing += 1;
         } else if (req === "Partner Zoo") {
             // 要有这只动物所在大洲的伙伴动物园
             const continents = card.tags.filter((t): t is ContinentTag => (CONTINENTS as readonly Tag[]).includes(t));
-            if (continents.length === 0 || !continents.every((c) => p.partnerZoos.includes(c))) return false;
-        } else if (iconCount(p, req as Tag) < n) {
-            return false;
+            if (continents.length === 0 || !continents.every((c) => p.partnerZoos.includes(c))) missing += 1;
+        } else {
+            missing += Math.max(0, n - iconCount(p, req as Tag));
         }
     }
-    return true;
+    return missing <= conditionSkips(p, card);
 }
 
 export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPlay, animalsUpgraded: boolean): RuleError | null {
@@ -108,7 +120,9 @@ export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPla
     }
     if (!meetsConditions(state, seat, card, animalsUpgraded)) return "condition-not-met";
     if (p.money < animalCost(p, card, play.from)) return "not-enough-money";
-    if (checkOrder(play.order, animalPlayItems(state, seat, card)) !== null) return "wrong-choice";
+    const items = animalPlayItems(state, seat, card);
+    if (checkOrder(play.order, items) !== null) return "wrong-choice";
+    if (play.first !== undefined && (play.order !== undefined || !items.includes(play.first))) return "wrong-choice";
     // 住哪二选一：和哪只食草动物住一起（群集动物，M4-3-1），或者哪个饲养区
     if (play.share !== undefined) {
         if (play.at !== undefined) return "wrong-enclosure";
@@ -137,6 +151,7 @@ export function validateHousing(p: PlayerState, card: AnimalCard, at: HexId): Ru
 
 /** 饲养区旁边要有几格岩石、水（特殊饲养区一样要）。只数地图上的岩石、水格；建筑图上画的不算（官方 FAQ） */
 export function checkRockWater(p: PlayerState, building: PlacedBuilding, card: AnimalCard): RuleError | null {
+    if (owns(p, "219")) return null; // 综合研究员：忽略水域、岩石的要求（M5-3）
     const { rock, water } = adjacentTerrain(p, building.hexes);
     if (rock < (card.rock ?? 0)) return "needs-rock";
     if (water < (card.water ?? 0)) return "needs-water";
@@ -158,6 +173,9 @@ export const buildingAt = (p: PlayerState, at: HexId) => p.buildings.find((b) =>
 export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, events: GameEvent[]) {
     const p = state.players[seat];
     const card = animalById(play.card)!;
+    state.actionAnimals?.push(play.card);
+    // 要结算的几样在放进动物园之前算（和查指令时一样；探险家要看图标是不是第一次有，M5-3）
+    const items = animalPlayItems(state, seat, card);
     const cost = animalCost(p, card, play.from);
     p.money -= cost;
     if (play.from === "hand") p.hand.splice(p.hand.indexOf(play.card), 1);
@@ -185,14 +203,22 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
 
     // 吸引力、保护点、声望、牌上的能力：按自己挑的顺序（12-17 22:46），默认先收入后能力。
     // 自动的能力马上做，还没自动化的排一个手动结算（写着剩哪几个）
-    const why = `动物 ${play.card}`;
-    let ownAppeal = 0;
+    if (play.first !== undefined) {
+        // 一样一样点（12-18 00:53）：先做点的这一样，剩下的排成决定
+        const ownAppeal = runAnimalItems(state, seat, card, [play.first], 0, events);
+        continueAnimalEffects(state, seat, card, items.filter((i) => i !== play.first), ownAppeal, events);
+    } else runAnimalItems(state, seat, card, inOrder(play.order, items), 0, events);
+}
+
+/** 按顺序结算这几样；返回这只动物加到现在的吸引力。自动的能力马上做，还没自动化的排一个手动结算 */
+export function runAnimalItems(state: GameState, seat: Seat, card: AnimalCard, items: readonly string[], ownAppeal: number, events: GameEvent[]): number {
+    const why = `动物 ${card.id}`;
     const manual: number[] = [];
-    for (const item of inOrder(play.order, animalPlayItems(state, seat, card))) {
-        if (item.startsWith("sponsor:")) runTriggerItem(state, seat, item.slice("sponsor:".length), play.card, events);
+    for (const item of items) {
+        if (item.startsWith("sponsor:")) runTriggerItem(state, seat, item.slice("sponsor:".length), card.id, events);
         else if (item === "appeal") {
             gainAppeal(state, seat, card.appeal!, why, events);
-            ownAppeal = card.appeal!;
+            ownAppeal += card.appeal!;
         } else if (item === "conservation") gainConservation(state, seat, card.conservationPoint!, why, events);
         else if (item === "reputation") gainReputation(state, seat, card.reputation!, why, events);
         else {
@@ -200,7 +226,14 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
             if (!runAnimalAbility(state, seat, card, i, events, ownAppeal)) manual.push(i);
         }
     }
-    if (manual.length > 0) queueManual(state, seat, play.card, manual.sort((a, b) => a - b).map((i) => card.abilities![i].keyword));
+    if (manual.length > 0) queueManual(state, seat, card.id, manual.sort((a, b) => a - b).map((i) => card.abilities![i].keyword));
+    return ownAppeal;
+}
+
+/** 还剩的几样：只剩一样直接结算，好几样排成决定等玩家点（12-18 00:53） */
+export function continueAnimalEffects(state: GameState, seat: Seat, card: AnimalCard, rest: string[], ownAppeal: number, events: GameEvent[]) {
+    if (rest.length === 1) runAnimalItems(state, seat, card, rest, ownAppeal, events);
+    else if (rest.length > 1) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "animalEffects", card: card.id, items: rest, ownAppeal });
 }
 
 /** 打这只动物时要结算的几样（按默认顺序）：牌上的、自己的赞助商牌被它的图标触发的（M5-2） */
@@ -214,7 +247,8 @@ export function animalEffectItems(card: AnimalCard): string[] {
     if ((card.appeal ?? 0) > 0) items.push("appeal");
     if ((card.conservationPoint ?? 0) > 0) items.push("conservation");
     if ((card.reputation ?? 0) > 0) items.push("reputation");
-    (card.abilities ?? []).forEach((_, i) => items.push(`ability:${i}`));
+    // 群集动物打出时没事做（住哪儿在选住处时定），不算一样（12-18 00:53）
+    (card.abilities ?? []).forEach((a, i) => a.keyword !== FLOCK && items.push(`ability:${i}`));
     return items;
 }
 

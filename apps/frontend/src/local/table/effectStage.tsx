@@ -52,6 +52,7 @@ export function EffectLabel({ item, card }: { item: string; card: string }) {
     if (item === "appeal") return <Ico name="appeal" size={18} n={`+${num("appeal")}`} />;
     if (item === "conservation") return <Ico name="conservation" size={18} n={`+${num("conservationPoint")}`} />;
     if (item === "reputation") return <Ico name="reputation" size={18} n={`+${num("reputation")}`} />;
+    if (item === "effect") return <>{cardName(card)}的打出效果</>;
     if (item.startsWith("sponsor:")) {
         const id = item.slice("sponsor:".length);
         const chip = triggerChip(id, card);

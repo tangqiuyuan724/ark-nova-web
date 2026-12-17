@@ -9,6 +9,7 @@
 //    这次任务带出来的决定（保护点奖励、免费饲养区……）都答完才能接着做；捐了就结束（12-17 22:02，decide.ts 的 decisionWait）
 import { CONTINENT_TAGS, UNIVERSITY_SCIENCE_ICONS } from "./icons.js";
 import { iconsPlayed } from "./effects/sponsors/index.js";
+import { owns, VETERINARIAN_PROJECT_STRENGTH } from "./effects/sponsors/rules.js";
 import { projectById } from "./content/index.js";
 import { takeMapBonus } from "./bonuses.js";
 import { clone } from "./clone.js";
@@ -42,7 +43,7 @@ export function validateAssociation(state: GameState, seat: Seat, x: number, tas
     if (!upgraded && (tasks.length > 1 || donate === true)) return tasks.length > 1 ? "too-many-tasks" : "needs-association-ii";
     if (new Set(tasks.map((t) => t.task)).size !== tasks.length) return "same-task-twice";
     const strength = strengthOf(state, seat, "association", x);
-    if (tasks.reduce((s, t) => s + TASK_STRENGTH[t.task], 0) > strength) return "task-too-strong";
+    if (tasks.reduce((s, t) => s + taskStrength(state, seat, t.task), 0) > strength) return "task-too-strong";
     // 在拷贝上真的做一遍：前一项任务的结果（声望变高、范围变大……）会影响后一项
     const copy = clone(state);
     beginMainAction(copy, seat, "association", x, []);
@@ -58,11 +59,17 @@ export function applyAssociation(state: GameState, seat: Seat, x: number, tasks:
     if (err !== null) throw new Error(`协会行动做不了：${err}`);
     // 捐了就结束，不再接着做（12-17 22:02；以前一条指令里带捐赠的写法捐完还能接着做任务）
     if (upgraded && donate !== true) {
-        const used = tasks.reduce((s, t) => s + TASK_STRENGTH[t.task], 0);
+        const used = tasks.reduce((s, t) => s + taskStrength(state, seat, t.task), 0);
         queueMoreAssociation(state, seat, strength - used, tasks.map((t) => t.task), false);
     }
     endMainAction(state, seat, "association");
     return events;
+}
+
+/** 一项任务要的强度：兽医（203）让保护项目只要 4（M5-3） */
+export function taskStrength(state: GameState, seat: Seat, task: AssociationTaskType): number {
+    if (task === "project" && owns(state.players[seat], "203")) return VETERINARIAN_PROJECT_STRENGTH;
+    return TASK_STRENGTH[task];
 }
 
 // ---------- 协会 II 接着做（moreAssociation 决定） ----------
@@ -82,7 +89,7 @@ export function associationTaskCandidates(state: GameState, seat: Seat, upgraded
 /** 接着做的这一项行不行：没做过这种、强度够、工人够、任务本身能做 */
 export function validateMoreTask(state: GameState, seat: Seat, d: MoreDecision, t: AssociationTask): RuleError | null {
     if (d.done.includes(t.task)) return "same-task-twice";
-    if (TASK_STRENGTH[t.task] > d.remaining) return "task-too-strong";
+    if (taskStrength(state, seat, t.task) > d.remaining) return "task-too-strong";
     const copy = clone(state);
     return runAssociation(copy, seat, true, [t], false, []);
 }
@@ -91,7 +98,7 @@ export function validateMoreTask(state: GameState, seat: Seat, d: MoreDecision, 
 export function moreAssociationTasks(state: GameState, seat: Seat, d: Pick<MoreDecision, "remaining" | "done">): AssociationTask[] {
     const full = { ...d, id: "", seat, kind: "moreAssociation" as const, donated: true };
     return associationTaskCandidates(state, seat, true).filter(
-        (t) => !d.done.includes(t.task) && TASK_STRENGTH[t.task] <= d.remaining && validateMoreTask(state, seat, full, t) === null,
+        (t) => !d.done.includes(t.task) && taskStrength(state, seat, t.task) <= d.remaining && validateMoreTask(state, seat, full, t) === null,
     );
 }
 
@@ -118,7 +125,7 @@ export function applyMoreAssociation(state: GameState, seat: Seat, d: MoreDecisi
     if (choice.task !== null && choice.task !== undefined) {
         const err = runAssociation(state, seat, true, [choice.task], false, events);
         if (err !== null) throw new Error(`协会行动做不了：${err}`);
-        queueMoreAssociation(state, seat, d.remaining - TASK_STRENGTH[choice.task.task], [...d.done, choice.task.task], d.donated);
+        queueMoreAssociation(state, seat, d.remaining - taskStrength(state, seat, choice.task.task), [...d.done, choice.task.task], d.donated);
         return;
     }
     if (choice.donate === true) runAssociation(state, seat, true, [], true, events);

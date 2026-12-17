@@ -50,7 +50,8 @@ export function validatePlacement(p: PlayerState, building: BuildingType, hexes:
     for (const id of hexes) {
         const h = map.get(id);
         if (h === undefined) return "off-map";
-        if (h.terrain !== "land") return "not-land";
+        // 综合研究员（219）：能盖水域、岩石格（M5-3）
+        if (h.terrain !== "land" && !p.sponsors.includes("219")) return "not-land";
         if (covered.has(id)) return "covered";
         if (h.buildII === true && !buildUpgraded) return "build-ii-space";
     }
@@ -66,7 +67,7 @@ export function validatePlacement(p: PlayerState, building: BuildingType, hexes:
 
     // 独特建筑：至少几格在边上、要挨着几格岩石 / 水
     if (info.minBorder !== undefined && hexes.filter((id) => isBorder(p, id)).length < info.minBorder) return "not-on-border";
-    if (info.rock !== undefined || info.water !== undefined) {
+    if ((info.rock !== undefined || info.water !== undefined) && !p.sponsors.includes("219")) {
         const t = adjacentTerrain(p, hexes);
         if (t.rock < (info.rock ?? 0)) return "needs-rock";
         if (t.water < (info.water ?? 0)) return "needs-water";
@@ -106,7 +107,9 @@ export function adjacentTerrain(p: PlayerState, hexes: readonly HexId[]): { rock
  */
 export function candidatePlacements(p: PlayerState, building: BuildingType): HexId[][] {
     const covered = coveredHexes(p);
-    const free = new Set(buildableHexes(p).filter((id) => !covered.has(id)));
+    // 综合研究员（219）：水域、岩石格也能盖（M5-3）
+    const all = p.sponsors.includes("219") ? [...mapHexes(p).keys()] : buildableHexes(p);
+    const free = new Set(all.filter((id) => !covered.has(id)));
     const info = BUILDINGS[building];
     const seen = new Set<string>();
     const out: HexId[][] = [];

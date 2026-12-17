@@ -20,36 +20,49 @@ interface Ask {
 
 const useConfirm = create<{ ask: Ask | null }>(() => ({ ask: null }));
 
-/** 这条指令会从牌库盲抽几张（走不了、不抽牌是 0） */
-export function blindDraws(state: GameState, seat: Seat, move: Move): number {
-    if (validateMove(state, seat, move) !== null) return 0;
+/** 这条指令会从牌库盲抽几张、翻开几张（狩猎、洞察力、食腐这些，12-18 00:41）；走不了、都没有是 0 */
+export function deckReveals(state: GameState, seat: Seat, move: Move): { draws: number; looks: number } {
+    if (validateMove(state, seat, move) !== null) return { draws: 0, looks: 0 };
     try {
         const r = applyMove(state, seat, move);
-        return r.events.reduce((n, e) => n + (e.type === "drewCards" && e.seat === seat ? e.cards.length : 0), 0);
+        let draws = 0;
+        let looks = 0;
+        for (const e of r.events) {
+            if (e.type === "drewCards" && e.seat === seat) draws += e.cards.length;
+            if (e.type === "lookedAtCards" && e.from === "deck") looks += e.cards.length;
+        }
+        return { draws, looks };
     } catch {
-        return 0;
+        return { draws: 0, looks: 0 };
     }
 }
+export const blindDraws = (state: GameState, seat: Seat, move: Move) => deckReveals(state, seat, move).draws;
 
 /**
  * 发一条指令；要从牌库盲抽的，先弹框问，点了"抽"才发。after：发出去以后接着做的（比如关掉行动面板）。
  * 返回值和 send 一样：马上发了、发成功是 true；要问的先返回 false，点了"抽"以后再发、再做 after
  */
 export function sendChecked(state: GameState, seat: Seat, move: Move, after?: () => void): boolean {
-    const n = blindDraws(state, seat, move);
-    if (n === 0) {
+    const { draws: n, looks } = deckReveals(state, seat, move);
+    if (n === 0 && looks === 0) {
         const ok = send(seat, move);
         if (ok) after?.();
         return ok;
     }
     useConfirm.setState({
         ask: {
-            text: (
-                <>
-                    从牌库抽 <b className="lp-num">{n}</b> 张，抽了不能撤销
-                </>
-            ),
-            ok: "抽",
+            text:
+                looks > 0 ? (
+                    // 狩猎、洞察力这些要翻开牌库的牌（12-18 00:41）
+                    <>
+                        要翻开牌库的 <b className="lp-num">{looks}</b> 张，翻了不能撤销
+                    </>
+                ) : (
+                    <>
+                        从牌库抽 <b className="lp-num">{n}</b> 张，抽了不能撤销
+                    </>
+                ),
+            ok: looks > 0 ? "翻开" : "抽",
             run: () => {
                 if (send(seat, move)) after?.();
             },

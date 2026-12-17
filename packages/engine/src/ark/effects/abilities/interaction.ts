@@ -27,7 +27,8 @@ function top(ctx: AbilityContext, metric: "appeal" | "conservation"): Seat[] {
 }
 
 /** 能受影响的别人 */
-const affected = (state: GameState, self: Seat, s: Seat) => s !== self && state.players[s].appeal >= TARGET_MIN_APPEAL;
+const affected = (state: GameState, self: Seat, s: Seat) =>
+    s !== self && state.players[s].appeal >= TARGET_MIN_APPEAL && !state.players[s].sponsors.includes("225"); // 检疫实验室（M5-3）：对他无效
 
 /**
  * 挑对象：最高的只有一个就是他；并列的排"挑对象"（并列里有自己的话自己也能挑，挑了没效果）。

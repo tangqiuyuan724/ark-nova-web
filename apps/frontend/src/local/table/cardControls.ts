@@ -9,7 +9,7 @@ import { isUpgraded, strengthOf, validateMainAction, validateMove, type ActionTy
 import { send } from "../localGame";
 import { clearAct, openToolkit, setActX, setPreX, setSub, startAction, startXToken, useAct } from "./actMode";
 import { cardMoveFor } from "./decideMode";
-import { setX as setBuildX, startBuild, usePlace } from "./placeMode";
+import { clearPlace, setX as setBuildX, startBuild, usePlace } from "./placeMode";
 
 export interface CardControls {
     ready: (t: ActionType) => boolean;
@@ -89,8 +89,22 @@ export function useCardControls(state: GameState, seat: Seat | null, actor: Seat
         },
         on,
         xMode,
-        canX: canMain && state.players[seat].actionSlots.some((c) => validateMove(state, seat, { t: "xToken", card: c.type }) === null),
-        toggleX: () => (xMode ? clearAct() : free && active === null ? startXToken(seat) : undefined),
+        canX:
+            on !== null
+                ? validateMove(state, seat, { t: "xToken", card: on }) === null
+                : canMain && state.players[seat].actionSlots.some((c) => validateMove(state, seat, { t: "xToken", card: c.type }) === null),
+        toggleX: () => {
+            if (xMode) return clearAct();
+            // 点了一张行动卡以后再点 X +1：就用这张卡做 X 标记行动（挪到 1 号位、拿 1 个 X 标记，12-18 00:42）
+            if (on !== null && !(acting && "hypnosis" in acting && acting.hypnosis)) {
+                if (send(seat, { t: "xToken", card: on })) {
+                    clearAct();
+                    clearPlace();
+                }
+                return;
+            }
+            if (free && active === null) startXToken(seat);
+        },
         x,
         maxX: state.players[seat].xTokens,
         canSetX,

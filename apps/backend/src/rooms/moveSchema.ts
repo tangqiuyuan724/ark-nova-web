@@ -36,7 +36,7 @@ const DrawBatch = {
 /** 住哪二选一：at（饲养区）或者 share（群集动物和哪只住一起，M4-3-1）；两样都写、都不写引擎会拒绝 */
 /** 收入和能力的先后（12-17 22:46） */
 const Order = z.array(z.string().max(20)).max(10);
-const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex.optional(), share: Id.optional(), order: Order.optional() });
+const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex.optional(), share: Id.optional(), order: Order.optional(), first: z.string().max(20).optional() });
 
 const SponsorPlay = z.strictObject({ card: Id, from: From, building: Hexes.optional(), order: Order.optional() });
 
@@ -53,6 +53,7 @@ const AssociationTask = z.discriminatedUnion("task", [
             token: Small(0, 6),
             release: Id.optional(),
             order: Order.optional(),
+            wildcard: Id.optional(),
         }),
     }),
 ]);
@@ -73,6 +74,7 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("drawCards"), ...DrawBatch }),
     z.strictObject({ kind: z.literal("discardCards"), cards: z.array(Id).max(20) }),
     z.strictObject({ kind: z.literal("playAnimal"), play: AnimalPlay.nullable() }),
+    z.strictObject({ kind: z.literal("animalEffect"), item: z.string().max(20) }),
     z.strictObject({ kind: z.literal("upgradeAction"), card: Action }),
     z.strictObject({ kind: z.literal("freeEnclosure"), hexes: Hexes.nullable() }),
     z.strictObject({ kind: z.literal("playSponsor"), play: SponsorPlay.nullable() }),

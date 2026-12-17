@@ -12,7 +12,7 @@ import { clone } from "./clone.js";
 import { sponsorById, type SponsorCard, type Tag } from "./content/index.js";
 import { reputationRange } from "./display.js";
 import { iconCount } from "./icons.js";
-import { iconsPlayed, playedIcons, runTriggerItem, sponsorManualTypes, triggerItems } from "./effects/sponsors/index.js";
+import { hasOnPlay, iconsPlayed, playedIcons, runOnPlay, runTriggerItem, sponsorManualTypes, triggerItems } from "./effects/sponsors/index.js";
 import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainMoney, gainReputation } from "./resources.js";
 import { checkOrder, inOrder } from "./order.js";
@@ -112,6 +112,8 @@ export function playSponsor(state: GameState, seat: Seat, play: SponsorPlay, eve
         p.money -= cost;
         state.board.display[play.from] = null; // 回合结束才补
     }
+    // 要结算的几样在放进动物园之前算（和查指令时一样，M5-3）
+    const items = sponsorPlayItems(state, seat, card);
     p.sponsors.push(play.card);
     events.push({ type: "sponsorPlayed", seat, card: play.card, from: play.from, cost, building: play.building ? [...play.building] : null });
 
@@ -124,14 +126,15 @@ export function playSponsor(state: GameState, seat: Seat, play: SponsorPlay, eve
 
     // 牌上的图标打出了：别人的赞助商牌马上触发（M5-1）；自己的（这张也算）放进下面的先后里（M5-2）
     iconsPlayed(state, seat, playedIcons(play.card), events, true);
-    // 牌上的标记（M5）：繁育合作、繁育计划 2 个，霍加狓马厩 3 个
+    // 牌上的标记（M5）：全球繁育计划、育种计划 2 个，霍加狓马厩 3 个
     const tokens = SPONSOR_START_TOKENS[play.card];
     if (tokens !== undefined) (p.sponsorTokens ??= {})[play.card] = tokens;
 
     // 吸引力、保护点、声望按自己挑的顺序拿（12-17 22:46）
     const why = `赞助商 ${play.card}`;
-    for (const item of inOrder(play.order, sponsorPlayItems(state, seat, card))) {
+    for (const item of inOrder(play.order, items)) {
         if (item.startsWith("sponsor:")) runTriggerItem(state, seat, item.slice("sponsor:".length), play.card, events);
+        else if (item === "effect") runOnPlay(state, seat, play.card, events);
         else if (item === "appeal") gainAppeal(state, seat, card.appeal!, why, events);
         if (item === "conservation") gainConservation(state, seat, card.conservationPoint!, why, events);
         if (item === "reputation") gainReputation(state, seat, card.reputation!, why, events);
@@ -150,7 +153,7 @@ export const SPONSOR_START_TOKENS: Record<string, number> = { "215": 2, "218": 2
 /** 打这张赞助商时拿的几样（按默认顺序） */
 /** 打这张赞助商牌时要结算的几样（按默认顺序）：牌上的吸引力 / 保护点 / 声望、自己的赞助商牌被它的图标触发的（它自己也算，M5-2） */
 export function sponsorPlayItems(state: GameState, seat: Seat, card: SponsorCard): string[] {
-    return [...sponsorEffectItems(card), ...triggerItems(state, seat, card.id)];
+    return [...sponsorEffectItems(card), ...(hasOnPlay(card.id) ? ["effect"] : []), ...triggerItems(state, seat, card.id)];
 }
 
 export function sponsorEffectItems(card: SponsorCard): string[] {

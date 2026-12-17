@@ -4,8 +4,9 @@
 import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
+import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 18;
+export const CONTRACT_VERSION = 19;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -168,10 +169,12 @@ export interface PlayerState {
     animals: PlayedAnimal[];
     /** 打出的赞助商牌，按打出的先后 */
     sponsors: CardId[];
-    /** 赞助商牌上放着的标记（M5）：繁育合作、繁育计划 2 个，霍加狓马厩 3 个，用一个少一个 */
+    /** 赞助商牌上放着的标记（M5）：全球繁育计划、育种计划 2 个，霍加狓马厩 3 个，用一个少一个 */
     sponsorTokens?: Record<CardId, number>;
     /** 压在赞助商牌下面的手牌（M5-2：澳洲专家的育儿袋），和动物下面压的一样没有作用 */
     sponsorUnder?: Record<CardId, CardId[]>;
+    /** 世界动物园协会特别任务（227）标了哪种（M5-3） */
+    wazaSize?: "small" | "large";
     /** 伙伴动物园（大洲），协会行动拿（M1-5） */
     partnerZoos: ContinentTag[];
     /** 大学 */
@@ -201,6 +204,8 @@ export type Decision =
           kind: "takeFromDisplay";
           /** 能拿第 1~range 格（声望范围） */
           range: number;
+          /** 世界动物园协会小型动物计划（M5-3）：只能拿小型动物 */
+          smallAnimal?: boolean;
       }
     | {
           id: string;
@@ -226,6 +231,8 @@ export type Decision =
           /** 动物行动：还能再打几只（可以不打）。展示区能不能打、声望范围，按回答时的局面算 */
           kind: "playAnimal";
           remaining: number;
+          /** 世界动物园协会小型动物计划（228，M5-3）：只能从手牌打小型动物，打了再从展示区拿 1 张小型动物 */
+          waza?: boolean;
       }
     | {
           id: string;
@@ -327,6 +334,28 @@ export type Decision =
           building: BuildingType;
           /** 那个建筑占的格子（认是哪一个） */
           hexes: HexId[];
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 考古学家（221，M5-3）：再拿 1 个地图上没盖住的放置奖励，options 是能拿的几种（可以不拿） */
+          kind: "archaeologist";
+          options: MapBonus[];
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 世界动物园协会特别任务（227，M5-3）：标小型还是大型 */
+          kind: "wazaSize";
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 刚打出的动物还没结算的几样（12-18 00:53）：点一样结算一样；ownAppeal 是它已经加的吸引力 */
+          kind: "animalEffects";
+          card: CardId;
+          items: string[];
+          ownAppeal: number;
       }
     // ---------- 动物能力排出来的决定（M4-2）。card、keyword、value：哪只动物的哪个能力（日志、面板标题用） ----------
     | (AbilitySource & {
@@ -522,6 +551,8 @@ export interface GameState {
     acted: boolean;
     /** 这一回合拿掉过毒液标记没有（M4-5：拿掉过就不用付 2 元）；换人时清掉 */
     venomCleared?: boolean;
+    /** 这次动物行动打了哪几只（世界动物园协会小型动物计划要看是不是都是小型，M5-3）；不在动物行动里是 undefined */
+    actionAnimals?: CardId[];
     pending: Decision[];
     /** 待决定的编号从这里取，用一个加一个（不能用模块里的计数器，重放时要一模一样） */
     decisionSeq: number;
@@ -567,6 +598,8 @@ export interface ProjectSupport {
     release?: CardId;
     /** 那一档的奖励、地图左边标记的奖励按什么顺序拿："bonus:0" | "bonus:1" | "token"（12-17 22:46） */
     order?: string[];
+    /** 支持基础项目时拿掉哪张赞助商牌（全球繁育计划 215 / 育种计划 218）上的 1 个标记，当任一图标（M5-3） */
+    wildcard?: CardId;
 }
 
 /** 打一张赞助商牌：哪张、从哪来（手牌 / 展示区第几格）；带独特建筑的写上放哪几格 */
@@ -614,6 +647,11 @@ export interface AnimalPlay {
      * "appeal" | "conservation" | "reputation" | "ability:0"（牌上第几个能力）。没写的按默认顺序排在后面
      */
     order?: string[];
+    /**
+     * 一样一样点着结算（12-18 00:53）：先结算这一样，剩下的排成 animalEffects 决定，
+     * 玩家再一个个点（点一个马上结算；只剩一样自动结算）。和 order 不能一起写
+     */
+    first?: string;
 }
 
 /** 行动指令带 hypnosis：是回答催眠，用催眠对象的那张卡（M4-5） */
@@ -703,6 +741,12 @@ export type DecisionChoice =
     | { kind: "snapCard"; slot?: number; refill?: boolean }
     /** 搬哪几只动物进刚造好的特殊饲养区（0 只就是不搬） */
     | { kind: "moveIn"; cards: CardId[] }
+    /** 考古学家拿哪种放置奖励；null 是不拿（M5-3） */
+    | { kind: "archaeologist"; bonus: MapBonus | null }
+    /** 世界动物园协会特别任务标哪种（M5-3） */
+    | { kind: "wazaSize"; size: "small" | "large" }
+    /** 刚打出的动物接着结算哪一样（12-18 00:53） */
+    | { kind: "animalEffect"; item: string }
     /** 姿态、炫耀：放哪种、哪几格；都不写是不放了 */
     | { kind: "placeBuilding"; building?: BuildingType; hexes?: HexId[] }
     /** 执着：拿哪张基础保护项目；null 是不拿 */
@@ -788,6 +832,10 @@ export type GameEvent =
     | { type: "soldCards"; seat: Seat; cards: CardId[]; privateTo: Seat }
     /** 育儿袋压了几张手牌到这只动物下面（只有本人看得到是哪几张） */
     | { type: "tuckedCards"; seat: Seat; card: CardId; cards: CardId[]; privateTo: Seat }
+    /** 世界动物园协会特别任务标了哪种（M5-3） */
+    | { type: "wazaMarked"; seat: Seat; size: "small" | "large" }
+    /** 用掉赞助商牌上的 1 个标记（全球繁育计划、育种计划当任一图标，M5-3） */
+    | { type: "sponsorTokenUsed"; seat: Seat; card: CardId }
     /** 刨挖：弃了展示区第几格的牌（本来就翻开着） */
     | { type: "displayDiscarded"; seat: Seat; slot: number; card: CardId }
     /** 手动结算的一步（抽牌的具体牌在 drewCards 事件里，只有本人看得到） */

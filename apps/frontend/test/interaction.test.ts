@@ -103,7 +103,7 @@ describe("被偷的人在桌面上回答", () => {
 });
 
 describe("先后自己挑（12-17 22:46）", () => {
-    it("动物（12-17 23:40）：点了住处先摆着不发；点一样效果排到下一个，点到只剩一样才打出去，指令带 order", () => {
+    it("动物（12-17 23:40 / 12-18 00:53）：点了住处先摆着不发；点一样效果马上打出去、先结算那一样（指令带 first）", () => {
         const s0 = started(2, "fe-order");
         s0.players[other(s0)].appeal = 9;
         const me = s0.turn!;
@@ -126,11 +126,11 @@ describe("先后自己挑（12-17 22:46）", () => {
         unstageAnimal();
         expect((mode() as Extract<ActMode, { kind: "animals" }>).staged).toBeNull();
         placeAnimal(mode() as Extract<ActMode, { kind: "animals" }>, play);
-        // 点毒液：只剩一样了，打出去，先毒液
+        // 点毒液：马上打出去，先毒液（只剩吸引力一样，引擎自动结算）
         expect(chooseEffect("ability:0")).toBe(true);
         const steps = useLocalGame.getState().steps;
         expect(steps).toHaveLength(1);
-        expect(steps[0].move).toMatchObject({ t: "animals", play: { card: "449", order: ["ability:0"] } });
+        expect(steps[0].move).toMatchObject({ t: "animals", play: { card: "449", first: "ability:0" } });
         expect(useAct.getState().mode).toBeNull();
     });
 

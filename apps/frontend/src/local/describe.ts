@@ -23,6 +23,7 @@ import {
     CONTINENT_LABEL,
     finalScoringName,
     HOUSING_LABEL,
+    MAP_BONUS_LABEL,
     PHASE_LABEL,
     UNIVERSITY_LABEL,
 } from "./labels";
@@ -156,6 +157,12 @@ function choice(c: DecisionChoice): string {
             return c.slot === undefined ? "捕捉：展示区空了，不拿" : `捕捉：拿展示区第 ${c.slot + 1} 格`;
         case "moveIn":
             return c.cards.length === 0 ? "不搬动物" : `搬进${cards(c.cards)}`;
+        case "archaeologist":
+            return c.bonus === null ? "不拿" : `再拿一个放置奖励：${MAP_BONUS_LABEL[c.bonus]}`;
+        case "wazaSize":
+            return c.size === "small" ? "标小型动物" : "标大型动物";
+        case "animalEffect":
+            return "接着结算";
         case "placeBuilding":
             return c.building === undefined || c.hexes === undefined ? "不放了" : `免费放${buildingLabel(c.building)} ${hexes(c.hexes)}`;
         case "takeBaseProject":
@@ -295,6 +302,10 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
             return `${who(e.seat)}卖了${cards(e.cards)}`;
         case "tuckedCards":
             return `${who(e.seat)}把${cards(e.cards)}压到「${cardName(e.card)}」下面`;
+        case "wazaMarked":
+            return `${who(e.seat)}在「${cardName("227")}」上标了${e.size === "small" ? "小型" : "大型"}动物`;
+        case "sponsorTokenUsed":
+            return `${who(e.seat)}用掉「${cardName(e.card)}」上的 1 个标记`;
         case "displayDiscarded":
             return `${who(e.seat)}弃掉展示区第 ${e.slot + 1} 格「${cardName(e.card)}」，补展示区`;
         case "bonusTile":

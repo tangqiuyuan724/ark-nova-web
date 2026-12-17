@@ -10,6 +10,7 @@ import {
     BUILDABLE_TYPES,
     BUILDINGS,
     BUILD_COST_PER_HEX,
+    engineerExtra,
     isUpgraded,
     strengthOf,
     validateMove,
@@ -26,7 +27,7 @@ import { FloatWindow } from "./FloatWindow";
 import { ACTION_ICON, Ico } from "./Icon";
 import { BuildingIcon } from "./BuildingIcon";
 import { inHypnosis } from "./actMode";
-import { buildMove, clearPlace, confirmBuild, pickType, placeableType, rotate, usePlace, workingRots, type PlaceMode } from "./placeMode";
+import { buildMove, clearPlace, confirmBuild, engineerCanAdd, pickType, placeableType, rotate, usePlace, workingRots, type PlaceMode } from "./placeMode";
 
 /** 现在是不是在给 seat 放建筑 */
 export function usePlacingFor(seat: Seat, actor: Seat | null): boolean {
@@ -132,7 +133,9 @@ function PlaceBody({ state, mode }: { state: GameState; mode: PlaceMode }) {
 function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<PlaceMode, { kind: "build" }>; turn: React.ReactNode }) {
     const p = state.players[mode.seat];
     const [upgraded, strength] = inHypnosis(state, mode, "build", () => [isUpgraded(state, mode.seat, "build"), strengthOf(state, mode.seat, "build", mode.x)] as const);
-    const used = mode.planned.reduce((s, b) => s + BUILDINGS[b.building].size, 0);
+    // 工程师多造的那 1 个不占强度（M5-3）
+    const extra = engineerExtra(p, mode.planned);
+    const used = mode.planned.reduce((s, b) => s + BUILDINGS[b.building].size, 0) - (extra && extra !== "bad" ? BUILDINGS[extra].size : 0);
     const left = upgraded ? strength - used : strength;
     const cost = used * BUILD_COST_PER_HEX;
     const move: Move = buildMove(mode);
@@ -145,8 +148,9 @@ function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<Plac
             const info = BUILDINGS[t];
             if (info.needsBuildII && !upgraded) return false;
             if (info.unique && has(t)) return false;
-            if (upgraded && mode.planned.some((b) => b.building === t)) return false;
-            if (info.size > left) return false;
+            const again = engineerCanAdd(state, mode, t); // 工程师：多造一个一样的，不占强度
+            if (upgraded && mode.planned.some((b) => b.building === t) && !again) return false;
+            if (info.size > left && !again) return false;
             return placeableType(state, mode, t);
         });
     }, [state, mode, p, upgraded, left]);

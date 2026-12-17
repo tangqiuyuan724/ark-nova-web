@@ -3,6 +3,7 @@
 import { BREAK_TRACK_LENGTH, MAX_X_TOKENS, REPUTATION_MAX, WORKERS_TOTAL, ACTION_TYPES } from "./constants.js";
 import { baseProjectCards, zooDeckCards } from "./cards.js";
 import { BUILDINGS } from "./buildings.js";
+import { projectById } from "./content/index.js";
 import type { CardId, GameState } from "./types.js";
 import { mapHexes } from "./zoo.js";
 
@@ -59,7 +60,9 @@ export function checkInvariants(state: GameState): string[] {
         const map = mapHexes(p);
         const covered = p.buildings.flatMap((bl) => bl.hexes);
         if (new Set(covered).size !== covered.length) problems.push(`${who} 有建筑叠在一起`);
-        if (covered.some((h) => map.get(h)?.terrain !== "land")) problems.push(`${who} 有建筑盖在地图外、岩石或水上`);
+        // 综合研究员（219，M5-3）能盖岩石、水
+        const anyTerrain = p.sponsors.includes("219");
+        if (covered.some((h) => map.get(h) === undefined || (!anyTerrain && map.get(h)!.terrain !== "land"))) problems.push(`${who} 有建筑盖在地图外、岩石或水上`);
         for (const bl of p.buildings) {
             if (bl.hexes.length !== BUILDINGS[bl.type].size) problems.push(`${who} 的 ${bl.type} 格数不对`);
         }
@@ -86,8 +89,10 @@ export function checkInvariants(state: GameState): string[] {
         if (new Set(p.partnerZoos).size !== p.partnerZoos.length || p.partnerZoos.length > 4) problems.push(`${who} 的伙伴动物园不对`);
         if (new Set(p.universities).size !== p.universities.length) problems.push(`${who} 有两所一样的大学`);
         const supports = [...b.baseProjects, ...b.projects].filter((x) => x.tokens.includes(p.seat));
-        if (supports.some((x) => x.tokens.filter((t) => t === p.seat).length > 1)) problems.push(`${who} 一个项目支持了两次`);
-        if (supports.length > p.leftTaken.length) problems.push(`${who} 项目上的标记比地图左边拿走的多`);
+        // 迁徙记录（224）：放归野外项目能支持好几次（M5-3）
+        const twiceOk = (card: string) => p.sponsors.includes("224") && projectById(card)?.type === "Release";
+        if (supports.some((x) => x.tokens.filter((t) => t === p.seat).length > 1 && !twiceOk(x.card))) problems.push(`${who} 一个项目支持了两次`);
+        if (supports.reduce((n, x) => n + x.tokens.filter((t) => t === p.seat).length, 0) > p.leftTaken.length) problems.push(`${who} 项目上的标记比地图左边拿走的多`);
         const types = p.actionSlots.map((s) => s.type).sort();
         if (types.join() !== [...ACTION_TYPES].sort().join()) problems.push(`${who} 的行动卡不是正好五张各一`);
     }

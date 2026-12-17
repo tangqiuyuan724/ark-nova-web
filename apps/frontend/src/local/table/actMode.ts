@@ -37,8 +37,9 @@ import {
 import { create } from "zustand";
 
 import { send, useLocalGame } from "../localGame";
+import { sendChecked } from "./confirm";
 
-export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore" | "moveIn" | "pilfer";
+export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore" | "moveIn" | "pilfer" | "archaeologist" | "wazaSize" | "animalEffects";
 export type ToolSub = "take" | "discard" | "upgrade" | null;
 
 /** 正在挑的保护项目 */
@@ -48,6 +49,8 @@ export interface SupportDraft {
     slot: number | null;
     token: number | null;
     release: string | null;
+    /** 全球繁育计划 / 育种计划的标记当 1 个图标（M5-3） */
+    wildcard?: string;
 }
 
 /** 挑中的一张牌：手牌里的，或者展示区第几格（0 起） */
@@ -161,18 +164,20 @@ export const effectItemsOf = (state: GameState, seat: Seat, card: string): strin
 };
 const liveState = () => useLocalGame.getState().state!;
 
-/** 发出去：成了的话，动物行动结束；"再打一只"的决定清掉摆着的，等下一个决定 */
+/**
+ * 发出去：成了的话，动物行动结束；"再打一只"的决定清掉摆着的，等下一个决定。
+ * 要翻开牌库的牌（狩猎这些）、要盲抽的先弹框问（12-18 00:41），点了才发
+ */
 function sendAnimal(m: AnimalAct, play: AnimalPlay, order: string[]): boolean {
-    const ok = send(m.seat, animalMove({ ...m, order }, play));
-    if (!ok) return false;
-    if (m.kind === "animals") clearAct();
-    else setAct({ ...m, pick: null, order: [], staged: null });
-    return true;
+    return sendChecked(liveState(), m.seat, animalMove({ ...m, order }, play), () => {
+        if (m.kind === "animals") clearAct();
+        else setAct({ ...m, pick: null, order: [], staged: null });
+    });
 }
 
 /**
  * 点了动物住的地方（12-17 23:40）：只有一样效果的直接打出去；
- * 好几样的先摆着，由玩家在面板上一个个点结算顺序（chooseEffect）
+ * 好几样的先摆着（还能换个地方），玩家点哪样就打出去、先结算那一样（chooseEffect，12-18 00:53）
  */
 export function placeAnimal(m: AnimalAct, play: AnimalPlay): boolean {
     if (effectItemsOf(liveState(), m.seat, play.card).length < 2) return sendAnimal(m, play, []);
@@ -180,14 +185,14 @@ export function placeAnimal(m: AnimalAct, play: AnimalPlay): boolean {
     return true;
 }
 
-/** 点一样效果：排到下一个结算；点到只剩最后一样就发出去 */
+/**
+ * 点一样效果：打出去，马上结算这一样（育儿袋这些要选的接着在桌面上选）；
+ * 剩下的几样引擎排成 animalEffects 决定，接着一个个点（12-18 00:53）
+ */
 export function chooseEffect(item: string): boolean {
     const m = useAct.getState().mode;
     if ((m?.kind !== "animals" && m?.kind !== "playAnimal") || !m.staged) return false;
-    const order = [...(m.order ?? []), item];
-    if (effectItemsOf(liveState(), m.seat, m.staged.card).length - order.length <= 1) return sendAnimal(m, m.staged, order);
-    setAct({ ...m, order });
-    return true;
+    return sendAnimal(m, { ...m.staged, first: item }, []);
 }
 
 /** 换个住处 / 不打这只了：摆着的拿掉 */
@@ -223,7 +228,7 @@ export function toggleDiscard(card: string) {
 }
 
 /** 在桌面上接着做的决定有哪几种 */
-export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore", "moveIn", "pilfer"];
+export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore", "moveIn", "pilfer", "archaeologist", "wazaSize", "animalEffects"];
 export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", "extraAction", ...DECIDE_KINDS, ...ABILITY_DECISION_KINDS] as const;
 
 /**
@@ -264,7 +269,8 @@ export function animalMove(m: Extract<ActMode, { kind: "animals" | "playAnimal" 
 /** 现在能打的每一只、每一个能住的饲养区（引擎的候选，再用整条指令过一遍 validateMove） */
 export function animalOptions(state: GameState, m: Extract<ActMode, { kind: "animals" | "playAnimal" }>): AnimalPlay[] {
     let view = state;
-    if (m.kind === "animals" && m.reputation) {
+    // 动物 II 强度 ≥ 5 的 +1 声望总是拿（12-18 00:49），展示区的范围可能大一格
+    if (m.kind === "animals" && canReputation(state, m)) {
         // 先 +1 声望，展示区的范围可能大一格
         view = clone(state);
         gainReputation(view, m.seat, 1, "", []);

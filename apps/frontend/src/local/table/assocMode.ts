@@ -5,6 +5,7 @@
 //  - 保护项目要挑齐：哪张牌 → 哪一档 → 地图左边拿哪个标记 →（放归野外）放走哪只。挑齐了马上做
 // 能不能点都拿整条指令问 validateMove，界面不重复写规则；挑项目的档、动物先用引擎的 validateSupport 筛（不用拷贝局面，快）。
 import {
+    WILDCARD_SPONSORS,
     animalById,
     donationCost,
     isUpgraded,
@@ -39,7 +40,14 @@ export function draftTask(d: SupportDraft | null): AssociationTask | null {
     if (d === null || d.slot === null || d.token === null) return null;
     const card = projectById(d.card);
     if (card?.type === "Release" && d.release === null) return null;
-    const support: ProjectSupport = { card: d.card, from: d.from, slot: d.slot, token: d.token, ...(d.release ? { release: d.release } : {}) };
+    const support: ProjectSupport = {
+        card: d.card,
+        from: d.from,
+        slot: d.slot,
+        token: d.token,
+        ...(d.release ? { release: d.release } : {}),
+        ...(d.wildcard ? { wildcard: d.wildcard } : {}),
+    };
     return { task: "project", support };
 }
 
@@ -137,7 +145,7 @@ export function releaseChoices(state: GameState, seat: Seat, card: string, from:
 }
 
 /** 这张项目牌每一档能不能支持（标记先按第一个空的算；放归野外要有能放走的动物） */
-export function slotChecks(state: GameState, seat: Seat, card: string, from: SupportDraft["from"]): (RuleError | null)[] {
+export function slotChecks(state: GameState, seat: Seat, card: string, from: SupportDraft["from"], wildcard?: string): (RuleError | null)[] {
     const c = projectById(card);
     const tokens = freeTokens(state, seat);
     if (!c) return [];
@@ -148,8 +156,15 @@ export function slotChecks(state: GameState, seat: Seat, card: string, from: Sup
             if (releaseChoices(state, seat, card, from, slot, token).length > 0) return null;
             return validateSupport(state, seat, { card, from, slot, token, release: "" }, assocUpgraded(state, seat)) ?? "condition-not-met-project";
         }
-        return validateSupport(state, seat, { card, from, slot, token }, assocUpgraded(state, seat));
+        return validateSupport(state, seat, { card, from, slot, token, ...(wildcard ? { wildcard } : {}) }, assocUpgraded(state, seat));
     });
+}
+
+/** 支持这张基础项目时能用来当图标的赞助商牌（全球繁育计划 / 育种计划，牌上还有标记，M5-3） */
+export function wildcardChoices(state: GameState, seat: Seat, card: string): { card: string; left: number }[] {
+    if (projectById(card)?.type !== "Base") return [];
+    const p = state.players[seat];
+    return WILDCARD_SPONSORS.filter((id) => p.sponsors.includes(id) && (p.sponsorTokens?.[id] ?? 0) > 0).map((id) => ({ card: id, left: p.sponsorTokens![id] }));
 }
 
 /** 一个挑齐了的、能做的样子（用来问"保护项目这一项现在加不加得进去"：强度、工人、钱） */

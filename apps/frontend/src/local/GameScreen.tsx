@@ -137,7 +137,7 @@ export function GameScreen() {
                 <aside className="da-aside" ref={aside}>
                     <SignBar state={state} actor={actor} names={names} onShowResult={() => setShowResult(true)} />
                     <section className="lp-panel">
-                        <PlayerMini view={view} names={names} focus={seat} onPick={pickPlayer} />
+                        <PlayerMini view={view} names={names} focus={seat} onPick={pickPlayer} order={zooOrder} />
                         <label className="da-all">
                             <input type="checkbox" checked={allZoos} onChange={(e) => toggleAllZoos(e.target.checked)} />
                             所有人的动物园
