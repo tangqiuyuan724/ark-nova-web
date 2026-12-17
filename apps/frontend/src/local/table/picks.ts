@@ -8,6 +8,7 @@
 import {
     animalById,
     animalCost,
+    projectById,
     reputationRange,
     sponsorById,
     sponsorPlayItems,
@@ -21,7 +22,7 @@ import { useMemo } from "react";
 
 import { send } from "../localGame";
 import { animalOptions, placeAnimal, cardsInfo, cardsMove, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, useAct, type Pick } from "./actMode";
-import { pickProject, projectCardCheck } from "./assocMode";
+import { freeTokens, pickProject, projectCardCheck, releaseChoices, setDraft } from "./assocMode";
 import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMoveIn } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
 import { clearStage, stageOrSend } from "./effectStage";
@@ -170,9 +171,15 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                 if (!on && projectCardCheck(state, m, card, from) !== null) return null;
                 return { ready: true, on, badge: typeof from === "number" ? `打出 +${from + 1} 元` : "打出", onClick: () => pickProject(state, card, from) };
             };
+            // 放归野外挑好档以后：右边动物那一列里能放走的亮，点了选上（12-18 02:13）
+            const d = m.draft;
+            const releases =
+                d && d.slot !== null && projectById(d.card)?.type === "Release" ? releaseChoices(state, m.seat, d.card, d.from, d.slot, d.token ?? freeTokens(state, m.seat)[0]) : [];
             return {
                 display: (i) => (state.board.display[i] ? pickOf(state.board.display[i]!, i) : null),
                 hand: (card) => pickOf(card, "hand"),
+                zoo: (card) =>
+                    releases.includes(card) ? { ready: true, on: d?.release === card, badge: "放归野外", onClick: () => setDraft(state, { release: card }) } : null,
             };
         }
 

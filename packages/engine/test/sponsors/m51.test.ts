@@ -1,6 +1,7 @@
 // M5-1：赞助商效果的框架；收入类 10 张；"任何人的动物园打出图标"7 张；牌上的标记
 import { describe, expect, it } from "vitest";
 import {
+    SPONSORS,
     ANIMALS,
     applyMove,
     checkInvariants,
@@ -46,11 +47,9 @@ function breakReady(seed: string): GameState {
 }
 
 describe("哪些效果自动了", () => {
-    it("收入类、任何人动物园的那几张全自动；科学实验室还有打出时、终局没做；空的效果格不算", () => {
+    it("收入类、任何人动物园的那几张全自动；基础版的牌 M5-5 起全自动；空的效果格不算", () => {
         for (const id of ["206", "209", "220", "231", "232", "233", "234", "235", "236", "237", "238", "239", "240", "251"]) expect(isSponsorAutomated(id)).toBe(true);
-        expect(sponsorManualTypes(sponsorById("201")!)).toEqual(["immediate", "endgame"]);
-        expect(sponsorManualTypes(sponsorById("208")!)).toEqual(["endgame"]); // 208 的"打出时"是空的
-        expect(sponsorManualTypes(sponsorById("257")!)).toEqual(["endgame"]); // 侧门的"打出时"是放建筑
+        for (const c of SPONSORS.filter((x) => x.source === "Base")) expect([c.id, sponsorManualTypes(c)]).toEqual([c.id, []]);
     });
 
     it("赞助（231）打出时不再排手动结算（以前会）", () => {

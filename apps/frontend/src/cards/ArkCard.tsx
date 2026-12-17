@@ -10,10 +10,11 @@ import { memo } from "react";
 import { toEnderAnimal, toEnderEndGame, toEnderProject, toEnderSponsor } from "./adapter";
 
 /** 动物、赞助商、保护项目按编号认（三类编号不重复）；终局计分卡另有一套编号，用 kind 区分 */
-export const ArkCard = memo(function ArkCard({ id, kind = "zoo" }: { id: string; kind?: "zoo" | "endgame" }) {
+/** current：终局计分卡按现在的动物园能拿几个保护点（写在盾牌上，M5-5） */
+export const ArkCard = memo(function ArkCard({ id, kind = "zoo", current }: { id: string; kind?: "zoo" | "endgame"; current?: number }) {
     if (kind === "endgame") {
         const e = END_GAMES.find((x) => x.id === id);
-        return e ? <BaseEndGameCard card={toEnderEndGame(e)} /> : <Missing id={id} />;
+        return e ? <BaseEndGameCard card={toEnderEndGame(e)} current={current} /> : <Missing id={id} />;
     }
     const animal = animalById(id);
     if (animal) return <BaseAnimalCard animal={toEnderAnimal(animal)} />;

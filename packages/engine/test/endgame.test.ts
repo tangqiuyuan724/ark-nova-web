@@ -1,4 +1,4 @@
-// M1-8：游戏结束的两种触发、最后一回合、终局计分（终局卡先手动）、成绩和平分；随机电脑打完整局。
+// M1-8：游戏结束的两种触发、最后一回合、终局计分（M5-5 起自动算）、成绩和平分；随机电脑打完整局。
 import { describe, expect, it } from "vitest";
 import {
     applyMove,
@@ -147,88 +147,77 @@ describe("游戏结束：两种触发（规则书第 19 页）", () => {
     });
 });
 
-/** 走到终局计分 */
+/** 走到终局计分（有人到过保护点 10 的不用弃牌，直接算完、打完） */
 function toFinalScoring(n: PlayerCount, seed: string, conservation10 = false): GameState {
     let s = started(n, seed);
     s.board.conservation10 = conservation10;
     meet(s, s.turn!);
     for (let i = 0; i < n; i++) s = quickTurn(s).s;
-    expect(s.phase).toBe("finalScoring");
+    expect(s.phase).toBe(conservation10 ? "ended" : "finalScoring");
     return s;
 }
 
-describe("终局计分", () => {
-    it("没人到过保护点 10：每人先弃一张终局计分卡，大家弃完才能填分", () => {
-        let s = toFinalScoring(3, "fs-discard");
-        expect(pendingOf(s, "discardFinalScoring").map((d) => d.seat).sort()).toEqual([0, 1, 2]);
-        expect(pendingOf(s, "finalScore")).toHaveLength(3);
-        const fill = pendingOf(s, "finalScore").find((d) => d.seat === 0)!;
-        expect(validateMove(s, 0, { t: "decide", id: fill.id, choice: { kind: "finalScore", scoringCards: 0, conservation: 0, appeal: 0 } })).toBe("decision-pending");
-        expect(getLegalMoves(s, 0).every((m) => m.t === "decide" && m.choice.kind === "discardFinalScoring")).toBe(true);
-        for (const seat of [0, 1, 2]) {
-            const d = pendingOf(s, "discardFinalScoring").find((x) => x.seat === seat)!;
-            s = decide(s, seat, d.id, { kind: "discardFinalScoring", card: s.players[seat].finalScoring[1] }).state;
-        }
+/** 都弃掉第 2 张终局计分卡 */
+function discardAll(s: GameState): { s: GameState; events: GameEvent[] } {
+    let events: GameEvent[] = [];
+    for (const d of pendingOf(s, "discardFinalScoring")) {
+        const r = decide(s, d.seat, d.id, { kind: "discardFinalScoring", card: s.players[d.seat].finalScoring[1] });
+        s = r.state;
+        events = r.events;
+    }
+    return { s, events };
+}
+
+describe("终局计分（M5-5 自动算）", () => {
+    it("没人到过保护点 10：每人先弃一张终局计分卡，大家弃完自动算分、打完", () => {
+        const s0 = toFinalScoring(3, "fs-discard");
+        expect(pendingOf(s0, "discardFinalScoring").map((d) => d.seat).sort()).toEqual([0, 1, 2]);
+        expect(s0.pending.every((d) => d.kind === "discardFinalScoring")).toBe(true);
+        expect(getLegalMoves(s0, 0).every((m) => m.t === "decide" && m.choice.kind === "discardFinalScoring")).toBe(true);
+        const { s, events } = discardAll(s0);
         expect(s.players.every((p) => p.finalScoring.length === 1)).toBe(true);
-        expect(getLegalMoves(s, 0).every((m) => m.t === "decide" && m.choice.kind === "finalScore")).toBe(true);
+        expect(s.phase).toBe("ended");
+        expect(events.filter((e) => e.type === "finalScore")).toHaveLength(3);
         expect(checkInvariants(s)).toEqual([]);
     });
 
-    it("有人到过保护点 10（当时已经弃过了）：不再弃，直接填分", () => {
+    it("有人到过保护点 10（当时已经弃过了）：不再弃，最后一回合走完直接算完", () => {
         const s = toFinalScoring(2, "fs-no-discard", true);
-        expect(pendingOf(s, "discardFinalScoring")).toHaveLength(0);
-        expect(pendingOf(s, "finalScore")).toHaveLength(2);
+        expect(s.pending).toEqual([]);
+        expect(s.result!.players).toHaveLength(2);
     });
 
-    it("填分：终局计分卡每张最多 4 个保护点；带终局图标的牌另填保护点、吸引力；加上去不拿轨道上的奖励", () => {
-        let s = toFinalScoring(2, "fs-fill", true);
-        const seat = 0;
-        const d = pendingOf(s, "finalScore").find((x) => x.seat === seat)!;
-        const move = (scoringCards: number, conservation = 0, appeal = 0): Move => ({ t: "decide", id: d.id, choice: { kind: "finalScore", scoringCards, conservation, appeal } });
-        expect(s.players[seat].finalScoring).toHaveLength(2); // 到过 10 的话当时就弃了一张；这里是直接设的开关，还是 2 张
-        expect(validateMove(s, seat, move(9))).toBe("wrong-amount");
-        expect(validateMove(s, seat, move(-1))).toBe("wrong-amount");
-        expect(validateMove(s, seat, move(1.5))).toBe("wrong-amount");
-        expect(validateMove(s, seat, move(8, 2, 3))).toBeNull();
-        s.players[seat].conservation = 1;
-        s.players[seat].appeal = 50;
-        const r = applyMove(s, seat, move(3, 2, 4));
-        expect(r.state.players[seat].conservation).toBe(6);
-        expect(r.state.players[seat].appeal).toBe(54);
-        expect(r.events).toContainEqual({ type: "finalScore", seat, scoringCards: 3, conservation: 2, appeal: 4 });
-        expect(r.state.pending.filter((x) => x.seat === seat)).toEqual([]); // 走过保护点 2、5 也不排奖励
-        expect(r.state.players[seat].conservationBonuses).toEqual(s.players[seat].conservationBonuses);
+    it("加的分就是明细的合计；加上去不拿轨道上的奖励；成绩里带着明细", () => {
+        let s = toFinalScoring(2, "fs-fill");
+        s.players[0].conservation = 1;
+        s.players[0].appeal = 50;
+        const before = JSON.parse(JSON.stringify(s)) as GameState;
+        const r = discardAll(s);
+        s = r.s;
+        const mine = r.events.find((e) => e.type === "finalScore" && e.seat === 0);
+        if (mine?.type !== "finalScore") throw new Error();
+        const cp = mine.items.reduce((n, i) => n + i.conservation, 0);
+        const ap = mine.items.reduce((n, i) => n + i.appeal, 0);
+        expect(mine.conservation).toBe(cp);
+        expect(s.players[0].conservation).toBe(1 + cp);
+        expect(s.players[0].appeal).toBe(50 + ap);
+        expect(mine.items.filter((i) => i.kind === "final").map((i) => i.source)).toEqual(s.players[0].finalScoring);
+        expect(s.players[0].conservationBonuses).toEqual(before.players[0].conservationBonuses);
+        expect(s.result!.players.find((p) => p.seat === 0)!.breakdown).toEqual(mine.items);
     });
 
-    it("都填完：打完，出成绩；之后什么都不能走", () => {
-        let s = toFinalScoring(2, "fs-done", true);
-        s.players[0].appeal = 80;
-        s.players[0].conservation = 12; // 目标数 88
-        s.players[1].appeal = 70;
-        s.players[1].conservation = 15; // 目标数 79
-        let events: GameEvent[] = [];
-        for (const seat of [1, 0]) {
-            const d = pendingOf(s, "finalScore").find((x) => x.seat === seat)!;
-            const r = decide(s, seat, d.id, { kind: "finalScore", scoringCards: seat === 0 ? 2 : 0, conservation: 0, appeal: 0 });
-            s = r.state;
-            events = r.events;
-        }
+    it("打完：出成绩；之后什么都不能走", () => {
+        const s = toFinalScoring(2, "fs-done", true);
         expect(s.phase).toBe("ended");
-        // 座位 0：80 − 目标数(14) = 80 − 82 = −2；座位 1：70 − 79 = −9
-        expect(s.result!.players.map((p) => [p.seat, p.victoryPoints, p.rank])).toEqual([
-            [0, -2, 1],
-            [1, -9, 2],
-        ]);
-        expect(s.result!.winners).toEqual([0]);
-        expect(events.some((e) => e.type === "gameEnded")).toBe(true);
+        expect(s.result!.winners.length).toBeGreaterThan(0);
         expect(seatsToAct(s)).toEqual([]);
         expect(getLegalMoves(s, 0)).toEqual([]);
         expect(validateMove(s, 0, { t: "endTurn" })).toBe("game-over");
         expect(checkInvariants(s)).toEqual([]);
     });
 
-    it("终局计分时不能做主行动、不能用工具箱、不能结束回合", () => {
-        const s = toFinalScoring(2, "fs-locked", true);
+    it("终局计分（弃牌）时不能做主行动、不能用工具箱、不能结束回合", () => {
+        const s = toFinalScoring(2, "fs-locked");
         expect(validateMove(s, 0, { t: "xToken", card: "cards" })).toBe("wrong-phase");
         expect(validateMove(s, 0, { t: "manual", op: { op: "money", delta: 1 } })).toBe("wrong-phase");
         expect(validateMove(s, 0, { t: "endTurn" })).toBe("wrong-phase");
@@ -286,20 +275,14 @@ describe("成绩和平分", () => {
 });
 
 describe("视图", () => {
-    it("打完之前看不到别人的终局计分卡；打完以后翻开（手牌还是看不到）；填的分大家都看得到", () => {
-        let s = toFinalScoring(2, "fs-view", true);
-        expect(toPlayerView(s, 0).players[1].finalScoring.every((c) => c === HIDDEN)).toBe(true);
-        let last: GameEvent[] = [];
-        for (const seat of [0, 1]) {
-            const d = pendingOf(s, "finalScore").find((x) => x.seat === seat)!;
-            const r = decide(s, seat, d.id, { kind: "finalScore", scoringCards: 1, conservation: 0, appeal: 0 });
-            s = r.state;
-            last = r.events;
-        }
+    it("打完之前看不到别人的终局计分卡；打完以后翻开（手牌还是看不到）；算的分大家都看得到", () => {
+        const s0 = toFinalScoring(2, "fs-view");
+        expect(toPlayerView(s0, 0).players[1].finalScoring.every((c) => c === HIDDEN)).toBe(true);
+        const { s, events } = discardAll(s0);
         const v = toPlayerView(s, 0);
         expect(v.players[1].finalScoring).toEqual(s.players[1].finalScoring);
         expect(v.players[1].hand.every((c) => c === HIDDEN)).toBe(true);
-        expect(eventsForViewer(last, 0)).toContainEqual({ type: "finalScore", seat: 1, scoringCards: 1, conservation: 0, appeal: 0 });
+        expect(eventsForViewer(events, 0).some((e) => e.type === "finalScore" && e.seat === 1)).toBe(true);
     });
 });
 
@@ -337,7 +320,7 @@ describe("随机电脑打完整局", () => {
     });
 });
 
-describe("弃终局计分卡（12-17 22:13）：不挡自己别的决定；大家都弃完才能结束回合；弃了不能撤销；终局计分时弃完才能填分", () => {
+describe("弃终局计分卡（12-17 22:13）：不挡自己别的决定；大家都弃完才能结束回合；弃了不能撤销", () => {
     it("别的决定不用等弃牌；结束回合要等所有人都弃完", () => {
         let s = started();
         const seat = s.turn!;
@@ -368,15 +351,4 @@ describe("弃终局计分卡（12-17 22:13）：不挡自己别的决定；大�
         expect(validateUndo(r.state, seat, { seat, events: r.events })).toBe("irreversible");
     });
 
-    it("终局计分：自己弃完才能填分", () => {
-        const s = started();
-        const seat = s.turn!;
-        s.pending = [
-            { id: "d2", seat, kind: "discardFinalScoring" },
-            { id: "d5", seat, kind: "finalScore" },
-        ];
-        expect(decisionWait(s, s.pending[1])).toBe("finalDiscard");
-        s.pending.splice(0, 1);
-        expect(decisionWait(s, s.pending[0])).toBeNull();
-    });
 });

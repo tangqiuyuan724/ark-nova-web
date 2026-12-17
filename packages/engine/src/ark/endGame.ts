@@ -4,15 +4,13 @@
 //     - 休息里触发：所有人（含他）各再走一回合
 //     最后这几回合里照常能叫休息、照常休息
 //  2. 终局计分：没人到过保护点 10 的，每人先弃一张终局计分卡（大家弃完才往下走）；
-//     然后每人填终局计分卡（每张最多 4 个保护点）和带终局图标的牌给的分。这一步先手动，M5 自动
+//     弃完自动算（M5-5，finalScoring.ts）：每张终局计分卡（每张最多 4 个保护点）、每张有终局效果的赞助商
 //  3. 胜利分 = 吸引力 − 目标数；高的赢。平分比支持过几次保护项目（地图左边拿走了几个标记），再平就并列
-import type { EndGameState, GameEvent, GameResult, GameState, PlayerResult, RuleError, Seat } from "./types.js";
+import { finalBreakdown } from "./finalScoring.js";
+import type { EndGameState, FinalScoreItem, GameEvent, GameResult, GameState, PlayerResult, Seat } from "./types.js";
 import { markersMet, targetNumber, victoryPoints } from "./tracks.js";
 
-/** 终局计分卡每张最多给几个保护点（规则书第 19 页） */
-export const FINAL_SCORING_MAX_PER_CARD = 4;
-/** 带终局图标的牌给的分，填的上限（防手滑；基础版的牌远到不了） */
-export const FINAL_SCORE_EXTRA_MAX = 40;
+export { FINAL_SCORING_MAX_PER_CARD } from "./finalScoring.js";
 
 /** 从 first 起按座次排的所有座位 */
 function orderFrom(state: GameState, first: Seat): Seat[] {
@@ -51,7 +49,7 @@ export function checkEndAtBreak(state: GameState, calledBy: Seat, nextTurn: Seat
 /** 最后一回合都走完了：该终局计分了 */
 export const lastTurnsDone = (state: GameState) => state.endGame !== null && state.endGame.lastTurns.length === 0;
 
-/** 开始终局计分：没人到过保护点 10 的，手上不止一张终局计分卡的人先弃一张；然后每人填分 */
+/** 开始终局计分：没人到过保护点 10 的，手上不止一张终局计分卡的人先弃一张；然后自动算分 */
 export function startFinalScoring(state: GameState, events: GameEvent[]) {
     state.phase = "finalScoring";
     state.turn = null;
@@ -62,38 +60,34 @@ export function startFinalScoring(state: GameState, events: GameEvent[]) {
             state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "discardFinalScoring" });
         }
     }
-    // 填分的决定一起排上；弃终局卡的没弃完之前，别的决定都答不了（move.ts）
-    for (const seat of state.turnOrder) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "finalScore" });
+    // 没人要弃的（有人到过保护点 10）直接算
+    continueFinalScoring(state, events);
 }
 
-/** 终局计分填的分对不对 */
-export function validateFinalScore(state: GameState, seat: Seat, scoringCards: number, conservation: number, appeal: number): RuleError | null {
-    const cards = state.players[seat].finalScoring.length;
-    const ok = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
-    if (!ok(scoringCards, FINAL_SCORING_MAX_PER_CARD * cards)) return "wrong-amount";
-    if (!ok(conservation, FINAL_SCORE_EXTRA_MAX) || !ok(appeal, FINAL_SCORE_EXTRA_MAX)) return "wrong-amount";
-    return null;
-}
-
-/** 填的分直接加到轨道上（游戏已经结束，不拿轨道上的奖励） */
-export function applyFinalScore(state: GameState, seat: Seat, scoringCards: number, conservation: number, appeal: number, events: GameEvent[]) {
-    const p = state.players[seat];
-    p.conservation += scoringCards + conservation;
-    p.appeal += appeal;
-    events.push({ type: "finalScore", seat, scoringCards, conservation, appeal });
-}
-
-/** 终局计分里每答完一个决定都调一下：都答完了就算成绩、打完 */
+/**
+ * 终局计分里每答完一个决定都调一下：终局计分卡都弃完了就自动算分（M5-5）、出成绩、打完。
+ * 先把每个人的都算出来再一起加（多样物种动物园要和别人比图标，加分不影响图标，先算后加只是稳妥）。
+ * 分直接加到轨道上（游戏已经结束，不拿轨道上的奖励）
+ */
 export function continueFinalScoring(state: GameState, events: GameEvent[]) {
     if (state.phase !== "finalScoring" || state.pending.length > 0) return;
-    const result = computeResult(state);
+    const items: FinalScoreItem[][] = state.players.map((p) => finalBreakdown(state, p.seat));
+    for (const p of state.players) {
+        const mine = items[p.seat];
+        const conservation = mine.reduce((s, i) => s + i.conservation, 0);
+        const appeal = mine.reduce((s, i) => s + i.appeal, 0);
+        p.conservation += conservation;
+        p.appeal += appeal;
+        events.push({ type: "finalScore", seat: p.seat, items: mine, conservation, appeal });
+    }
+    const result = computeResult(state, items);
     state.result = result;
     state.phase = "ended";
     events.push({ type: "phase", phase: "ended", turn: null }, { type: "gameEnded", result });
 }
 
 /** 成绩：胜利分高的在前；平分比支持过几次保护项目；再平就并列 */
-export function computeResult(state: GameState): GameResult {
+export function computeResult(state: GameState, items: FinalScoreItem[][] = []): GameResult {
     const rows = state.players.map((p) => ({
         seat: p.seat,
         appeal: p.appeal,
@@ -101,6 +95,7 @@ export function computeResult(state: GameState): GameResult {
         target: targetNumber(p.conservation),
         victoryPoints: victoryPoints(p.appeal, p.conservation),
         supports: p.leftTaken.length,
+        breakdown: items[p.seat] ?? [],
     }));
     const better = (a: (typeof rows)[number], b: (typeof rows)[number]) =>
         a.victoryPoints > b.victoryPoints || (a.victoryPoints === b.victoryPoints && a.supports > b.supports);

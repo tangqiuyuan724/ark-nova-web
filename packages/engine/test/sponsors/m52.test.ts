@@ -16,6 +16,7 @@ import {
     triggerChip,
     validateMove,
     type GameState,
+    type AnimalPlay,
     type Move,
     type Seat,
     type Tag,
@@ -68,7 +69,7 @@ describe("不用选的：加东西", () => {
         const items = animalPlayItems(s, me, animalById(bird)!);
         expect(items).toContain("sponsor:244");
         expect(triggerChip("244", bird)).toEqual({ gain: "appeal", amount: 2 });
-        const mv = animalMove(s, bird) as Extract<Move, { t: "animals" }>;
+        const mv = animalMove(s, bird) as Extract<Move, { t: "animals" }> & { play: AnimalPlay };
         const first = go(s, me, { ...mv, play: { ...mv.play, order: ["sponsor:244"] } });
         const gains = first.events.filter((e) => e.type === "gain" && e.what === "appeal");
         expect(gains[0]).toMatchObject({ why: "赞助商 244" });

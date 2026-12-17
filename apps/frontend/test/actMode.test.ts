@@ -1,5 +1,5 @@
 // M2-3：桌面上做行动——能点的动物、赞助商、精选的格子和引擎的合法走法一致；接着做的决定自动进对应的模式。
-import { applyMove, createGame, getLegalMoves, isKeepDecision, pickRandomMove, reputationRange, seatsToAct, validateMove, type GameState, type Move, type Seat } from "@ark/engine";
+import { applyMove, createGame, getLegalMoves, isKeepDecision, pickRandomMove, reputationRange, seatsToAct, validateMove, type GameState, type AnimalPlay, type Move, type Seat } from "@ark/engine";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -70,7 +70,7 @@ describe("能点的和引擎一致", () => {
             const mine = new Set(animalOptions(s, m).map((o) => key(o.card, o.from, o.at)));
             const legal = new Set(
                 getLegalMoves(s, seat)
-                    .filter((mv): mv is Extract<Move, { t: "animals" }> => mv.t === "animals")
+                    .filter((mv): mv is Extract<Move, { t: "animals" }> & { play: AnimalPlay } => mv.t === "animals" && mv.play !== undefined)
                     .map((mv) => key(mv.play.card, mv.play.from, mv.play.at)),
             );
             expect(mine).toEqual(legal);

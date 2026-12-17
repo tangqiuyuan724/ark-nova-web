@@ -5,7 +5,7 @@
 //   右边窄栏：每个人的概况（点了看他的动物园，分数在卡片上）、日志（M2-6 去掉了单独的分数栏）
 //   "所有人的动物园"打开（12-17 21:49）：左边一个接一个摆所有人的地图、动物、赞助商，自己的在最上面；日志跟着拉长
 //   做行动时的面板（这次多强、按钮、取消）在顶上那条里（M2-6）
-import { BREAK_TRACK_LENGTH, seatsToAct, toPlayerView, type Seat } from "@ark/engine";
+import { BREAK_TRACK_LENGTH, scoreFinalCard, seatsToAct, toPlayerView, type Seat } from "@ark/engine";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { playerColor } from "./colors";
@@ -162,7 +162,7 @@ export function GameScreen() {
                     <LogPanel names={names} />
                 </aside>
             </div>
-            <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} finalPick={picks.final} keep={keep} actions={dock.node} urgent={dock.urgent} exit={exit} breakAt={BREAK_TRACK_LENGTH[view.options.playerCount] - view.board.breakRemaining} breakTotal={BREAK_TRACK_LENGTH[view.options.playerCount]} />
+            <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} finalPick={picks.final} finalPoints={(c) => scoreFinalCard(view, seat, c).conservation} keep={keep} actions={dock.node} urgent={dock.urgent} exit={exit} breakAt={BREAK_TRACK_LENGTH[view.options.playerCount] - view.board.breakRemaining} breakTotal={BREAK_TRACK_LENGTH[view.options.playerCount]} />
             <CardZoom />
             <ToolWindow state={state} actor={actor} />
             <BaseProjectWindow state={state} actor={actor} />

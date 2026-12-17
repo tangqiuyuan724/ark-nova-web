@@ -1,7 +1,7 @@
 // 打动物的几样一样一样点着结算（12-18 00:53）：先点的马上结算，剩下的排成 animalEffects 决定
 import { describe, expect, it } from "vitest";
 import { animalEffectItems, ANIMALS, applyMove, checkInvariants, decisionWait, getLegalMoves, validateMove, type GameState, type Move, type Seat } from "../src/ark/index.js";
-import { started, takeOut } from "./helpers.js";
+import { putCard, started, takeOut } from "./helpers.js";
 import { animalMove } from "./abilities/play.js";
 
 const go = (s: GameState, seat: Seat, move: Move) => {
@@ -11,7 +11,7 @@ const go = (s: GameState, seat: Seat, move: Move) => {
     expect(checkInvariants(r.state)).toEqual([]);
     return r;
 };
-const withFirst = (m: Move, first: string): Move => (m.t === "animals" ? { ...m, play: { ...m.play, first } } : m);
+const withFirst = (m: Move, first: string): Move => (m.t === "animals" && m.play ? { ...m, play: { ...m.play, first } } : m);
 const pouchIndex = (id: string) => (ANIMALS.find((a) => a.id === id)!.abilities ?? []).findIndex((a) => a.keyword === "POUCH");
 
 describe("一样一样点", () => {
@@ -43,7 +43,7 @@ describe("一样一样点", () => {
         const s = started(2, "steps-2");
         const me = s.turn!;
         const m = animalMove(s, a.id);
-        if (m.t !== "animals") throw new Error();
+        if (m.t !== "animals" || !m.play) throw new Error();
         expect(validateMove(s, me, { ...m, play: { ...m.play, first: "nope" } })).toBe("wrong-choice");
         expect(validateMove(s, me, { ...m, play: { ...m.play, first: animalEffectItems(a)[0], order: [animalEffectItems(a)[0]] } })).toBe("wrong-choice");
     });
@@ -65,5 +65,22 @@ describe("一样一样点", () => {
         const ans = getLegalMoves(r.state, me).find((m) => m.t === "decide" && m.id === pouch.id)!;
         const t = go(r.state, me, ans);
         expect(decisionWait(t.state, t.state.pending.find((x) => x.kind === "animalEffects")!)).toBe(null);
+    });
+});
+
+describe("动物 II 强度 5 先开始（12-18 02:08）", () => {
+    it("不写 play：+1 声望马上拿，排一个打动物的决定（能打几只就几只），展示区按新的声望算", () => {
+        const s = started(2, "steps-start");
+        const me = s.turn!;
+        putCard(s, me, "animals", 4, true);
+        const rep = s.players[me].reputation;
+        expect(getLegalMoves(s, me)).toContainEqual({ t: "animals", x: 0 });
+        const r = go(s, me, { t: "animals", x: 0 });
+        expect(r.state.players[me].reputation).toBe(rep + 1);
+        const d = r.state.pending.find((x) => x.kind === "playAnimal");
+        expect(d).toMatchObject({ remaining: 2 });
+        // 不打也行
+        const t = go(r.state, me, { t: "decide", id: d!.id, choice: { kind: "playAnimal", play: null } });
+        expect(t.state.pending.filter((x) => x.seat === me)).toEqual([]);
     });
 });

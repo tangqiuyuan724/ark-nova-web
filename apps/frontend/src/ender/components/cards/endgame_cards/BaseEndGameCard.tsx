@@ -4,6 +4,7 @@ import React from 'react';
 
 import ParseDescription from '@ender/components/abilities/ParseDescription';
 import { IconFactory } from '@ender/components/icons/IconFactory';
+import ConservationIcon from '@ender/components/icons/tokens/ConservationIcon';
 
 import { EffectType } from '@ender/types/Effect';
 import { EndGameCard, getCSSDataId, isTableLayout } from '@ender/types/EndGameCard';
@@ -11,9 +12,11 @@ import { IconName } from '@ender/types/IconName';
 
 type EndGameCardProps = {
   card: EndGameCard;
+  /** 本项目加的（M5-5）：按现在的动物园能拿几个保护点，写在盾牌上；没给就照原样 */
+  current?: number;
 };
 
-export const BaseEndGameCard: React.FC<EndGameCardProps> = ({ card }) => {
+export const BaseEndGameCard: React.FC<EndGameCardProps> = ({ card, current }) => {
   const { t } = useTranslation('common');
   const dataId = getCSSDataId(card);
   const isTable = isTableLayout(card);
@@ -69,8 +72,8 @@ export const BaseEndGameCard: React.FC<EndGameCardProps> = ({ card }) => {
                       <td />
                     </tr>
                     <tr>
-                      <th>
-                        <IconFactory iconName={IconName.CONSERVATION_POINT} />
+                      <th className={current !== undefined ? 'score-current' : undefined}>
+                        {current !== undefined ? <ConservationIcon value={current} /> : <IconFactory iconName={IconName.CONSERVATION_POINT} />}
                       </th>
                       {card.scoreArray.map((obj) => {
                         return (
@@ -123,6 +126,12 @@ export const BaseEndGameCard: React.FC<EndGameCardProps> = ({ card }) => {
             )}
           </div>
         </div>
+        {/* 本项目加的（M5-5）：没有档位表的（建筑动物园、多样物种动物园）盾牌放在右下角 */}
+        {current !== undefined && !isTable && (
+          <div className='score-current score-current-float'>
+            <ConservationIcon value={current} />
+          </div>
+        )}
       </div>
     </div>
   );

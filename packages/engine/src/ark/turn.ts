@@ -186,7 +186,8 @@ export function validateEndTurn(state: GameState, seat: Seat): RuleError | null 
     if (state.phase !== "actions") return "wrong-phase";
     if (state.turn !== seat) return "not-your-turn";
     if (!state.acted) return "not-acted";
-    if (state.pending.some((d) => d.seat === seat)) return "decision-pending";
+    // 赞助商 II "再打一张"不打也行：直接结束回合就是不打了（12-18 02:02）
+    if (state.pending.some((d) => d.seat === seat && d.kind !== "playSponsor")) return "decision-pending";
     // 有人到了保护点 10：大家都弃完终局计分卡才能往下走（12-17 22:13）
     if (state.pending.some((d) => d.kind === "discardFinalScoring")) return "decision-pending";
     // 偷窃：被偷的人还没选给钱还是给牌（M4-5）
@@ -206,6 +207,7 @@ export const VENOM_PAYMENT = 2;
  */
 export function applyEndTurn(state: GameState, seat: Seat): GameEvent[] {
     const events: GameEvent[] = [];
+    state.pending = state.pending.filter((d) => !(d.seat === seat && d.kind === "playSponsor"));
     if (owesVenom(state, seat)) {
         state.players[seat].money -= VENOM_PAYMENT;
         events.push({ type: "venomPaid", seat, amount: VENOM_PAYMENT });

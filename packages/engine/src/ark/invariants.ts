@@ -117,8 +117,7 @@ export function checkInvariants(state: GameState): string[] {
         if (state.phase === "actions" && eg.lastTurns[0] !== state.turn) problems.push("轮到的人不是最后一回合名单上的下一个");
     }
     if ((state.phase === "finalScoring" || state.phase === "ended") && (eg === null || eg.lastTurns.length > 0 || state.turn !== null)) problems.push("终局计分的状态不对");
-    if (state.phase === "finalScoring" && state.pending.some((d) => d.kind !== "discardFinalScoring" && d.kind !== "finalScore")) problems.push("终局计分时有别的待决定");
-    if (state.phase !== "finalScoring" && state.pending.some((d) => d.kind === "finalScore")) problems.push("不在终局计分却要填分");
+    if (state.phase === "finalScoring" && state.pending.some((d) => d.kind !== "discardFinalScoring")) problems.push("终局计分时有别的待决定");
     if ((state.phase === "ended") !== (state.result !== null)) problems.push("打完了才有成绩");
     if (state.phase === "ended" && state.pending.length > 0) problems.push("打完了还有待决定");
     const finals = [

@@ -44,6 +44,7 @@ export function HandDock({
     color,
     pick,
     finalPick,
+    finalPoints,
     keep,
     actions,
     urgent = false,
@@ -57,6 +58,8 @@ export function HandDock({
     pick: (card: string) => CardPick | null;
     /** 终局计分卡能点（弃一张的时候） */
     finalPick?: (card: string) => CardPick | null;
+    /** 终局计分卡按现在的动物园能拿几个保护点（写在卡面的盾牌上，M5-5） */
+    finalPoints?: (card: string) => number;
     /** 开局留牌时，左边换成发的那几张（标题、牌、能不能点、确定按钮）；M4-2 起动物能力翻开、抽出的牌也是 */
     keep?: { title: string; ids: readonly string[]; pick: (card: string) => CardPick | null; action: ReactNode; tab?: string; kind?: "zoo" | "endgame" } | null;
     /** 行动栏：做决定的按钮、操作的人的行动卡和 X 标记（table/DockActions.tsx）；什么都没有是 null */
@@ -179,7 +182,7 @@ export function HandDock({
                         </nav>
                         <div className="hd-hand" role="tabpanel">
                             {tab === "final" ? (
-                                <CardRow ids={p.finalScoring} scale={scale} kind="endgame" pick={finalPick} />
+                                <CardRow ids={p.finalScoring} scale={scale} kind="endgame" pick={finalPick} current={finalPoints} />
                             ) : keep ? (
                                 <CardRow ids={keep.ids} scale={scale} pick={keep.pick} kind={keep.kind} />
                             ) : (

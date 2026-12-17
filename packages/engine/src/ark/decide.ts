@@ -9,7 +9,7 @@ import { afterBuilding } from "./build.js";
 import { applyMoreAssociation, checkPartnerZoo, checkUniversity, gainPartnerZoo, gainUniversity, validateMoreAssociation } from "./association.js";
 import { activateWorker } from "./bonuses.js";
 import { continueBreak } from "./breakTrack.js";
-import { applyFinalScore, continueFinalScoring, validateFinalScore } from "./endGame.js";
+import { continueFinalScoring } from "./endGame.js";
 import { gainMoney } from "./resources.js";
 import { takeBonusTile } from "./tiles.js";
 import { CONSERVATION_TILE_MONEY } from "./tracks.js";
@@ -138,9 +138,6 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
         case "moreAssociation":
             if (choice.kind !== "moreAssociation") return "wrong-choice";
             return validateMoreAssociation(state, seat, d, choice);
-        case "finalScore":
-            if (choice.kind !== "finalScore") return "wrong-choice";
-            return validateFinalScore(state, seat, choice.scoringCards, choice.conservation, choice.appeal);
         case "moveIn": {
             if (choice.kind !== "moveIn") return "wrong-choice";
             const b = moveInBuilding(state, seat, d);
@@ -260,7 +257,6 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     }
     if (choice.kind === "archaeologist" && choice.bonus !== null) takeMapBonus(state, seat, choice.bonus, "赞助商 221", events);
     if (choice.kind === "wazaSize") wazaReveal(state, seat, choice.size, events);
-    if (choice.kind === "finalScore") applyFinalScore(state, seat, choice.scoringCards, choice.conservation, choice.appeal, events);
     if (choice.kind === "moveIn" && d.kind === "moveIn") {
         const b = moveInBuilding(state, seat, d)!;
         for (const card of choice.cards) moveAnimalIn(state, seat, card, b, events);

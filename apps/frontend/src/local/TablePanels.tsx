@@ -6,6 +6,7 @@ import { ArkCard } from "../cards/ArkCard";
 import { playerColor } from "./colors";
 import type { Names } from "./describe";
 import type { CardPick } from "./table/picks";
+import { Ico } from "./table/Icon";
 import { RepSegment } from "./table/Tracks";
 
 // ---------- 放大 ----------
@@ -18,8 +19,30 @@ interface Zoom {
 }
 const useZoom = create<{ zoom: Zoom | null }>(() => ({ zoom: null }));
 
-/** 一张缩小的牌，鼠标停上去放大；pick 给了就是能点的（描绿边，角上写钱或等级） */
-export function CardThumb({ id, kind = "zoo", label, pick }: { id: string; kind?: "zoo" | "endgame"; label?: string; pick?: CardPick | null }) {
+/**
+ * 一张缩小的牌，鼠标停上去放大；pick 给了就是能点的（描绿边，角上写钱或等级）。
+ * 打出的牌右边外面挂一排牌子（12-18 01:40 / 01:59）：label 压了几张、tokens 牌上剩几个标记、endScore 这张牌现在的终局分。
+ * current：终局计分卡现在能拿几个保护点，写在卡面的盾牌上
+ */
+export function CardThumb({
+    id,
+    kind = "zoo",
+    label,
+    tokens,
+    tokenColor,
+    endScore,
+    current,
+    pick,
+}: {
+    id: string;
+    kind?: "zoo" | "endgame";
+    label?: string;
+    tokens?: number;
+    tokenColor?: string;
+    endScore?: { n: number; icon: "conservation" | "appeal" } | null;
+    current?: number;
+    pick?: CardPick | null;
+}) {
     if (id === HIDDEN) return <div className="lp-card-back" aria-label="看不到的牌" />;
     const can = pick?.ready && pick.onClick;
     return (
@@ -38,8 +61,26 @@ export function CardThumb({ id, kind = "zoo", label, pick }: { id: string; kind?
             }}
             onMouseLeave={() => useZoom.setState({ zoom: null })}
         >
-            <ArkCard id={id} kind={kind} />
-            {label && <figcaption>{label}</figcaption>}
+            <ArkCard id={id} kind={kind} current={current} />
+            {(label || (tokens ?? 0) > 0 || endScore) && (
+                <span className="lp-side">
+                    {/* 压了几张：白底红字圆牌子 */}
+                    {label && <span className="lp-side-tuck lp-num">{label}</span>}
+                    {/* 牌上剩的标记（全球繁育计划、育种计划、霍加狓马厩）：白底方块，主人颜色的数字 */}
+                    {tokens !== undefined && tokens > 0 && (
+                        <span
+                            className="lp-card-tokens lp-num"
+                            style={tokenColor ? ({ "--who": tokenColor } as React.CSSProperties) : undefined}
+                            aria-label={`牌上 ${tokens} 个标记`}
+                            title={`牌上 ${tokens} 个标记`}
+                        >
+                            {tokens}
+                        </span>
+                    )}
+                    {/* 这张赞助商现在的终局分：保护点（盾牌）或者吸引力（侧门） */}
+                    {endScore && <Ico name={endScore.icon} size={22} n={endScore.n} title={`终局现在 +${endScore.n} ${endScore.icon === "appeal" ? "吸引力" : "保护点"}`} />}
+                </span>
+            )}
         </figure>
     );
 }

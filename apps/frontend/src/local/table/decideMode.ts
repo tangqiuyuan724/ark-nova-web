@@ -44,8 +44,6 @@ export function cardHint(m: ActMode | null): string | null {
 export const keepMove = (m: DecideAct): Move => ({ t: "keepCards", keep: m.picked });
 export const workerMove = (m: DecideAct): Move => decide(m.decision, { kind: "conservation2" });
 export const finalDiscardMove = (m: DecideAct, card: string): Move => decide(m.decision, { kind: "discardFinalScoring", card });
-export const finalScoreMove = (m: DecideAct, scoringCards: number, conservation: number, appeal: number): Move =>
-    decide(m.decision, { kind: "finalScore", scoringCards, conservation, appeal });
 export const sponsorForMoneySkip = (m: DecideAct): Move => decide(m.decision, { kind: "sponsorForMoney", play: null });
 export const manualDone = (id: string): Move => decide(id, { kind: "manualDone" });
 

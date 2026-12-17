@@ -167,7 +167,6 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     sponsorForMoney: "付钱打一张赞助商牌",
     discardFinalScoring: "弃一张终局计分卡",
     manual: "手动结算这张牌的效果",
-    finalScore: "填终局计分",
     chooseCards: "从几张里留几张",
     sellCards: "日光浴：卖手牌",
     tuckCards: "育儿袋：压手牌",

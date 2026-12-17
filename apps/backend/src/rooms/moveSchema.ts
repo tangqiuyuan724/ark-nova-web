@@ -87,7 +87,6 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("takePartnerZoo"), continent: Continent.nullable() }),
     z.strictObject({ kind: z.literal("sponsorForMoney"), play: SponsorPlay.nullable() }),
     z.strictObject({ kind: z.literal("discardFinalScoring"), card: Id }),
-    z.strictObject({ kind: z.literal("finalScore"), scoringCards: Small(0, 40), conservation: Small(0, 100), appeal: Small(0, 200) }),
     // M4-2 动物能力的决定
     z.strictObject({ kind: z.literal("chooseCards"), cards: z.array(Id).max(10) }),
     z.strictObject({ kind: z.literal("sellCards"), cards: z.array(Id).max(10) }),
@@ -113,7 +112,7 @@ export const MoveSchema = z.discriminatedUnion("t", [
     // hypnosis：回答催眠，用对象的卡（M4-5）
     z.strictObject({ t: z.literal("build"), x: X, builds: z.array(BuildSpec).min(1).max(8), hypnosis: z.boolean().optional() }),
     z.strictObject({ t: z.literal("cards"), x: X, snap: Slot.optional(), draw: z.strictObject(DrawBatch).optional(), hypnosis: z.boolean().optional() }),
-    z.strictObject({ t: z.literal("animals"), x: X, play: AnimalPlay, reputation: z.boolean().optional(), hypnosis: z.boolean().optional() }),
+    z.strictObject({ t: z.literal("animals"), x: X, play: AnimalPlay.optional(), reputation: z.boolean().optional(), hypnosis: z.boolean().optional() }),
     z.strictObject({ t: z.literal("association"), x: X, tasks: z.array(AssociationTask).max(4), donate: z.boolean().optional(), hypnosis: z.boolean().optional() }),
     z.strictObject({ t: z.literal("sponsors"), x: X, play: SponsorPlay.optional(), breakMoney: z.boolean().optional(), hypnosis: z.boolean().optional() }),
     z.strictObject({ t: z.literal("manual"), op: ManualOp }),

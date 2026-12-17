@@ -82,18 +82,17 @@ function MovesFor({ state, actor, disabled }: { state: GameState; actor: Seat; d
     const mine = state.pending.filter((d) => d.seat === actor);
     const keep = mine.find((d) => d.kind === "keepCards");
     const discard = mine.find((d) => d.kind === "discardCards");
-    const fill = mine.find((d) => d.kind === "finalScore");
 
     const groups = useMemo(() => {
         const out = new Map<string, Move[]>();
         for (const m of moves) {
             if (keep && m.t === "keepCards") continue; // 用下面的选牌表单
-            if (m.t === "decide" && ((discard && m.id === discard.id) || (fill && m.id === fill.id))) continue;
+            if (m.t === "decide" && discard && m.id === discard.id) continue;
             const g = groupOf(state, m);
             out.set(g, [...(out.get(g) ?? []), m]);
         }
         return [...out.entries()];
-    }, [moves, state, keep, discard, fill]);
+    }, [moves, state, keep, discard]);
 
     return (
         <div className="lp-moves-body">
@@ -121,9 +120,8 @@ function MovesFor({ state, actor, disabled }: { state: GameState; actor: Seat; d
                     actor={actor}
                 />
             )}
-            {fill && <FinalScoreForm d={fill} state={state} actor={actor} disabled={disabled} />}
 
-            {groups.length === 0 && !keep && !discard && !fill && <p className="lp-empty">没有能走的。</p>}
+            {groups.length === 0 && !keep && !discard && <p className="lp-empty">没有能走的。</p>}
             {groups.map(([name, list]) => (
                 <MoveGroup key={name} name={name} moves={list} disabled={disabled} actor={actor} />
             ))}
@@ -215,36 +213,3 @@ function CardPicker({
     );
 }
 
-/** 终局填分：终局计分卡给几个保护点（每张最多 4），带终局图标的牌给几个保护点、几个吸引力 */
-function FinalScoreForm({ d, state, actor, disabled }: { d: Decision; state: GameState; actor: Seat; disabled: boolean }) {
-    const p = state.players[actor];
-    const [cards, setCards] = useState(0);
-    const [cp, setCp] = useState(0);
-    const [appeal, setAppeal] = useState(0);
-    const move: Move = { t: "decide", id: d.id, choice: { kind: "finalScore", scoringCards: cards, conservation: cp, appeal } };
-    const err = validateMove(state, actor, move);
-    const num = (v: number, set: (n: number) => void, max: number, label: string) => (
-        <label className="lp-num-field">
-            <span>{label}</span>
-            <input type="number" min={0} max={max} value={v} onChange={(e) => set(Math.max(0, Math.floor(Number(e.target.value) || 0)))} />
-        </label>
-    );
-    return (
-        <div className="lp-picker">
-            <h3>终局计分：看着自己的终局计分卡和打出的牌，填得了几分</h3>
-            <div className="lp-row">
-                {p.finalScoring.map((c) => (
-                    <CardThumb key={c} id={c} kind="endgame" />
-                ))}
-            </div>
-            <div className="lp-fill">
-                {num(cards, setCards, 4 * p.finalScoring.length, `终局计分卡给的保护点（每张最多 4）`)}
-                {num(cp, setCp, 40, "带终局图标的牌给的保护点")}
-                {num(appeal, setAppeal, 40, "带终局图标的牌给的吸引力")}
-            </div>
-            <button className="lp-btn lp-btn-main" disabled={disabled || err !== null} title={err ? RULE_ERROR_TEXT[err] : undefined} onClick={() => send(actor, move)}>
-                填好了
-            </button>
-        </div>
-    );
-}

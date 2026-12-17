@@ -997,3 +997,54 @@
 .lp-break small {
   font-size: 12px;
 }
+
+/* 终局加分明细（M5-5）：每人一栏，名字前一条自己颜色的竖线；没拿分的那一行淡一点 */
+.lp-breakdown {
+  display: grid;
+  width: 100%;
+  justify-self: stretch;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+.lp-bd {
+  border-left: 4px solid var(--who);
+  padding: 2px 0 2px 10px;
+}
+.lp-bd h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.lp-bd h3 span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.lp-bd table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.lp-bd th,
+.lp-bd td {
+  padding: 3px 6px 3px 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid rgb(0 0 0 / 0.06);
+}
+.lp-bd th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lp-bd td.lp-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.lp-bd tr.zero {
+  color: var(--ink-2);
+  opacity: 0.7;
+}

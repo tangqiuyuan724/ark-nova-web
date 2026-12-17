@@ -32,6 +32,7 @@ export * from "./order.js";
 export * from "./manual.js";
 export * from "./tracks.js";
 export * from "./endGame.js";
+export * from "./finalScoring.js";
 export * from "./undo.js";
 export * from "./effects/abilities/index.js";
 export * from "./effects/sponsors/index.js";

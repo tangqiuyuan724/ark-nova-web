@@ -21,7 +21,6 @@ export type DecisionWait = "finalDiscard" | "ability" | "associationEffects" | "
 export function decisionWait(state: GameState, d: Decision): DecisionWait | null {
     const others = state.pending.filter((x) => x.seat === d.seat && x.id !== d.id);
     // 终局计分：自己弃完终局计分卡才能填分（12-17 22:13 起别的决定不用等弃牌；大家都弃完才能结束回合，turn.ts）
-    if (d.kind === "finalScore" && others.some((x) => x.kind === "discardFinalScoring")) return "finalDiscard";
     // 上一只动物的能力（狩猎留哪张、日光浴卖哪几张……）做完才打下一只（M4-2）
     if (d.kind === "playAnimal" && (abilityPending(state, d.seat) || others.some((x) => x.kind === "animalEffects"))) return "ability";
     // 上一样带出来的决定（排在它前面的）做完才点下一样（12-18 00:53）

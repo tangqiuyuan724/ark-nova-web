@@ -12,6 +12,7 @@ import {
     validateMove,
     validateUndo,
     type GameState,
+    type AnimalPlay,
     type Move,
     type Seat,
 } from "../../src/ark/index.js";
@@ -286,7 +287,7 @@ describe("收入和能力的先后自己挑（12-17 22:46）", () => {
         const v = other(s);
         s.players[me].appeal = 5;
         s.players[v].appeal = 7;
-        const move = animalMove(s, "449") as Extract<Move, { t: "animals" }>;
+        const move = animalMove(s, "449") as Extract<Move, { t: "animals" }> & { play: AnimalPlay };
         const first = applyMove(s, me, { ...move, play: { ...move.play, order: ["ability:0", "appeal"] } });
         const kinds = first.events.filter((e) => e.type === "ability" || (e.type === "gain" && e.what === "appeal")).map((e) => e.type);
         expect(kinds).toEqual(["ability", "gain"]);

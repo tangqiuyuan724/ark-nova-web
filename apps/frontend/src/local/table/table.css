@@ -1370,7 +1370,9 @@
 .tb-stacks {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  /* 每张牌右边外面挂一排牌子（12-18 01:40 / 01:59），两列之间、右边留出地方 */
+  gap: 40px;
+  padding-right: 80px;
   --arkNovaZooCardScale: 0.42;
 }
 .tb-col {
@@ -2038,12 +2040,19 @@
   color: var(--ink);
 }
 
-/* 育儿袋压着牌的动物（M4-2）：叠着的牌只露出上面一条，压了几张的数字贴在那一条正中间（12-17 22:13） */
-.tb-stack .lp-thumb figcaption {
+/*
+ * 打出的牌右边外面挂的一排牌子（12-18 01:40 / 01:59）：叠着的牌只露出上面一条，牌子对着那一条。
+ * 压了几张（白底红字圆）、牌上剩的标记（白底方块，主人颜色的数字）、这张赞助商现在的终局分（盾牌 / 吸引力图标上写数）
+ */
+.lp-thumb .lp-side {
   position: absolute;
-  top: 4px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 3px;
+  left: calc(100% + 4px);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.lp-side-tuck {
   min-width: 18px;
   text-align: center;
   padding: 0 5px;
@@ -2057,6 +2066,32 @@
   white-space: nowrap;
   color: #f03c59;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+.lp-side .lp-card-tokens {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--who, #8a5a2b);
+  background: #fff;
+  border: 2px solid var(--who, #8a5a2b);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+/* 终局计分卡盾牌上写的"现在能拿几个"（M5-5）：没有档位表的两张放在右下角 */
+.score-current .arknova-icon.icon-conservation {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #f6c544);
+}
+.score-current-float {
+  position: absolute;
+  right: 7%;
+  bottom: 5%;
+  transform: scale(2.6);
+  transform-origin: right bottom;
 }
 
 /* 执着挑基础保护项目的小窗（12-17 20:29）：一排放 5 张，多了换行 */

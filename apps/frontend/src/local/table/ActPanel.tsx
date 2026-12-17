@@ -1,6 +1,5 @@
 // 做行动时地图右边那栏的面板：这个行动现在多强、能做什么、下一步点哪里。
 // 真正的选择大多在桌面上点（展示区、手牌、地图），面板只放按钮和说明。
-import { useState } from "react";
 import {
     abilityLabel,
     animalById,
@@ -16,7 +15,6 @@ import {
     strengthOf,
     validateMove,
     withBorrowed,
-    zooMap,
     type AbilityDecision,
     type ActionType,
     type GameState,
@@ -26,11 +24,9 @@ import {
 } from "@ark/engine";
 
 import { ACTION_LABEL, buildingLabel, cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
-import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
 import { inHypnosis, setSub, startAction } from "./actMode";
 import {
-    finalScoreMove,
     manual,
     manualDone,
     moveInMove,
@@ -76,12 +72,7 @@ import {
     askingDonate,
     assocStrength,
     finishAssoc,
-    freeTokens,
-    pickProject,
-    releaseChoices,
     setDraft,
-    setTokenFirst,
-    wildcardChoices,
     slotChecks,
     type AssocAct,
 } from "./assocMode";
@@ -170,7 +161,8 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                 ) : (
                     <Title sub={`还能 ${m.remaining} 只`}>
                         <Ico name="action-animals" size={24} />
-                        再打一只
+                        {/* 动物 II 强度 5 先开始的（12-18 02:08）：还一只没打 */}
+                        {(state.actionAnimals?.length ?? 0) === 0 ? "打动物" : "再打一只"}
                     </Title>
                 );
             return (
@@ -273,11 +265,7 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                                 </MoveButton>
                                 <Cancel />
                             </>
-                        ) : (
-                            <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: m.decision, choice: { kind: "playSponsor", play: null } }}>
-                                不打了
-                            </MoveButton>
-                        )}
+                        ) : null /* 再打一张不打的：直接点下面的"结束回合"（12-18 02:02） */}
                     </div>
                 </>
             );
@@ -362,12 +350,9 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
     const card = d ? projectById(d.card) : undefined;
     const onBoard = d && d.from === "board" ? [...state.board.projects, ...state.board.baseProjects].find((x) => x.card === d.card) : undefined;
     // 2 人局挡住的档，原因写清楚（引擎给的是"这一档已经有人支持了"）
-    const checks = d ? slotChecks(state, m.seat, d.card, d.from, d.wildcard) : [];
-    const wildcards = d ? wildcardChoices(state, m.seat, d.card) : [];
+    // 面板上只有选哪一档（12-18 02:13）：放走哪只在右边动物那一列点，拿哪个标记在地图左边点，标记当图标自动用
+    const checks = d ? slotChecks(state, m.seat, d.card, d.from) : [];
     const why = (i: number) => (onBoard?.tokens[i] === "blocked" ? "2 人局挡住了" : checks[i] ? RULE_ERROR_TEXT[checks[i]!] : null);
-    const tokens = freeTokens(state, m.seat);
-    const left = zooMap(p.map).leftSide;
-    const releases = d && card?.type === "Release" && d.slot !== null ? releaseChoices(state, m.seat, d.card, d.from, d.slot, d.token ?? tokens[0]) : [];
     const asking = askingDonate(state, m);
 
     return (
@@ -402,39 +387,6 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
                                 <b>{slotBonus(card, i)}</b>
                             </button>
                         ))}
-                    </div>
-                    <label className="zt-check">
-                        <input type="checkbox" checked={m.tokenFirst === true} onChange={(e) => setTokenFirst(e.target.checked)} />
-                        先拿地图左边标记的奖励
-                    </label>
-                    {wildcards.map((w) => (
-                        <label key={w.card} className="zt-check">
-                            <input type="checkbox" checked={d.wildcard === w.card} onChange={(e) => setDraft(state, { wildcard: e.target.checked ? w.card : undefined })} />
-                            用「{cardName(w.card)}」的 1 个标记当图标（剩 {w.left} 个）
-                        </label>
-                    ))}
-                    {d.slot !== null && tokens.length > 1 && (
-                        <div className="zt-options" role="radiogroup" aria-label="拿哪个标记">
-                            {tokens.map((i) => (
-                                <button key={i} role="radio" aria-checked={d.token === i} className={`zt-pick${d.token === i ? " on" : ""}`} onClick={() => setDraft(state, { token: i })} title={left[i].recurring ? "每次休息再拿" : undefined}>
-                                    <b>{MAP_BONUS_LABEL[left[i].bonus]}</b>
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                    {card.type === "Release" && d.slot !== null && releases.length > 1 && (
-                        <div className="zt-options" role="radiogroup" aria-label="放走哪只">
-                            {releases.map((a) => (
-                                <button key={a} role="radio" aria-checked={d.release === a} className={`zt-pick${d.release === a ? " on" : ""}`} onClick={() => setDraft(state, { release: a })}>
-                                    <b>{cardName(a)}</b>
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                    <div className="zt-row">
-                        <button className="lp-btn lp-btn-ghost" onClick={() => pickProject(state, d.card, d.from)}>
-                            换一张
-                        </button>
                     </div>
                 </div>
             )}
@@ -746,8 +698,6 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                     <Title>弃 1 张终局计分卡</Title>
                 </>
             );
-        case "finalScore":
-            return <FinalScoreBody state={state} m={m} />;
         case "moveIn": {
             // 搬动物进刚造好的爬行馆、鸟禽馆（M4-3-1）：在右边动物那一列里点选
             if (d?.kind !== "moveIn") return null;
@@ -771,48 +721,7 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
     }
 }
 
-function Stepper({ label, value, set, max, icon }: { label: string; value: number; set: (n: number) => void; max: number; icon: "conservation" | "appeal" }) {
-    return (
-        <div className="zt-step">
-            <span className="zt-step-l">
-                <Ico name={icon} size={22} />
-                {label}
-            </span>
-            <span className="zt-x">
-                <button className="lp-btn" onClick={() => set(Math.max(0, value - 1))} disabled={value === 0} aria-label={`${label}少 1`}>
-                    −
-                </button>
-                <b className="lp-num">{value}</b>
-                <button className="lp-btn" onClick={() => set(Math.min(max, value + 1))} disabled={value >= max} aria-label={`${label}多 1`}>
-                    +
-                </button>
-            </span>
-        </div>
-    );
-}
 
-function FinalScoreBody({ state, m }: { state: GameState; m: DecideAct }) {
-    const p = state.players[m.seat];
-    const [cards, setCards] = useState(0);
-    const [cp, setCp] = useState(0);
-    const [appeal, setAppeal] = useState(0);
-    return (
-        <>
-            <Title>终局填分</Title>
-            <Stepper label="终局计分卡" icon="conservation" value={cards} set={setCards} max={4 * p.finalScoring.length} />
-            <Stepper label="其他牌" icon="conservation" value={cp} set={setCp} max={40} />
-            <Stepper label="其他牌" icon="appeal" value={appeal} set={setAppeal} max={40} />
-            <p className="zt-pickline">
-                分数 {scoreOf(p)} → {scoreOf({ ...p, conservation: p.conservation + cards + cp, appeal: p.appeal + appeal })}
-            </p>
-            <div className="zt-row">
-                <MoveButton state={state} seat={m.seat} move={finalScoreMove(m, cards, cp, appeal)} main>
-                    填好了
-                </MoveButton>
-            </div>
-        </>
-    );
-}
 
 // ---------- 手动结算工具箱（M2-5） ----------
 

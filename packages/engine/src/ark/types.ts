@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 19;
+export const CONTRACT_VERSION = 20;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -90,6 +90,21 @@ export interface PlayerResult {
     supports: number;
     /** 名次，1 起；胜利分和支持次数都一样的并列 */
     rank: number;
+    /** 终局加的每一项（M5-5）：终局计分卡、赞助商的终局效果 */
+    breakdown: FinalScoreItem[];
+}
+
+/**
+ * 终局加分的一项（M5-5）。source：终局计分卡（"003"）或赞助商牌（"201"）；
+ * count：数到几（研究图标几个、孤立的格子几个……）；checks：建筑动物园（004）四条各满足没有
+ */
+export interface FinalScoreItem {
+    source: CardId;
+    kind: "final" | "sponsor";
+    count: number;
+    checks?: boolean[];
+    conservation: number;
+    appeal: number;
 }
 
 export interface GameResult {
@@ -316,12 +331,6 @@ export type Decision =
           card: CardId;
           /** 动物牌上还要手动做的能力（关键词，M4 起：有效果文件的自动做了，这里只剩没做的）；赞助商牌没有这一项 */
           abilities?: string[];
-      }
-    | {
-          id: string;
-          seat: Seat;
-          /** 终局计分（先手动）：自己填终局计分卡给几个保护点（每张最多 4），带终局图标的牌给几个保护点、几个吸引力 */
-          kind: "finalScore";
       }
     | {
           id: string;
@@ -670,7 +679,11 @@ export type Move =
      * 动物行动：强度 = 动物卡所在的位置 + X 标记数。play 是第一只（不能一只都不打）；
      * 能打两只的，第二只排成决定，打完第一只再选。reputation：II 面强度 ≥ 5 时先 +1 声望（行动一开始，声望范围马上变大）
      */
-    | { t: "animals"; x: number; play: AnimalPlay; reputation?: boolean; hypnosis?: boolean }
+    /**
+     * play 不写：先开始动物行动（动物 II 强度 ≥ 5 的 +1 声望马上拿），要打的动物排成"打一只动物"的决定，
+     * 打几只就是这次行动能打几只（12-18 02:08：声望先加上，再按新的声望范围挑展示区的动物）
+     */
+    | { t: "animals"; x: number; play?: AnimalPlay; reputation?: boolean; hypnosis?: boolean }
     /**
      * 协会行动：强度 = 协会卡所在的位置 + X 标记数。I 面做 1 项任务；II 面做几项不同的任务（任务强度加起来 ≤ 行动强度），
      * 还可以捐 1 次（这次至少做了 1 项任务）。按写的顺序一项项做
@@ -729,7 +742,6 @@ export type DecisionChoice =
      * 终局计分：scoringCards 是终局计分卡给的保护点（每张 0~4）；conservation、appeal 是带终局图标的牌给的。
      * 都加到轨道上，不拿轨道上的奖励
      */
-    | { kind: "finalScore"; scoringCards: number; conservation: number; appeal: number }
     /** 从几张里留哪几张（张数正好是决定里的 keep；能留的不够 keep 张时引擎已经替你留了，不会排这个决定） */
     | { kind: "chooseCards"; cards: CardId[] }
     /** 日光浴卖哪几张、育儿袋压哪几张（0 ~ max 张手牌） */
@@ -868,8 +880,8 @@ export type GameEvent =
     | { type: "multiplierPlaced"; seat: Seat; card: ActionType; why: string }
     /** 游戏进入结束：seat 的两个标记到了同一段或者交叉了。lastTurns 是还要走最后一回合的人 */
     | { type: "gameEndTriggered"; seat: Seat; during: "turn" | "break"; lastTurns: Seat[] }
-    /** 终局计分：填的分 */
-    | { type: "finalScore"; seat: Seat; scoringCards: number; conservation: number; appeal: number }
+    /** 终局计分（M5-5 自动算）：每一项、一共加了几个保护点、几个吸引力 */
+    | { type: "finalScore"; seat: Seat; items: FinalScoreItem[]; conservation: number; appeal: number }
     /** 打完了 */
     | { type: "gameEnded"; result: GameResult }
     | { type: "turn"; seat: Seat };

@@ -1,8 +1,9 @@
-// 终局成绩表（M2-1 的简表；M2-5 再加终局计分卡的明细）。按名次排，第一名一行高亮。
+// 终局成绩表（M2-1 的简表）。按名次排，第一名一行高亮；下面每人一栏终局加分的明细（M5-5）。
 import type { GameResult } from "@ark/engine";
 import { useEffect } from "react";
 
 import { playerColor } from "./colors";
+import { finalItem, gainText } from "./finalItems";
 import type { Names } from "./describe";
 import { scoreFromVp } from "./score";
 
@@ -49,6 +50,34 @@ export function ResultSheet({ result, names, onClose }: { result: GameResult; na
                         ))}
                     </tbody>
                 </table>
+                <div className="lp-breakdown">
+                    {result.players.map((r) => (
+                        <section key={r.seat} className="lp-bd" style={{ "--who": playerColor(r.seat) } as React.CSSProperties}>
+                            <h3>
+                                {names[r.seat]}
+                                <span>终局 {gainText(sum(r.breakdown))}</span>
+                            </h3>
+                            {r.breakdown.length === 0 ? (
+                                <p className="lp-empty">没有终局加分</p>
+                            ) : (
+                                <table>
+                                    <tbody>
+                                        {r.breakdown.map((it, i) => {
+                                            const f = finalItem(it);
+                                            return (
+                                                <tr key={i} className={it.conservation + it.appeal > 0 ? "" : "zero"}>
+                                                    <th>{f.name}</th>
+                                                    <td>{f.what}</td>
+                                                    <td className="lp-num">{f.gain}</td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            )}
+                        </section>
+                    ))}
+                </div>
                 <p className="lp-hint">分数 = 吸引力 + 保护点换的分（前 10 个每个 2 分，第 11 个起每个 3 分）− 14。分数一样时，支持保护项目多的排前面。</p>
                 <button className="lp-btn lp-btn-main" onClick={onClose}>
                     收起，看最后的局面
@@ -57,3 +86,8 @@ export function ResultSheet({ result, names, onClose }: { result: GameResult; na
         </div>
     );
 }
+
+const sum = (items: readonly { conservation: number; appeal: number }[]) => ({
+    conservation: items.reduce((n, i) => n + i.conservation, 0),
+    appeal: items.reduce((n, i) => n + i.appeal, 0),
+});

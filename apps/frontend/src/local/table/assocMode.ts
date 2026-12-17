@@ -144,8 +144,11 @@ export function releaseChoices(state: GameState, seat: Seat, card: string, from:
         .filter((release) => validateSupport(state, seat, { card, from, slot, token, release }, upgraded) === null);
 }
 
-/** 这张项目牌每一档能不能支持（标记先按第一个空的算；放归野外要有能放走的动物） */
-export function slotChecks(state: GameState, seat: Seat, card: string, from: SupportDraft["from"], wildcard?: string): (RuleError | null)[] {
+/**
+ * 这张项目牌每一档能不能支持（标记先按第一个空的算；放归野外要有能放走的动物）。
+ * 差一个图标、有全球繁育计划 / 育种计划的标记能补上的，也算能（点了那一档自动用，12-18 02:13）
+ */
+export function slotChecks(state: GameState, seat: Seat, card: string, from: SupportDraft["from"]): (RuleError | null)[] {
     const c = projectById(card);
     const tokens = freeTokens(state, seat);
     if (!c) return [];
@@ -156,8 +159,18 @@ export function slotChecks(state: GameState, seat: Seat, card: string, from: Sup
             if (releaseChoices(state, seat, card, from, slot, token).length > 0) return null;
             return validateSupport(state, seat, { card, from, slot, token, release: "" }, assocUpgraded(state, seat)) ?? "condition-not-met-project";
         }
-        return validateSupport(state, seat, { card, from, slot, token, ...(wildcard ? { wildcard } : {}) }, assocUpgraded(state, seat));
+        const err = validateSupport(state, seat, { card, from, slot, token }, assocUpgraded(state, seat));
+        return err !== null && slotWildcard(state, seat, card, from, slot) !== undefined ? null : err;
     });
+}
+
+/** 这一档要不要用标记当图标：不用就够的是 undefined；要用的给能用的那张赞助商（12-18 02:13 自动用） */
+export function slotWildcard(state: GameState, seat: Seat, card: string, from: SupportDraft["from"], slot: number): string | undefined {
+    const token = freeTokens(state, seat)[0];
+    if (token === undefined) return undefined;
+    const up = assocUpgraded(state, seat);
+    if (validateSupport(state, seat, { card, from, slot, token }, up) === null) return undefined;
+    return wildcardChoices(state, seat, card).find((w) => validateSupport(state, seat, { card, from, slot, token, wildcard: w.card }, up) === null)?.card;
 }
 
 /** 支持这张基础项目时能用来当图标的赞助商牌（全球繁育计划 / 育种计划，牌上还有标记，M5-3） */
@@ -174,7 +187,8 @@ function sampleSupport(state: GameState, seat: Seat, card: string, from: Support
     if (slot < 0) return null;
     const token = freeTokens(state, seat)[0];
     const release = projectById(card)!.type === "Release" ? releaseChoices(state, seat, card, from, slot, token)[0] : undefined;
-    return { card, from, slot, token, ...(release ? { release } : {}) };
+    const wildcard = slotWildcard(state, seat, card, from, slot);
+    return { card, from, slot, token, ...(release ? { release } : {}), ...(wildcard ? { wildcard } : {}) };
 }
 
 /** 这张项目牌现在能不能点来支持（能的话返回 null） */
@@ -196,7 +210,8 @@ export function pickProject(state: GameState, card: string, from: SupportDraft["
     const checks = slotChecks(state, m.seat, card, from);
     const ok = checks.flatMap((e, i) => (e === null ? [i] : []));
     const tokens = freeTokens(state, m.seat);
-    const draft: SupportDraft = { card, from, slot: ok.length === 1 ? ok[0] : null, token: tokens.length === 1 ? tokens[0] : null, release: null };
+    const slot = ok.length === 1 ? ok[0] : null;
+    const draft: SupportDraft = { card, from, slot, token: tokens.length === 1 ? tokens[0] : null, release: null, wildcard: slot !== null ? slotWildcard(state, m.seat, card, from, slot) : undefined };
     setDraftAndMaybeGo(state, { ...m, draft: autoRelease(state, m.seat, draft) });
 }
 
@@ -222,7 +237,10 @@ function autoRelease(state: GameState, seat: Seat, d: SupportDraft): SupportDraf
 export function setDraft(state: GameState, patch: Partial<SupportDraft>) {
     const m = useAct.getState().mode;
     if (m?.kind !== "association" || m.draft === null) return;
-    setDraftAndMaybeGo(state, { ...m, draft: autoRelease(state, m.seat, { ...m.draft, ...patch }) });
+    const d = { ...m.draft, ...patch };
+    // 换了档：要不要用标记当图标重新算（12-18 02:13）
+    if (patch.slot !== undefined && patch.slot !== null) d.wildcard = slotWildcard(state, m.seat, d.card, d.from, patch.slot);
+    setDraftAndMaybeGo(state, { ...m, draft: autoRelease(state, m.seat, d) });
 }
 
 // ---------- 决定：奖励板块拿大学 / 伙伴动物园 ----------

@@ -43,13 +43,14 @@ export function animalsCount(upgraded: boolean, strength: number): number {
 
 // ---------- 动物行动 ----------
 
-export function validateAnimals(state: GameState, seat: Seat, x: number, play: AnimalPlay, reputation?: boolean): RuleError | null {
+export function validateAnimals(state: GameState, seat: Seat, x: number, play: AnimalPlay | undefined, reputation?: boolean): RuleError | null {
     const err = validateMainAction(state, seat, x, "animals");
     if (err !== null) return err;
     const upgraded = isUpgraded(state, seat, "animals");
     const strength = strengthOf(state, seat, "animals", x);
     if (animalsCount(upgraded, strength) === 0) return "nothing-to-do";
     if (reputation === true && !(upgraded && strength >= ANIMALS_II_REPUTATION_MIN)) return "wrong-choice";
+    if (play === undefined) return null; // 先开始，动物排成决定再挑（12-18 02:08）
     // 在拷贝上先把声望加上（声望范围会变大），再查第一只。动物 II 强度 ≥ 5 的 +1 声望总是拿（12-18 00:49：不用选）
     const copy = clone(state);
     beginMainAction(copy, seat, "animals", x, []);
@@ -57,15 +58,15 @@ export function validateAnimals(state: GameState, seat: Seat, x: number, play: A
     return validateAnimalPlay(copy, seat, play, upgraded);
 }
 
-export function applyAnimals(state: GameState, seat: Seat, x: number, play: AnimalPlay, reputation?: boolean): GameEvent[] {
+export function applyAnimals(state: GameState, seat: Seat, x: number, play: AnimalPlay | undefined, reputation?: boolean): GameEvent[] {
     const events: GameEvent[] = [];
     const upgraded = isUpgraded(state, seat, "animals");
     const strength = beginMainAction(state, seat, "animals", x, events);
     // 动物 II 强度 ≥ 5：+1 声望总是拿（12-18 00:49；指令里的 reputation 留着兼容，写不写都一样）
     if (upgraded && strength >= ANIMALS_II_REPUTATION_MIN) gainReputation(state, seat, 1, "动物 II 强度 5", events);
     state.actionAnimals = []; // 记这次动物行动打了哪几只（世界动物园协会小型动物计划，M5-3）
-    playAnimal(state, seat, play, events);
-    const remaining = animalsCount(upgraded, strength) - 1;
+    if (play !== undefined) playAnimal(state, seat, play, events);
+    const remaining = animalsCount(upgraded, strength) - (play !== undefined ? 1 : 0);
     if (remaining > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playAnimal", remaining });
     else finishAnimalsAction(state, seat);
     endMainAction(state, seat, "animals");

@@ -109,6 +109,11 @@ describe("赞助商 II（规则书第 17 页）", () => {
         const d2 = decisions(r2.state, "playSponsor")[0];
         const r3 = applyMove(r2.state, seat, { t: "decide", id: d2.id, choice: { kind: "playSponsor", play: null } });
         expect(validateMove(r3.state, seat, { t: "endTurn" })).toBeNull();
+        // 不点"不打了"，直接结束回合也行：那个决定跟着清掉（12-18 02:02）
+        expect(validateMove(r2.state, seat, { t: "endTurn" })).toBeNull();
+        const r4 = applyMove(r2.state, seat, { t: "endTurn" });
+        expect(decisions(r4.state, "playSponsor")).toEqual([]);
+        expect(checkInvariants(r4.state)).toEqual([]);
     });
 
     it("6 级的牌：II 面强度 5 就能打（5 + 1）", () => {
@@ -246,16 +251,14 @@ describe("独特建筑（赞助商 243~257）", () => {
 });
 
 describe("手动结算", () => {
-    it("打出有'打出时'效果的赞助商：排一个手动结算，结算完才能结束回合", () => {
+    it("基础版赞助商的'打出时'都自动了（M5-4）：打出公开专利不排手动结算，能直接结束回合", () => {
         const s = sponsorsAt(5);
         const seat = s.turn!;
+        me(s).appeal = 0; // 公开专利的条件：吸引力不能太高
         give(s, seat, "222");
         const r = go(s, sp("222"));
-        const d = decisions(r.state, "manual")[0];
-        expect(d).toMatchObject({ kind: "manual", card: "222" });
-        expect(validateMove(r.state, seat, { t: "endTurn" })).toBe("decision-pending");
-        const r2 = applyMove(r.state, seat, { t: "decide", id: d.id, choice: { kind: "manualDone" } });
-        expect(validateMove(r2.state, seat, { t: "endTurn" })).toBeNull();
+        expect(decisions(r.state, "manual")).toEqual([]);
+        expect(validateMove(r.state, seat, { t: "endTurn" })).toBeNull();
     });
 
     it("基础版动物的能力都自动了（M4-5）：打出鸭嘴兽不排手动结算", () => {

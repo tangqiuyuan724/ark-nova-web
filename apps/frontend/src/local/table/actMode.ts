@@ -39,7 +39,7 @@ import { create } from "zustand";
 import { send, useLocalGame } from "../localGame";
 import { sendChecked } from "./confirm";
 
-export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore" | "moveIn" | "pilfer" | "archaeologist" | "wazaSize" | "animalEffects";
+export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "moveIn" | "pilfer" | "archaeologist" | "wazaSize" | "animalEffects";
 export type ToolSub = "take" | "discard" | "upgrade" | null;
 
 /** 正在挑的保护项目 */
@@ -135,7 +135,10 @@ export function startAction(seat: Seat, card: Exclude<ActionType, "build">, hypn
     const x = takePreX();
     const h = hypnosis ? { hypnosis: true } : {};
     if (card === "association") setAct({ kind: "association", seat, x, decision: null, remaining: null, done: [], donated: false, askDonate: false, draft: null, ...h });
-    if (card === "animals") setAct({ kind: "animals", seat, x, reputation: false, pick: null, ...h });
+    if (card === "animals") {
+        setAct({ kind: "animals", seat, x, reputation: false, pick: null, ...h });
+        startAnimalsNow();
+    }
     if (card === "cards") setAct({ kind: "cards", seat, x, deck: 0, slots: [], snap: false, ...h });
     if (card === "sponsors") setAct({ kind: "sponsors", seat, x, ...h });
 }
@@ -154,7 +157,22 @@ export function inHypnosis<T>(state: GameState, m: { seat: Seat; hypnosis?: bool
 export const startXToken = (seat: Seat) => setAct({ kind: "xtoken", seat });
 /** 自己回合里随手打开工具箱（不是哪张牌的手动结算） */
 export const openToolkit = (seat: Seat) => setAct({ kind: "toolkit", seat, decision: null, sub: null });
-export const setActX = (x: number) => patch({ x: Math.max(0, x) } as Partial<ActMode>);
+export const setActX = (x: number) => {
+    patch({ x: Math.max(0, x) } as Partial<ActMode>);
+    startAnimalsNow();
+};
+
+/**
+ * 动物 II 强度 ≥ 5（12-18 02:08）：点了动物卡（或者加 X 加到 5）马上开始动物行动，+1 声望马上拿；
+ * 声望刷新了，再按新的声望范围挑展示区的动物（引擎排的"打一只动物"决定）
+ */
+function startAnimalsNow() {
+    const m = useAct.getState().mode;
+    if (m?.kind !== "animals") return;
+    const state = useLocalGame.getState().state;
+    if (!state || !canReputation(state, m)) return;
+    sendChecked(state, m.seat, { t: "animals", x: m.x, ...(m.hypnosis ? { hypnosis: true } : {}) }, () => clearAct());
+}
 type AnimalAct = Extract<ActMode, { kind: "animals" | "playAnimal" }>;
 
 /** 这只动物打出去要结算的几样（收入、能力、自己的赞助商牌被它的图标触发的，M5-2） */
@@ -228,7 +246,7 @@ export function toggleDiscard(card: string) {
 }
 
 /** 在桌面上接着做的决定有哪几种 */
-export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore", "moveIn", "pilfer", "archaeologist", "wazaSize", "animalEffects"];
+export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "moveIn", "pilfer", "archaeologist", "wazaSize", "animalEffects"];
 export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", "extraAction", ...DECIDE_KINDS, ...ABILITY_DECISION_KINDS] as const;
 
 /**

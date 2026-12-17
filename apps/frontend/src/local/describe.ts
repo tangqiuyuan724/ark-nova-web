@@ -27,6 +27,7 @@ import {
     PHASE_LABEL,
     UNIVERSITY_LABEL,
 } from "./labels";
+import { finalItemText, gainText } from "./finalItems";
 import { scoreFromVp } from "./score";
 
 /** 座位号 → 名字 */
@@ -137,10 +138,6 @@ function choice(c: DecisionChoice): string {
             return c.play === null ? "不打" : `打${sponsorPlay(c.play)}`;
         case "discardFinalScoring":
             return c.card === HIDDEN ? "弃 1 张终局计分卡" : `弃「${finalScoringName(c.card)}」`;
-        case "finalScore": {
-            const extra = c.conservation || c.appeal ? `，带终局图标的牌 +${c.conservation} 保护点、+${c.appeal} 吸引力` : "";
-            return `终局计分卡 +${c.scoringCards} 保护点${extra}`;
-        }
         // M4-2 动物能力的决定（终局计分卡也走 cards()：看得到的写牌名）
         case "chooseCards":
             return `留下${cards(c.cards)}`;
@@ -203,6 +200,7 @@ export function describeMove(move: Move): string {
             if (move.snap !== undefined) return `卡牌${xs(move.x)}：精选展示区第 ${move.snap + 1} 格`;
             return `卡牌${xs(move.x)}：${move.draw ? choice({ kind: "drawCards", ...move.draw }) : "抽牌"}`;
         case "animals":
+            if (move.play === undefined) return `动物${xs(move.x)}：开始，再挑要打的动物`;
             return `动物${xs(move.x)}：${move.reputation ? "先 +1 声望，" : ""}打「${cardName(move.play.card)}」（${from(move.play.from)}），${home(move.play)}`;
         case "association":
             return `协会${xs(move.x)}：${move.tasks.map(task).join("；")}${move.donate ? "；再捐一次" : ""}`;
@@ -343,7 +341,7 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "gameEndTriggered":
             return `${who(e.seat)}的分数到了 100，游戏进入结束：${e.lastTurns.map(who).join("、")}各再走一回合`;
         case "finalScore":
-            return `${who(e.seat)}终局计分：${choice({ kind: "finalScore", scoringCards: e.scoringCards, conservation: e.conservation, appeal: e.appeal })}`;
+            return `${who(e.seat)}终局计分（一共 ${gainText(e)}）：${e.items.map(finalItemText).join("；")}`;
         case "gameEnded":
             return `游戏结束：${e.result.winners.map(who).join("、")}${e.result.winners.length > 1 ? "并列" : ""}第一（${scoreFromVp(e.result.players[0].victoryPoints)} 分）`;
     }

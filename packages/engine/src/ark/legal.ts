@@ -27,7 +27,6 @@ import { zooMap } from "./content/maps/index.js";
 import { decisionWait, freeEnclosureOptions, pilferOptions, moveInBuilding, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
 import { abilityDecisionChoices, isAbilityDecision } from "./effects/abilities/index.js";
 import { reputationRange } from "./display.js";
-import { FINAL_SCORING_MAX_PER_CARD } from "./endGame.js";
 import { gainReputation } from "./resources.js";
 import { validateSponsorPlay } from "./sponsors.js";
 import { applyMove, validateMove } from "./move.js";
@@ -121,15 +120,6 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                 }
                 case "discardFinalScoring":
                     return state.players[seat].finalScoring.map((card) => ({ t: "decide", id: d.id, choice: { kind: "discardFinalScoring", card } }));
-                case "finalScore": {
-                    // 只列"终局计分卡给 0~4×张数个保护点、别的牌不给分"；带终局图标的牌给的分 validateMove 认，不列
-                    const max = FINAL_SCORING_MAX_PER_CARD * state.players[seat].finalScoring.length;
-                    return Array.from({ length: max + 1 }, (_, scoringCards): Move => ({
-                        t: "decide",
-                        id: d.id,
-                        choice: { kind: "finalScore", scoringCards, conservation: 0, appeal: 0 },
-                    }));
-                }
                 case "moveIn": {
                     // 能搬的动物的每一种组合（一起搬得进去的）
                     const b = moveInBuilding(state, seat, d);
@@ -268,7 +258,9 @@ function animalMoves(state: GameState, seat: Seat): Move[] {
         view = clone(state);
         gainReputation(view, seat, 1, "", []);
     }
-    return animalPlayOptions(view, seat, upgraded).map((play) => ({ t: "animals", x: 0, play, ...(reputation ? { reputation: true } : {}) }));
+    const plays: Move[] = animalPlayOptions(view, seat, upgraded).map((play) => ({ t: "animals", x: 0, play, ...(reputation ? { reputation: true } : {}) }));
+    // 动物 II 强度 ≥ 5：也能先开始（+1 声望马上拿），动物排成决定再挑（12-18 02:08）
+    return reputation ? [{ t: "animals", x: 0 }, ...plays] : plays;
 }
 
 /** 不花 X 标记、只做 1 项任务的协会行动（II 面再各加一个"顺便捐一次"） */

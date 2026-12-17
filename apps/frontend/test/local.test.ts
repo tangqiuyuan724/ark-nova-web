@@ -159,7 +159,6 @@ describe("中文描述", () => {
             { t: "sponsors", x: 0, breakMoney: true },
             { t: "manual", op: { op: "money", delta: -3 } },
             { t: "manual", op: { op: "build", building: "kiosk", hexes: ["3,3"] } },
-            { t: "decide", id: "d1", choice: { kind: "finalScore", scoringCards: 3, conservation: 1, appeal: 2 } },
             { t: "decide", id: "d1", choice: { kind: "conservationTile", tile: null } },
         ];
         for (const m of moves) expect(describeMove(m)).not.toMatch(bad);

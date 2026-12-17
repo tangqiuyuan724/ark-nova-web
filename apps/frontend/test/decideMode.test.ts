@@ -99,8 +99,6 @@ describe("每种决定都能在桌面上回答", () => {
                 case "keepCards":
                     if (d.kind === "keepCards") expect(ok(s, d, keepMove({ ...dm, picked: d.options.slice(0, d.keep) }))).toBe(true);
                     break;
-                case "finalScore":
-                    break; // 填分的范围引擎查（M1-8 测过）
                 case "moveIn": {
                     // 引擎列的每一种搬法，都能在动物那一列一只只点出来（M4-3-1）
                     for (const c of legal) {
@@ -118,8 +116,8 @@ describe("每种决定都能在桌面上回答", () => {
                 }
             }
         });
-        // 至少碰到这几种（随机局面里常见的）
-        for (const k of ["keepCards", "manual", "upgradeAction", "conservation2", "discardFinalScoring", "finalScore"]) expect(seen.has(k as Decision["kind"])).toBe(true);
+        // 至少碰到这几种（随机局面里常见的）。手动结算 M5-4 起打牌时不排了（只剩终局的，M5-5 也会去掉）
+        for (const k of ["keepCards", "upgradeAction", "conservation2", "discardFinalScoring"]) expect(seen.has(k as Decision["kind"])).toBe(true);
     }, 60_000); // 随机打 6 局整局，慢的电脑上要十来秒
 });
 

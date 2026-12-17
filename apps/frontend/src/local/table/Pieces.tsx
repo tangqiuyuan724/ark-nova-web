@@ -1,5 +1,5 @@
 // 桌面上的几块：一排牌、打出的牌、别人的概况（紧凑版）。协会板 M2-4 起在 AssocBoard.tsx。
-import { appealIncome, handLimit, iconCount, kioskIncome, type GameState, type PlayerState, type Seat, type Tag } from "@ark/engine";
+import { appealIncome, handLimit, iconCount, kioskIncome, scoreSponsorEnd, type GameState, type PlayerState, type Seat, type Tag } from "@ark/engine";
 
 import { playerColor } from "../colors";
 import type { Names } from "../describe";
@@ -17,18 +17,21 @@ export function CardRow({
     kind = "zoo",
     empty,
     pick,
+    current,
 }: {
     ids: readonly string[];
     scale: number;
     kind?: "zoo" | "endgame";
     empty?: string;
     pick?: (card: string) => CardPick | null;
+    /** 终局计分卡现在能拿几个保护点（M5-5） */
+    current?: (card: string) => number;
 }) {
     return (
         <div className="tb-cards" style={{ "--arkNovaZooCardScale": scale } as React.CSSProperties}>
             {ids.length === 0 && empty && <p className="lp-empty">{empty}</p>}
             {ids.map((id, i) => (
-                <CardThumb key={`${id}-${i}`} id={id} kind={kind} pick={pick?.(id)} />
+                <CardThumb key={`${id}-${i}`} id={id} kind={kind} pick={pick?.(id)} current={current?.(id)} />
             ))}
         </div>
     );
@@ -42,10 +45,20 @@ export function CardRow({
 export function Tableau({ p, pick }: { p: PlayerState; pick?: (card: string) => CardPick | null }) {
     // 育儿袋压着牌的动物：牌上边贴一个数字，压了几张（压的是哪几张只有主人看得到，M4-2；12-17 20:29 只写数字）
     const pouch = new Map(p.animals.filter((a) => (a.under?.length ?? 0) > 0).map((a) => [a.card, a.under!.length]));
+    // 赞助商牌下面压的牌（澳洲专家的育儿袋）一样只写张数；牌上放着的标记画成木片（M5-4）
+    const tucked = (id: string) => (p.sponsorUnder?.[id]?.length ? String(p.sponsorUnder[id].length) : undefined);
     // 动物那一列能点（群集动物选和谁住一起、搬动物进特殊饲养区，M4-3-1）
-    const cols: { label: string; ids: readonly string[]; tag?: (id: string) => string | undefined; pick?: (card: string) => CardPick | null }[] = [
+    const cols: {
+        label: string;
+        ids: readonly string[];
+        tag?: (id: string) => string | undefined;
+        tokens?: (id: string) => number | undefined;
+        endScore?: (id: string) => { n: number; icon: "conservation" | "appeal" } | null;
+        pick?: (card: string) => CardPick | null;
+    }[] = [
         { label: "动物", ids: p.animals.map((a) => a.card), tag: (id) => (pouch.has(id) ? String(pouch.get(id)) : undefined), pick },
-        { label: "赞助商", ids: p.sponsors },
+        // 有终局效果的赞助商：右边挂现在的终局分（12-18 01:59）
+        { label: "赞助商", ids: p.sponsors, tag: tucked, tokens: (id) => p.sponsorTokens?.[id], endScore: (id) => endScoreOf(p, id) },
     ];
     return (
         <div className="tb-tableau tb-stacks">
@@ -56,13 +69,20 @@ export function Tableau({ p, pick }: { p: PlayerState; pick?: (card: string) => 
                     </h3>
                     <div className="tb-cards tb-stack">
                         {c.ids.map((id, i) => (
-                            <CardThumb key={`${id}-${i}`} id={id} label={c.tag?.(id)} pick={c.pick?.(id)} />
+                            <CardThumb key={`${id}-${i}`} id={id} label={c.tag?.(id)} tokens={c.tokens?.(id)} tokenColor={playerColor(p.seat)} endScore={c.endScore?.(id)} pick={c.pick?.(id)} />
                         ))}
                     </div>
                 </section>
             ))}
         </div>
     );
+}
+
+/** 赞助商现在的终局分：侧门（257）给吸引力，别的给保护点；没有终局效果的是 null */
+function endScoreOf(p: PlayerState, id: string): { n: number; icon: "conservation" | "appeal" } | null {
+    const it = scoreSponsorEnd(p, id);
+    if (it === null) return null;
+    return id === "257" ? { n: it.appeal, icon: "appeal" } : { n: it.conservation, icon: "conservation" };
 }
 
 /** 动物园里的图标：大洲、动物类别、科研、岩石、水（两行） */
