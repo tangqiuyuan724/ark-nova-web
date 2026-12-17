@@ -1,5 +1,5 @@
 // 动物能力：关键词 → 效果文件（M4）。在这张表里的能力打出来自动结算，不在的排"手动结算"。
-// 一步一步加：M4-1 不用选的 11 个 + 水亲和；M4-2 抽弃拿牌；M4-3 往地图上放东西；M4-4 行动卡；M4-5 牵涉别人的
+// 一步一步加：M4-1 不用选的 11 个 + 水亲和；M4-2 抽弃拿牌的 10 个（要选的排成决定，decisions/）；M4-3 往地图上放东西；M4-4 行动卡；M4-5 牵涉别人的
 import { animalById, type AnimalCard } from "../../content/index.js";
 import type { GameEvent, GameState, Seat } from "../../types.js";
 import { dominance } from "./dominance.js";
@@ -13,10 +13,23 @@ import { sponsorMagnet } from "./sponsorMagnet.js";
 import { sprint } from "./sprint.js";
 import type { AbilityEffect } from "./types.js";
 import { waterAffinity } from "./waterAffinity.js";
+import { assertion } from "./assertion.js";
+import { digging } from "./digging.js";
+import { hunter } from "./hunter.js";
+import { perception } from "./perception.js";
+import { pouch } from "./pouch.js";
+import { resistance } from "./resistance.js";
+import { scavenging } from "./scavenging.js";
+import { snapping1, snapping2 } from "./snapping.js";
+import { sunBathing } from "./sunBathing.js";
 
 export { ABILITY_NAME, abilityLabel } from "./names.js";
 export { primateXTokens } from "./inventive.js";
-export type { AbilityContext, AbilityEffect } from "./types.js";
+export type { AbilityContext, AbilityEffect, AbilityDecision, AbilityDecisionKind } from "./types.js";
+export { ABILITY_DECISION_KINDS, isAbilityDecision } from "./types.js";
+export { abilityDecisionChoices, applyAbilityDecision, keepable, validateAbilityDecision } from "./decisions/index.js";
+export { SELL_PRICE } from "./sunBathing.js";
+export { POUCH_APPEAL } from "./pouch.js";
 
 const ALL: AbilityEffect[] = [
     pettingZooAnimal,
@@ -31,6 +44,17 @@ const ALL: AbilityEffect[] = [
     sponsorMagnet,
     dominance,
     waterAffinity,
+    // M4-2 抽弃拿牌
+    sunBathing,
+    scavenging,
+    hunter,
+    pouch,
+    digging,
+    snapping1,
+    snapping2,
+    perception,
+    resistance,
+    assertion,
 ];
 
 export const ABILITY_EFFECTS: ReadonlyMap<string, AbilityEffect> = new Map(ALL.map((e) => [e.keyword, e]));

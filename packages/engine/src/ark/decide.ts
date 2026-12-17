@@ -18,10 +18,14 @@ import type { HexId } from "./hex.js";
 import type { BuildingType } from "./buildings.js";
 import { applyDrawBatch, discardFromHand, queueDiscard, validateDiscardCards, validateDrawBatch } from "./cardsAction.js";
 import type { Decision, DecisionChoice, GameEvent, GameState, RuleError, Seat, UniversityId } from "./types.js";
+import { applyAbilityDecision, isAbilityDecision, validateAbilityDecision } from "./effects/abilities/index.js";
 
 export function findDecision(state: GameState, seat: Seat, id: string): Decision | undefined {
     return state.pending.find((d) => d.id === id && d.seat === seat);
 }
+
+/** seat 还有动物能力的决定没做（M4-2） */
+export const abilityPending = (state: GameState, seat: Seat): boolean => state.pending.some((d) => d.seat === seat && isAbilityDecision(d));
 
 /** 展示区里在范围内、有牌的格子（0 起） */
 export function takeableSlots(state: GameState, range: number): number[] {
@@ -32,6 +36,7 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
     if (state.phase === "ended") return "game-over";
     const d = findDecision(state, seat, id);
     if (d === undefined) return "no-such-decision";
+    if (isAbilityDecision(d)) return validateAbilityDecision(state, seat, d, choice);
     const p = state.players[seat];
     switch (d.kind) {
         case "conservation2":
@@ -87,6 +92,8 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return validateDiscardCards(state, seat, choice.cards, d.count);
         case "playAnimal":
             if (choice.kind !== "playAnimal") return "wrong-choice";
+            // 上一只动物的能力（狩猎留哪张、日光浴卖哪几张……）做完才打下一只（M4-2）
+            if (abilityPending(state, seat)) return "decision-pending";
             if (choice.play === null) return null;
             return validateAnimalPlay(state, seat, choice.play, isUpgraded(state, seat, "animals"));
         case "upgradeAction": {
@@ -119,6 +126,10 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     const d = findDecision(state, seat, id)!;
     state.pending = state.pending.filter((x) => x !== d);
     const events: GameEvent[] = [];
+    if (isAbilityDecision(d)) {
+        applyAbilityDecision(state, seat, d, choice, events);
+        return events;
+    }
     if (choice.kind === "takeFromDisplay" && choice.slot !== null) {
         const card = state.board.display[choice.slot]!;
         state.board.display[choice.slot] = null; // 回合结束才补

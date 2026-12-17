@@ -10,6 +10,7 @@ import {
     HIDDEN,
     isKeepDecision,
     pickRandomMove,
+    type GameEvent,
     type GameState,
     type Move,
     type Seat,
@@ -440,7 +441,8 @@ describe("GameRoom", () => {
 /**
  * 查消息里有没有漏牌（计划 2.2 节的专门测试）。不靠视图函数本身：从存档一步步重放出完整局面，自己算
  * "到第 k 步为止，这个人有正当理由知道哪些牌"：
- *   公开过的（翻开的展示区、打出来的动物 / 赞助商 / 项目、协会板上的项目），自己手上、自己的终局计分卡、开局发给自己的 8 张
+ *   公开过的（翻开的展示区、打出来的动物 / 赞助商 / 项目、协会板上的项目、狩猎翻开的），自己手上、自己的终局计分卡、开局发给自己的 8 张、
+ *   自己的动物能力抽出来的（洞察力、食腐、抵抗）、自己育儿袋压着的
  * 发给他的第 k 版的消息里，出现了别的牌（在别人手上、牌库、弃牌堆、别人的终局计分卡里，又从没公开过）就算漏了。
  * 另外每条局面消息：随机数状态是 0、牌库全是背面、别人的手牌全是背面。返回查了几条消息
  */
@@ -451,9 +453,14 @@ function checkNoLeaks(
     viewers: (Seat | null)[],
     logs: { kind: string; body: unknown }[][],
 ): number {
-    // 每一版的完整局面
+    // 每一版的完整局面，和走到这一版那一步引擎报的事件（M4-2：狩猎翻开的牌只在事件里公开过）
     const states: GameState[] = [createGame(options, seed)];
-    for (const { seat, move } of moves) states.push(applyMove(states.at(-1)!, seat, move).state);
+    const eventsAt: GameEvent[][] = [[]];
+    for (const { seat, move } of moves) {
+        const r = applyMove(states.at(-1)!, seat, move);
+        states.push(r.state);
+        eventsAt.push(r.events);
+    }
 
     const cardsIn = (s: GameState): Set<string> => {
         const out = new Set<string>();
@@ -481,13 +488,20 @@ function checkNoLeaks(
         });
         s.board.projects.forEach((p) => pub.add(p.card));
         s.board.baseProjects.forEach((p) => pub.add(p.card));
+        // 动物能力（M4-2）：狩猎翻开的、留下 / 弃掉的大家都看得到；洞察力、食腐、抵抗抽出来的只有本人
+        const lookedBy = (e: GameEvent): { to: Seat | null; cards: string[] } | null =>
+            e.type === "lookedAtCards" ? { to: e.privateTo, cards: e.cards } : e.type === "choseCards" ? { to: e.privateTo, cards: [...e.kept, ...e.discarded] } : null;
+        const looked = eventsAt[k].flatMap((e) => lookedBy(e) ?? []);
+        looked.forEach((l) => l.to === null && l.cards.forEach((c) => pub.add(c)));
         viewers.forEach((v, i) => {
             pub.forEach((c) => known[i].add(c));
             if (v !== null) {
                 const p = s.players[v];
                 p.hand.forEach((c) => known[i].add(c));
                 p.finalScoring.forEach((c) => known[i].add(c));
-                s.pending.forEach((d) => d.seat === v && isKeepDecision(d) && d.options.forEach((c) => known[i].add(c)));
+                p.animals.forEach((a) => a.under?.forEach((c) => known[i].add(c)));
+                s.pending.forEach((d) => d.seat === v && (isKeepDecision(d) || d.kind === "chooseCards") && d.options.forEach((c) => known[i].add(c)));
+                looked.forEach((l) => l.to === v && l.cards.forEach((c) => known[i].add(c)));
             }
             knownAt[i][k] = new Set(known[i]);
         });

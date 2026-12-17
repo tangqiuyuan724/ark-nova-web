@@ -205,6 +205,9 @@ describe("动物 I（规则书第 11 页）", () => {
         give(s, seat, "435"); // 马来貘：2 格，+1 声望
         const two = place(s, seat, "enclosure2");
         let r = applyMove(s, seat, animals(play("440", START_ENCLOSURE)));
+        // 山貘的刨挖 2（M4-2）：先不挖了，才能打下一只
+        const dig = r.state.pending.find((d) => d.kind === "digging")!;
+        r = applyMove(r.state, seat, { t: "decide", id: dig.id, choice: { kind: "digging" } });
         const id = animalDecision(r.state).id;
         r = applyMove(r.state, seat, { t: "decide", id, choice: { kind: "playAnimal", play: play("435", two[0]) } });
         const p = r.state.players[seat];

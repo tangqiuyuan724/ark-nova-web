@@ -1,5 +1,5 @@
 // 提示条上那一句：现在是什么阶段、谁要做什么。
-import { seatsToAct, type GameState, type Seat } from "@ark/engine";
+import { abilityLabel, isAbilityDecision, seatsToAct, type Decision, type GameState, type Seat } from "@ark/engine";
 
 import type { Names } from "./describe";
 import { DECISION_LABEL, PHASE_LABEL } from "./labels";
@@ -14,6 +14,9 @@ export interface Prompt {
 }
 
 const list = (seats: readonly Seat[], names: Names) => seats.map((s) => names[s] ?? `座位 ${s + 1}`).join("、");
+
+/** 决定写成一句话；动物能力的写上是哪个能力（"狩猎 2：从几张里留几张"，M4-2） */
+const decisionText = (d: Decision) => (isAbilityDecision(d) && d.kind === "chooseCards" ? `${abilityLabel(d.keyword, d.value)}：${DECISION_LABEL[d.kind]}` : DECISION_LABEL[d.kind]);
 
 export function promptOf(state: GameState, actor: Seat | null, names: Names): Prompt {
     const acting = seatsToAct(state);
@@ -40,7 +43,7 @@ export function promptOf(state: GameState, actor: Seat | null, names: Names): Pr
     if (actor === null) return { who: state.turn, text: "的回合，等 TA 操作", detail: last };
     if (decision) {
         const more = mine.length > 1 ? `（还有 ${mine.length - 1} 个决定，先做哪个都行）` : "";
-        return { who: actor, text: DECISION_LABEL[decision.kind] + more, detail: actor !== state.turn ? `不是 TA 的回合，但要先做这个决定` : last };
+        return { who: actor, text: decisionText(decision) + more, detail: actor !== state.turn ? `不是 TA 的回合，但要先做这个决定` : last };
     }
     if (!state.acted) return { who: actor, text: "选一个主行动", detail: last };
     return { who: actor, text: "做完了，结束回合", detail: last };

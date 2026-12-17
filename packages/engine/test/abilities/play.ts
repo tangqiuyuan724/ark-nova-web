@@ -16,7 +16,7 @@ import {
     type Move,
     type Seat,
 } from "../../src/ark/index.js";
-import { give, putCard } from "../helpers.js";
+import { give, putCard, takeOut } from "../helpers.js";
 
 /** 给 seat 造一个建筑：要挨着几格岩石、水的话挑能满足的放法；不管和别的建筑挨不挨着（只给测试搭场景） */
 export function placeBuilding(s: GameState, seat: Seat, type: BuildingType, need: { rock?: number; water?: number } = {}, occupied?: boolean): HexId[] {
@@ -66,3 +66,31 @@ export function playAnimal(s: GameState, id: string): Applied {
 export function gained(r: Applied, what: string, card: string): number {
     return r.events.filter((e) => e.type === "gain" && e.what === what && e.why.startsWith(`动物 ${card}的`)).reduce((n, e) => n + (e.type === "gain" ? e.amount : 0), 0);
 }
+
+/** 把这几张牌按顺序放到牌库顶（从哪拿走的用牌库补，牌数不变） */
+export function deckTop(s: GameState, ids: string[]) {
+    for (const id of ids) takeOut(s, id);
+    s.board.deck.unshift(...ids);
+}
+
+/** 回答 seat 排在最前面的这种决定；不合规矩直接报错。走完查一遍不变量 */
+export function answer(s: GameState, kind: string, choice: object, seat: Seat = s.turn!): Applied {
+    const d = s.pending.find((x) => x.seat === seat && x.kind === kind);
+    if (d === undefined) throw new Error(`没有 ${kind} 的决定`);
+    const move = { t: "decide", id: d.id, choice } as Move;
+    const err = validateMove(s, seat, move);
+    if (err !== null) throw new Error(`答不了 ${kind}：${err}`);
+    const r = applyMove(s, seat, move);
+    const problems = checkInvariants(r.state);
+    if (problems.length > 0) throw new Error(problems.join("；"));
+    return r;
+}
+
+/** 这样回答行不行（返回规则错误） */
+export function tryAnswer(s: GameState, kind: string, choice: object, seat: Seat = s.turn!) {
+    const d = s.pending.find((x) => x.seat === seat && x.kind === kind)!;
+    return validateMove(s, seat, { t: "decide", id: d.id, choice } as Move);
+}
+
+/** 对手（第一个不是 seat 的人） */
+export const otherOf = (s: GameState, seat: Seat): Seat => s.turnOrder.find((x) => x !== seat)!;

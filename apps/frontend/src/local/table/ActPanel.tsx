@@ -1,7 +1,21 @@
 // 做行动时地图右边那栏的面板：这个行动现在多强、能做什么、下一步点哪里。
 // 真正的选择大多在桌面上点（展示区、手牌、地图），面板只放按钮和说明。
 import { useState } from "react";
-import { abilityLabel, animalById, donationCost, projectById, strengthOf, validateMove, zooMap, type GameState, type Move, type ProjectCard, type Seat } from "@ark/engine";
+import {
+    abilityLabel,
+    animalById,
+    donationCost,
+    POUCH_APPEAL,
+    projectById,
+    SELL_PRICE,
+    strengthOf,
+    validateMove,
+    zooMap,
+    type GameState,
+    type Move,
+    type ProjectCard,
+    type Seat,
+} from "@ark/engine";
 
 import { cardName, CONTINENT_LABEL, DECISION_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { scoreOf } from "../score";
@@ -40,6 +54,7 @@ import {
     type ActMode,
 } from "./actMode";
 import { ACTION_ICON, Ico } from "./Icon";
+import { abilityDecision, abilityMove, pickedMove, skipMove, type AbilityAct } from "./abilityMode";
 import { FloatWindow } from "./FloatWindow";
 import {
     answerDonate,
@@ -169,7 +184,6 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                             先 <Ico name="reputation" size={20} n="+1" />
                         </label>
                     )}
-                    {kinds === 0 && <p className="zt-where">没有能打的</p>}
                     <div className="zt-row">
                         {m.pick && (
                             <button className="lp-btn" onClick={() => setPick(null)}>
@@ -252,7 +266,6 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                             再打一张
                         </Title>
                     )}
-                    {n === 0 && <p className="zt-where">没有能打的</p>}
                     <div className="zt-row">
                         {m.kind === "sponsors" ? (
                             <>
@@ -280,6 +293,9 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
 
         case "toolkit":
             return <ToolBody state={state} m={m} />;
+
+        case "ability":
+            return <AbilityBody state={state} m={m} />;
 
         case "discard": {
             const move: Move = { t: "decide", id: m.decision, choice: { kind: "discardCards", cards: m.cards } };
@@ -442,6 +458,69 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
     );
 }
 
+// ---------- 动物能力的决定（M4-2） ----------
+
+/** 面板上写"哪只动物的什么能力"和放弃的按钮，不写小字说明（12-17 20:29）；选牌在底部悬浮框、展示区里点（abilityMode.ts、picks.ts、keepDock.tsx） */
+function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
+    const d = abilityDecision(state, m);
+    if (d === undefined) return null;
+    const head = `「${cardName(d.card)}」：${abilityLabel(d.keyword, d.value)}`;
+    const skip = skipMove(state, m, d);
+    const skipButton = (label: string) =>
+        skip && (
+            <MoveButton state={state} seat={m.seat} move={skip}>
+                {label}
+            </MoveButton>
+        );
+    const n = m.picked.length;
+    switch (d.kind) {
+        case "chooseCards": {
+            return <Title sub={`${n} / ${d.keep}`}>{head}</Title>;
+        }
+        case "sellCards":
+        case "tuckCards": {
+            const sell = d.kind === "sellCards";
+            const move = pickedMove(m, d)!;
+            return (
+                <>
+                    <Title sub={`${n} / ${d.max}`}>{head}</Title>
+                    <div className="zt-row">
+                        {n > 0 && (
+                            <MoveButton state={state} seat={m.seat} move={move} main>
+                                {sell ? "卖" : "压"} {n} 张 <Ico name={sell ? "money" : "appeal"} size={18} n={`+${(sell ? SELL_PRICE : POUCH_APPEAL) * n}`} />
+                            </MoveButton>
+                        )}
+                        {skipButton(sell ? "不卖" : "不压")}
+                    </div>
+                </>
+            );
+        }
+        case "digging":
+            return (
+                <>
+                    <Title sub={`还能 ${d.remaining} 次`}>{head}</Title>
+                    <div className="zt-row">{skipButton("不挖了")}</div>
+                </>
+            );
+        case "snapCard":
+            return (
+                <>
+                    <Title sub={d.remaining > 1 ? `还要拿 ${d.remaining} 张` : undefined}>{head}</Title>
+                    <div className="zt-row">
+                        {d.canRefill && (
+                            <MoveButton state={state} seat={m.seat} move={abilityMove(m, { kind: "snapCard", refill: true })}>
+                                先补展示区
+                            </MoveButton>
+                        )}
+                        {skipButton("不拿")}
+                    </div>
+                </>
+            );
+        case "takeBaseProject":
+            return null; // 在单独的小窗里挑（BaseProjectWindow）
+    }
+}
+
 // ---------- 其余的决定（M2-5） ----------
 
 function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
@@ -484,7 +563,6 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
             return (
                 <>
                     <Title>付钱打赞助商</Title>
-                    {n === 0 && <p className="zt-where">没有能打的</p>}
                     <div className="zt-row">
                         <MoveButton state={state} seat={m.seat} move={sponsorForMoneySkip(m)}>
                             不打了

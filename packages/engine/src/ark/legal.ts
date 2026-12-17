@@ -12,16 +12,19 @@
 //  - 赞助商：推休息标记拿钱一种；不花 X 标记能打的每一张（带独特建筑的列出每一种放法）；再打一张的决定同样列，外加"不打了"
 //  - 手动结算的决定：只列"结算完了"（工具箱的每一步 validateMove 认，不列）
 //  - 终局计分：只列"终局计分卡给 0~4×张数个保护点、别的牌不给分"
+//  - 动物能力的决定（M4-2）：每一种回答（卖、压手牌是 0 ~ X 张的所有组合）；这时"再打一只动物"先不列
 //  - 主行动做完：结束回合
 import { animalPlayOptions, animalsCount } from "./animals.js";
 import { associationTaskCandidates, donationCost, moreAssociationTasks, validateAssociation } from "./association.js";
 import { BUILD_COST_PER_HEX, BUILDABLE_TYPES, BUILDINGS, UNIQUE_BUILDING_OF } from "./buildings.js";
 import { cardsTable } from "./cardsAction.js";
 import { clone } from "./clone.js";
+import { combinations } from "./combinations.js";
 import { ACTION_TYPES, ANIMALS_II_REPUTATION_MIN, MAX_X_TOKENS } from "./constants.js";
 import { projectById, sponsorById } from "./content/index.js";
 import { zooMap } from "./content/maps/index.js";
-import { freeEnclosureOptions, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
+import { abilityPending, freeEnclosureOptions, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
+import { abilityDecisionChoices, isAbilityDecision } from "./effects/abilities/index.js";
 import { reputationRange } from "./display.js";
 import { FINAL_SCORING_MAX_PER_CARD } from "./endGame.js";
 import { gainReputation } from "./resources.js";
@@ -31,13 +34,7 @@ import { isUpgraded, strengthOf } from "./turn.js";
 import { isKeepDecision, type AssociationTask, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
 
-/** 从 items 里挑 k 个的所有组合（保持原来的顺序） */
-export function combinations<T>(items: readonly T[], k: number): T[][] {
-    if (k === 0) return [[]];
-    if (items.length < k) return [];
-    const [first, ...rest] = items;
-    return [...combinations(rest, k - 1).map((c) => [first, ...c]), ...combinations(rest, k)];
-}
+export { combinations } from "./combinations.js";
 
 export function getLegalMoves(state: GameState, seat: Seat): Move[] {
     if (state.phase === "setup") {
@@ -52,7 +49,11 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
     if (waiting && mine.length === 0) return [];
     if (mine.length === 0 && (state.phase !== "actions" || state.turn !== seat)) return [];
     if (mine.length > 0) {
+        // 动物能力的决定（M4-2）做完才能打下一只动物
+        const blockAnimal = abilityPending(state, seat);
         return mine.flatMap((d): Move[] => {
+            if (isAbilityDecision(d)) return abilityDecisionChoices(state, seat, d).map((choice) => ({ t: "decide", id: d.id, choice }));
+            if (d.kind === "playAnimal" && blockAnimal) return [];
             switch (d.kind) {
                 case "keepCards":
                     return [];

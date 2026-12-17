@@ -57,8 +57,8 @@ export function HandDock({
     pick: (card: string) => CardPick | null;
     /** 终局计分卡能点（弃一张的时候） */
     finalPick?: (card: string) => CardPick | null;
-    /** 开局留牌时，左边换成发的那几张（标题、牌、能不能点、确定按钮） */
-    keep?: { title: string; ids: readonly string[]; pick: (card: string) => CardPick | null; action: ReactNode } | null;
+    /** 开局留牌时，左边换成发的那几张（标题、牌、能不能点、确定按钮）；M4-2 起动物能力翻开、抽出的牌也是 */
+    keep?: { title: string; ids: readonly string[]; pick: (card: string) => CardPick | null; action: ReactNode; tab?: string; kind?: "zoo" | "endgame" } | null;
     /** 行动栏：做决定的按钮、操作的人的行动卡和 X 标记（table/DockActions.tsx）；什么都没有是 null */
     actions?: ReactNode;
     /** 有要现在做的决定：收着的话自己展开 */
@@ -169,7 +169,7 @@ export function HandDock({
                     <div className={`hd-body${actions ? " with-acts" : ""}`} style={{ height: Math.min(h, hMax()) }}>
                         <nav className="hd-tabs" role="tablist" aria-label="看手牌还是终局计分卡">
                             <button role="tab" aria-selected={tab === "hand"} className={tab === "hand" ? "on" : ""} onClick={() => setTab("hand")}>
-                                {keep ? "发牌" : "手牌"}
+                                {keep ? (keep.tab ?? "发牌") : "手牌"}
                                 <b className="lp-num">{keep ? keep.ids.length : p.hand.length}</b>
                             </button>
                             <button role="tab" aria-selected={tab === "final"} className={tab === "final" ? "on" : ""} onClick={() => setTab("final")} title="终局计分卡">
@@ -181,7 +181,7 @@ export function HandDock({
                             {tab === "final" ? (
                                 <CardRow ids={p.finalScoring} scale={scale} kind="endgame" pick={finalPick} />
                             ) : keep ? (
-                                <CardRow ids={keep.ids} scale={scale} pick={keep.pick} />
+                                <CardRow ids={keep.ids} scale={scale} pick={keep.pick} kind={keep.kind} />
                             ) : (
                                 <CardRow ids={p.hand} scale={scale} pick={pick} />
                             )}

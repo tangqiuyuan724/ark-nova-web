@@ -1,6 +1,6 @@
 // 支配："灵长类"基础保护项目（108）还在没翻开的那一叠里就拿进手牌；在场上就没效果。拿到手可以用协会行动打出来
 import { describe, expect, it } from "vitest";
-import { applyMove, checkInvariants, toPlayerView, HIDDEN } from "../../src/ark/index.js";
+import { applyMove, checkInvariants, eventsForViewer, toPlayerView, HIDDEN } from "../../src/ark/index.js";
 import { addAnimal, putCard, settle, showBaseProjects, started } from "../helpers.js";
 import { playAnimal } from "./play.js";
 
@@ -12,7 +12,7 @@ function withPrimates(s: ReturnType<typeof started>) {
 }
 
 describe("支配", () => {
-    it("长鼻猴：108 在没翻开的那一叠里 → 拿进手牌，那一叠少一张；别人看不到那一叠是什么", () => {
+    it("长鼻猴：108 在没翻开的那一叠里 → 拿进手牌，那一叠少一张；拿的是「灵长类」大家都知道，那一叠还是背面", () => {
         const s = started();
         showBaseProjects(s, ["101", "102", "103"]);
         const seat = withPrimates(s);
@@ -22,7 +22,9 @@ describe("支配", () => {
         expect(r.state.board.baseProjectPile).not.toContain("108");
         expect(r.state.board.baseProjectPile.length).toBe(pile - 1);
         expect(r.events).toContainEqual({ type: "tookBaseProject", seat, card: "108" });
-        expect(toPlayerView(r.state, seat).board.baseProjectPile.every((c) => c === HIDDEN)).toBe(true);
+        const other = r.state.turnOrder.find((x) => x !== seat)!;
+        expect(toPlayerView(r.state, other).board.baseProjectPile.every((c) => c === HIDDEN)).toBe(true);
+        expect(eventsForViewer(r.events, other)).toContainEqual({ type: "tookBaseProject", seat, card: "108" });
 
         // 拿到手的项目用协会行动打出来：放到协会板上方（长鼻猴给的保护点走过 2 格有个奖励要先答掉）
         const s2 = settle(r.state, seat);

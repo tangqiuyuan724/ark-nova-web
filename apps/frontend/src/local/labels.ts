@@ -168,6 +168,12 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     discardFinalScoring: "弃一张终局计分卡",
     manual: "手动结算这张牌的效果",
     finalScore: "填终局计分",
+    chooseCards: "从几张里留几张",
+    sellCards: "日光浴：卖手牌",
+    tuckCards: "育儿袋：压手牌",
+    digging: "刨挖",
+    snapCard: "捕捉：从展示区拿",
+    takeBaseProject: "执着：拿一张基础保护项目",
 };
 
 /** 引擎拒绝一条指令的原因 */

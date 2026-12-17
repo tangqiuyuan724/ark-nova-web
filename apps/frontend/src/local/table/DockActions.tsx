@@ -29,8 +29,8 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
     const undoWhy = useLocalGame(undoBlocked);
     const watching = useLocalGame((s) => s.online !== null && s.online.you === null);
     const me = actor ?? (-1 as Seat);
-    // 工具箱（手动结算）在单独的小窗里（ActPanel 的 ToolWindow），不放这里
-    const toolkit = useAct((s) => s.mode?.kind === "toolkit");
+    // 工具箱（手动结算）、执着挑基础保护项目在单独的小窗里（ToolWindow、BaseProjectWindow），不放这里
+    const toolkit = useAct((s) => s.mode?.kind === "toolkit" || (s.mode?.kind === "ability" && s.mode.dkind === "takeBaseProject"));
     // 放建筑时（赞助商牌带的建筑也是）行动面板先收起来，只看放建筑的小窗
     const placing = usePlacingFor(me, actor);
     const doing = useActingFor(me, actor) && !toolkit && !placing;

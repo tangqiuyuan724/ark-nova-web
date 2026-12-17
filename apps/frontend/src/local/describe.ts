@@ -3,6 +3,7 @@
 import {
     abilityLabel,
     HIDDEN,
+    type Seat,
     type AssociationTask,
     type BuildSpec,
     type CardId,
@@ -136,8 +137,34 @@ function choice(c: DecisionChoice): string {
             const extra = c.conservation || c.appeal ? `，带终局图标的牌 +${c.conservation} 保护点、+${c.appeal} 吸引力` : "";
             return `终局计分卡 +${c.scoringCards} 保护点${extra}`;
         }
+        // M4-2 动物能力的决定（终局计分卡也走 cards()：看得到的写牌名）
+        case "chooseCards":
+            return `留下${cards(c.cards)}`;
+        case "sellCards":
+            return c.cards.length === 0 ? "日光浴：不卖" : `日光浴：卖${cards(c.cards)}`;
+        case "tuckCards":
+            return c.cards.length === 0 ? "育儿袋：不压" : `育儿袋：压${cards(c.cards)}`;
+        case "digging":
+            if (c.slot !== undefined) return `刨挖：弃展示区第 ${c.slot + 1} 格`;
+            if (c.discard !== undefined) return c.discard === HIDDEN ? "刨挖：弃 1 张手牌，抽 1 张" : `刨挖：弃「${cardName(c.discard)}」，抽 1 张`;
+            return "刨挖：不挖了";
+        case "snapCard":
+            if (c.refill) return "捕捉：先补展示区";
+            return c.slot === undefined ? "捕捉：展示区空了，不拿" : `捕捉：拿展示区第 ${c.slot + 1} 格`;
+        case "takeBaseProject":
+            if (c.project === null) return "执着：不拿";
+            return c.project === HIDDEN ? "执着：拿 1 张基础保护项目" : `执着：拿「${cardName(c.project)}」`;
     }
 }
+
+/** 终局计分卡：看得到的写名字，看不到的只说张数 */
+function finals(ids: readonly string[]): string {
+    if (ids.length === 0) return " 0 张";
+    if (ids.every((c) => c === HIDDEN)) return ` ${ids.length} 张终局计分卡`;
+    return ids.map((c) => `「${finalScoringName(c)}」`).join("");
+}
+
+const LOOK_FROM = { deck: "从牌库", discard: "从弃牌堆随机", finalScoring: "从终局计分卡里" } as const;
 
 /** 一条指令写成一句话（不带"谁"） */
 export function describeMove(move: Move): string {
@@ -235,7 +262,22 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "ability":
             return `${who(e.seat)}「${cardName(e.card)}」的能力：${abilityLabel(e.keyword, e.value)}`;
         case "tookBaseProject":
-            return `${who(e.seat)}从没翻开的基础保护项目里拿了「${cardName(e.card)}」`;
+            return `${who(e.seat)}从没翻开的基础保护项目里拿了${e.card === HIDDEN ? " 1 张" : `「${cardName(e.card)}」`}`;
+        case "lookedAtCards": {
+            const shown = e.from === "finalScoring" ? finals(e.cards) : cards(e.cards);
+            return e.privateTo === null ? `${who(e.seat)}翻开牌库顶：${shown}` : `${who(e.seat)}${LOOK_FROM[e.from]}抽了${shown}`;
+        }
+        case "choseCards": {
+            const show = e.finalScoring ? finals : cards;
+            if (e.kept.length === 0) return `${who(e.seat)}一张都留不了，弃掉${show(e.discarded)}`;
+            return `${who(e.seat)}留下${show(e.kept)}${e.discarded.length > 0 ? `，${e.finalScoring ? "放回" : "弃掉"}${show(e.discarded)}` : ""}`;
+        }
+        case "soldCards":
+            return `${who(e.seat)}卖了${cards(e.cards)}`;
+        case "tuckedCards":
+            return `${who(e.seat)}把${cards(e.cards)}压到「${cardName(e.card)}」下面`;
+        case "displayDiscarded":
+            return `${who(e.seat)}弃掉展示区第 ${e.slot + 1} 格「${cardName(e.card)}」，补展示区`;
         case "bonusTile":
             return `${who(e.seat)}拿了奖励板块「${BONUS_TILE_LABEL[e.tile]}」（保护点 ${e.space} 格）`;
         case "conservation10":
@@ -261,4 +303,45 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "gameEnded":
             return `游戏结束：${e.result.winners.map(who).join("、")}${e.result.winners.length > 1 ? "并列" : ""}第一（${scoreFromVp(e.result.players[0].victoryPoints)} 分）`;
     }
+}
+
+// ---------- 日志里看不到内容的那一步写在哪个行动里（12-17 20:29） ----------
+
+/** 一步是在什么时候走的：行动卡名 + 等级（"卡牌 3"，谁的行动）；休息、开局、终局计分里是这几个字（大家都算） */
+export interface StepContext {
+    seat: Seat | null;
+    label: string;
+}
+
+/**
+ * 按顺序走一遍日志，算出每一步的"时候"：用了一张行动卡就是那张卡和等级（位置 1~5），换人以后清掉；
+ * 休息、开局、终局计分另算。只看事件，联机时手上没有局面也能算
+ */
+export function stepContexts(steps: readonly { events: readonly GameEvent[] }[]): (StepContext | null)[] {
+    let ctx: StepContext | null = { seat: null, label: "开局" };
+    return steps.map((s) => {
+        const act = s.events.find((e) => e.type === "action");
+        if (act?.type === "action") ctx = { seat: act.seat, label: `${ACTION_LABEL[act.card]} ${act.strength}` };
+        const here = ctx;
+        for (const e of s.events) {
+            if (e.type === "turn") ctx = null;
+            if (e.type === "break") ctx = { seat: null, label: "休息" };
+            if (e.type === "phase" && e.phase === "finalScoring") ctx = { seat: null, label: "终局计分" };
+        }
+        return here;
+    });
+}
+
+/** 指令里有没有看不到的牌（别人留了、弃了、卖了哪几张……） */
+export const hasHidden = (move: Move): boolean => JSON.stringify(move).includes(JSON.stringify(HIDDEN));
+
+/**
+ * 日志里一步的那一句。看不到内容的（别人弃牌、卖牌、留牌……）前面写上是哪张行动卡、几级的时候做的："卡牌 3：弃 2 张"。
+ * 手动结算、弃终局计分卡（别人到了保护点 10 时大家都弃）不是哪张行动卡带来的，不写
+ */
+export function moveLine(move: Move, seat: Seat, ctx: StepContext | null): string {
+    const text = describeMove(move);
+    if (!hasHidden(move) || ctx === null || (ctx.seat !== null && ctx.seat !== seat)) return text;
+    if (move.t === "manual" || (move.t === "decide" && move.choice.kind === "discardFinalScoring")) return text;
+    return `${ctx.label}${text.includes("：") ? "，" : "："}${text}`;
 }

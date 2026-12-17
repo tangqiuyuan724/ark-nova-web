@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 11;
+export const CONTRACT_VERSION = 12;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -123,6 +123,8 @@ export interface PlayedAnimal {
     housing: Housing;
     /** 在特殊饲养区里占几个玩家标记（标准饲养区是 0） */
     tokens: number;
+    /** 育儿袋压在这只动物下面的牌（M4-2）：背面朝上，只有主人看得到；没有任何作用，放归野外时一起进弃牌堆 */
+    under?: CardId[];
 }
 
 export interface WorkerState {
@@ -298,7 +300,69 @@ export type Decision =
           seat: Seat;
           /** 终局计分（先手动）：自己填终局计分卡给几个保护点（每张最多 4），带终局图标的牌给几个保护点、几个吸引力 */
           kind: "finalScore";
-      };
+      }
+    // ---------- 动物能力排出来的决定（M4-2）。card、keyword、value：哪只动物的哪个能力（日志、面板标题用） ----------
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /**
+           * 从几张里留几张：狩猎（翻开牌库顶，留 1 张动物）、食腐（弃牌堆随机抽，留 1）、洞察力（牌库抽 4 留 2）、
+           * 抵抗（抽 2 张终局计分卡留 1）。这几张这时不在任何地方，只在这个决定里；没留的进弃牌堆（终局计分卡放回那叠底下）
+           */
+          kind: "chooseCards";
+          options: CardId[];
+          keep: number;
+          /** 只能留动物牌（狩猎） */
+          animalsOnly?: boolean;
+          /** options 是终局计分卡（抵抗） */
+          finalScoring?: boolean;
+          /** 大家都看得到 options（狩猎是"展示"）；不然只有本人看得到 */
+          shown?: boolean;
+      })
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /** 日光浴：卖最多 max 张手牌，每张 4 元（可以不卖） */
+          kind: "sellCards";
+          max: number;
+      })
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /** 育儿袋：最多 max 张手牌压到这只动物下面，每张 +2 吸引力（可以不压） */
+          kind: "tuckCards";
+          max: number;
+      })
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /** 刨挖：还能挖几次。每次二选一：弃展示区一张、补展示区；或者弃一张手牌、从牌库抽一张。可以提前停 */
+          kind: "digging";
+          remaining: number;
+      })
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /** 捕捉：从展示区任意一格拿 1 张（不看声望范围）。remaining 还要拿几次；canRefill：两次之间可以先补展示区 */
+          kind: "snapCard";
+          remaining: number;
+          canRefill: boolean;
+      })
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /** 执着：从没翻开的基础保护项目里挑 1 张拿进手牌（可以不拿）。拿了哪张只有自己知道 */
+          kind: "takeBaseProject";
+          /** 那一叠里有哪几张（排这个决定时照抄，只有本人看得到；那一叠在视图里是背面） */
+          options: CardId[];
+      });
+
+/** 动物能力排出来的决定从哪来：哪只动物、哪个能力、牌上印的数 */
+export interface AbilitySource {
+    card: CardId;
+    keyword: string;
+    value?: number | string;
+}
 
 export type KeepCardsDecision = Extract<Decision, { kind: "keepCards" }>;
 export const isKeepDecision = (d: Decision): d is KeepCardsDecision => d.kind === "keepCards";
@@ -337,7 +401,7 @@ export interface BoardState {
     breakDisplayQueue: Seat[];
     /** 剩下的终局计分卡 */
     finalScoringDeck: FinalScoringId[];
-    /** 没翻开的基础保护项目（M4-1）：背面朝上一叠，谁都看不到。支配、执着从这里拿 */
+    /** 没翻开的基础保护项目（M4-1）：背面朝上一叠，谁都看不到。支配、执着从这里拿（执着挑的时候自己看得到，在决定里） */
     baseProjectPile: CardId[];
 }
 
@@ -508,7 +572,18 @@ export type DecisionChoice =
      * 终局计分：scoringCards 是终局计分卡给的保护点（每张 0~4）；conservation、appeal 是带终局图标的牌给的。
      * 都加到轨道上，不拿轨道上的奖励
      */
-    | { kind: "finalScore"; scoringCards: number; conservation: number; appeal: number };
+    | { kind: "finalScore"; scoringCards: number; conservation: number; appeal: number }
+    /** 从几张里留哪几张（张数正好是决定里的 keep；能留的不够 keep 张时引擎已经替你留了，不会排这个决定） */
+    | { kind: "chooseCards"; cards: CardId[] }
+    /** 日光浴卖哪几张、育儿袋压哪几张（0 ~ max 张手牌） */
+    | { kind: "sellCards"; cards: CardId[] }
+    | { kind: "tuckCards"; cards: CardId[] }
+    /** 刨挖一次：slot 是弃展示区第几格（0 起）；discard 是弃哪张手牌（再抽一张）；都不写是不挖了 */
+    | { kind: "digging"; slot?: number; discard?: CardId }
+    /** 捕捉：slot 是拿展示区第几格（0 起）；refill 是先补展示区（canRefill 时）；都不写是展示区空了、不拿 */
+    | { kind: "snapCard"; slot?: number; refill?: boolean }
+    /** 执着：拿哪张基础保护项目；null 是不拿 */
+    | { kind: "takeBaseProject"; project: CardId | null };
 
 // ---------- 事件（给日志和动画用） ----------
 
@@ -565,8 +640,23 @@ export type GameEvent =
     | { type: "sponsorBreak"; seat: Seat; steps: number; money: number }
     /** 动物能力（M4）：哪张牌的哪个能力开始结算了，后面跟着它带来的事件（加吸引力、抽牌……） */
     | { type: "ability"; seat: Seat; card: CardId; keyword: string; value?: number | string }
-    /** 从没翻开的基础保护项目里拿了一张进手牌（支配、执着）：哪张大家都看得到 */
-    | { type: "tookBaseProject"; seat: Seat; card: CardId }
+    /**
+     * 从没翻开的基础保护项目里拿了一张进手牌：支配拿的是「灵长类」，大家都知道；执着拿的哪张只有本人看得到（privateTo）
+     */
+    | { type: "tookBaseProject"; seat: Seat; card: CardId; privateTo?: Seat }
+    /**
+     * 能力翻开、抽出几张来挑（M4-2）：狩猎翻牌库顶（大家都看得到，privateTo 是 null）；洞察力抽牌库、食腐抽弃牌堆、
+     * 抵抗抽终局计分卡（只有本人看得到）
+     */
+    | { type: "lookedAtCards"; seat: Seat; card: CardId; keyword: string; cards: CardId[]; from: "deck" | "discard" | "finalScoring"; privateTo: Seat | null }
+    /** 从翻开、抽出的几张里留了哪几张，别的弃了（终局计分卡放回那叠底下）。privateTo 同上 */
+    | { type: "choseCards"; seat: Seat; card: CardId; keyword: string; kept: CardId[]; discarded: CardId[]; finalScoring?: boolean; privateTo: Seat | null }
+    /** 日光浴卖了几张手牌（进弃牌堆，只有本人看得到是哪几张；钱在 gain 事件里） */
+    | { type: "soldCards"; seat: Seat; cards: CardId[]; privateTo: Seat }
+    /** 育儿袋压了几张手牌到这只动物下面（只有本人看得到是哪几张） */
+    | { type: "tuckedCards"; seat: Seat; card: CardId; cards: CardId[]; privateTo: Seat }
+    /** 刨挖：弃了展示区第几格的牌（本来就翻开着） */
+    | { type: "displayDiscarded"; seat: Seat; slot: number; card: CardId }
     /** 手动结算的一步（抽牌的具体牌在 drewCards 事件里，只有本人看得到） */
     | { type: "manual"; seat: Seat; op: ManualOp }
     /** 拿了一块奖励板块 */

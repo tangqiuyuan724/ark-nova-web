@@ -8,7 +8,8 @@ import { mapHexes } from "./zoo.js";
 
 /**
  * 牌都在哪：牌库、弃牌堆、展示区、手牌、打出的、协会板上的项目、开局待选的。
- * M4-1 起基础保护项目也算进来：没翻开的那叠、协会板下方的；支配、执着拿进手牌的会去手牌、协会板上方、弃牌堆
+ * M4-1 起基础保护项目也算进来：没翻开的那叠、协会板下方的；支配、执着拿进手牌的会去手牌、协会板上方、弃牌堆。
+ * M4-2 起还有育儿袋压在动物下面的、狩猎 / 洞察力 / 食腐翻出来还没挑的（在待决定里）
  */
 export function cardLocations(state: GameState): CardId[] {
     const b = state.board;
@@ -19,10 +20,10 @@ export function cardLocations(state: GameState): CardId[] {
         ...b.discard,
         ...b.display.filter((c): c is CardId => c !== null),
         ...state.players.flatMap((p) => p.hand),
-        ...state.players.flatMap((p) => p.animals.map((a) => a.card)),
+        ...state.players.flatMap((p) => p.animals.flatMap((a) => [a.card, ...(a.under ?? [])])),
         ...state.players.flatMap((p) => p.sponsors),
         ...state.board.projects.map((x) => x.card),
-        ...state.pending.flatMap((d) => (d.kind === "keepCards" ? d.options : [])),
+        ...state.pending.flatMap((d) => (d.kind === "keepCards" || (d.kind === "chooseCards" && !d.finalScoring) ? d.options : [])),
     ];
 }
 
@@ -108,7 +109,11 @@ export function checkInvariants(state: GameState): string[] {
     if (state.phase !== "finalScoring" && state.pending.some((d) => d.kind === "finalScore")) problems.push("不在终局计分却要填分");
     if ((state.phase === "ended") !== (state.result !== null)) problems.push("打完了才有成绩");
     if (state.phase === "ended" && state.pending.length > 0) problems.push("打完了还有待决定");
-    const finals = [...b.finalScoringDeck, ...state.players.flatMap((p) => p.finalScoring)];
+    const finals = [
+        ...b.finalScoringDeck,
+        ...state.players.flatMap((p) => p.finalScoring),
+        ...state.pending.flatMap((d) => (d.kind === "chooseCards" && d.finalScoring ? d.options : [])),
+    ];
     if (new Set(finals).size !== finals.length) problems.push("终局计分卡重复了");
     return problems;
 }

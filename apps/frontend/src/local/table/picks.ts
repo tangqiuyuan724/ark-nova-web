@@ -3,6 +3,7 @@
 //  - 打赞助商：能打的描绿边，写等级；点了就打（带独特建筑的接着在地图上放）
 //  - 卡牌：精选时展示区能拿的都亮；II 面抽牌时声望范围内的亮，点了选进"这一批"
 //  - 从展示区拿 1 张的决定：范围内的亮，点了就拿
+//  - 动物能力（M4-2）：日光浴、育儿袋点手牌选；刨挖点展示区（弃掉补一张）或手牌（换一张，先问一句）；捕捉点展示区任意一张
 import {
     animalById,
     animalCost,
@@ -21,6 +22,8 @@ import { animalOptions, cardsInfo, clearAct, setPick, setSub, snapSlots, sponsor
 import { pickProject, projectCardCheck } from "./assocMode";
 import { finalDiscardMove, manual, sponsorForMoneyChoices } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
+import { abilityDecision, abilityMove, togglePick } from "./abilityMode";
+import { sendChecked } from "./confirm";
 
 export interface CardPick {
     /** 能点（描绿边） */
@@ -164,6 +167,39 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                     return validateMove(state, actor, move) === null ? { ready: true, badge: "弃这张", onClick: () => void send(actor, move) } : null;
                 },
             };
+        }
+
+        // 动物能力的决定（M4-2）：卖、压点手牌；刨挖点展示区或手牌；捕捉点展示区（留牌、执着在底部悬浮框，keepDock.tsx）
+        if (m && m.kind === "ability") {
+            const d = abilityDecision(state, m);
+            if (d?.kind === "sellCards" || d?.kind === "tuckCards") {
+                const badge = d.kind === "sellCards" ? "卖" : "压";
+                return {
+                    display: () => null,
+                    hand: (card) => {
+                        const on = m.picked.includes(card);
+                        return on || m.picked.length < d.max ? { ready: true, on, badge, onClick: () => togglePick(card, d.max) } : { ready: false };
+                    },
+                };
+            }
+            if (d?.kind === "digging") {
+                const tryPick = (move: Move, badge: string): CardPick | null =>
+                    validateMove(state, actor, move) === null ? { ready: true, badge, onClick: () => void sendChecked(state, actor, move) } : null;
+                return {
+                    display: (i) => (state.board.display[i] ? tryPick(abilityMove(m, { kind: "digging", slot: i }), "弃掉，补一张") : null),
+                    hand: (card) => tryPick(abilityMove(m, { kind: "digging", discard: card }), "弃掉，换一张"),
+                };
+            }
+            if (d?.kind === "snapCard") {
+                return {
+                    display: (i) => {
+                        const move = abilityMove(m, { kind: "snapCard", slot: i });
+                        return state.board.display[i] && validateMove(state, actor, move) === null ? { ready: true, badge: "拿这张", onClick: () => void send(actor, move) } : null;
+                    },
+                    hand: () => null,
+                };
+            }
+            return NONE;
         }
 
         if (m && m.kind === "discard") {

@@ -6,7 +6,9 @@
 //  行动里排出来的决定（再打一只动物、接着抽、再打一张赞助商）也走同一套。
 // 候选都从引擎来（animalPlayOptions、sponsorPlayOptions、cardsTable），再拿整条指令问 validateMove，界面不重复写规则。
 import {
+    ABILITY_DECISION_KINDS,
     ANIMALS_II_REPUTATION_MIN,
+    isAbilityDecision,
     animalsCount,
     animalPlayOptions,
     cardsTable,
@@ -18,6 +20,7 @@ import {
     strengthOf,
     UNIQUE_BUILDING_OF,
     validateMove,
+    type AbilityDecisionKind,
     type ActionType,
     type AnimalPlay,
     type AssociationTask,
@@ -86,7 +89,12 @@ export type ActMode =
      */
     | { kind: "toolkit"; seat: Seat; decision: string | null; sub: ToolSub }
     /** 弃牌：点手牌选够 count 张 */
-    | { kind: "discard"; seat: Seat; decision: string; count: number; cards: string[] };
+    | { kind: "discard"; seat: Seat; decision: string; count: number; cards: string[] }
+    /**
+     * 动物能力排出来的决定（M4-2，abilityMode.ts）：从几张里留几张、日光浴卖牌、育儿袋压牌、刨挖、捕捉、执着。
+     * picked：留哪几张 / 卖哪几张 / 压哪几张（点牌选上、取消）
+     */
+    | { kind: "ability"; seat: Seat; decision: string; dkind: AbilityDecisionKind; picked: string[] };
 
 /** preX：还没开始行动时，顶上先调好的 X 标记数（开始行动时带进去，然后归零） */
 export const useAct = create<{ mode: ActMode | null; preX: number }>(() => ({ mode: null, preX: 0 }));
@@ -150,7 +158,7 @@ export function toggleDiscard(card: string) {
 
 /** 在桌面上接着做的决定有哪几种 */
 export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore"];
-export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", ...DECIDE_KINDS] as const;
+export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", ...DECIDE_KINDS, ...ABILITY_DECISION_KINDS] as const;
 
 /**
  * 要在桌面上接着做的决定 → 对应的模式（不是这几种返回 null）。
@@ -160,6 +168,7 @@ export function modeForDecision(state: GameState, seat: Seat, id?: string): ActM
     const d = state.pending.find((x) => x.seat === seat && (id === undefined ? (TABLE_DECISIONS as readonly string[]).includes(x.kind) : x.id === id));
     if (d === undefined) return null;
     if (d.kind === "manual") return { kind: "toolkit", seat, decision: d.id, sub: null };
+    if (isAbilityDecision(d)) return { kind: "ability", seat, decision: d.id, dkind: d.kind, picked: [] };
     if ((DECIDE_KINDS as readonly string[]).includes(d.kind)) return { kind: "decide", seat, decision: d.id, dkind: d.kind as DecideKind, picked: [] };
     if (d?.kind === "playAnimal") return { kind: "playAnimal", seat, decision: d.id, remaining: d.remaining, pick: null };
     if (d?.kind === "drawCards") return { kind: "drawCards", seat, decision: d.id, remaining: d.remaining, deck: 0, slots: [] };

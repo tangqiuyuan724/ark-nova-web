@@ -130,7 +130,8 @@ export function releaseAnimal(state: GameState, seat: Seat, cardId: string, even
     const [a] = p.animals.splice(i, 1);
     const card = animalById(cardId)!;
     if (a.housing === "standard") flipEnclosureFor(p, card);
-    state.board.discard.push(cardId);
+    // 育儿袋压着的牌一起进弃牌堆，吸引力不退（说明册，M4-2）
+    state.board.discard.push(cardId, ...(a.under ?? []));
     const back = Math.min(card.appeal ?? 0, p.appeal);
     if (back > 0) gainAppeal(state, seat, -back, "放归野外", events);
     events.push({ type: "released", seat, card: cardId, appeal: back });

@@ -19,6 +19,7 @@ import { PlayerMini, Tableau } from "./table/Pieces";
 import { PublicBoard } from "./table/PublicBoard";
 import { TABLE_DECISIONS } from "./table/actMode";
 import { ToolWindow } from "./table/ActPanel";
+import { BaseProjectWindow } from "./table/BaseProjectWindow";
 import { ConfirmDraw } from "./table/confirm";
 import { useDockActions } from "./table/DockActions";
 import { HandDock } from "./table/HandDock";
@@ -130,6 +131,7 @@ export function GameScreen() {
             <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} finalPick={picks.final} keep={keep} actions={dock.node} urgent={dock.urgent} exit={exit} breakAt={BREAK_TRACK_LENGTH[view.options.playerCount] - view.board.breakRemaining} breakTotal={BREAK_TRACK_LENGTH[view.options.playerCount]} />
             <CardZoom />
             <ToolWindow state={state} actor={actor} />
+            <BaseProjectWindow state={state} actor={actor} />
             <PlaceWindow state={state} actor={actor} />
             <ConfirmDraw />
             {ended && showResult && <ResultSheet result={state.result!} names={names} onClose={() => setShowResult(false)} />}

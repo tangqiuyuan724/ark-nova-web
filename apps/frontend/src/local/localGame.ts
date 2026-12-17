@@ -269,7 +269,10 @@ export function undoBlocked(s: Pick<LocalGame, "state" | "steps" | "auto" | "onl
     if (s.auto !== null) return "随机走的时候不能撤销";
     if (s.steps.length === 0) return "还没有能撤销的";
     // 从牌库盲抽的那一步撤不了（12-17 13:46：抽之前已经问过"抽了不能撤销"）
-    if (s.steps[s.steps.length - 1].events.some((e) => e.type === "drewCards")) return "这一步从牌库抽了牌，撤销不了";
+    const lastEvents = s.steps[s.steps.length - 1].events;
+    if (lastEvents.some((e) => e.type === "drewCards")) return "这一步从牌库抽了牌，撤销不了";
+    // 动物能力翻开、抽出了牌（狩猎、洞察力、食腐、抵抗，M4-2）
+    if (lastEvents.some((e) => e.type === "lookedAtCards")) return "这一步翻开、抽出了牌，撤销不了";
     return null;
 }
 

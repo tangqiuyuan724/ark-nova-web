@@ -2023,3 +2023,31 @@
 .zt-tool-todo b {
   color: var(--ink);
 }
+
+/* 育儿袋压着牌的动物（M4-2）：叠着的牌只露出上面一条，压了几张的数字贴在那一条里、费用右边（右边是图标，不挡） */
+.tb-stack .lp-thumb figcaption {
+  position: absolute;
+  top: 4px;
+  left: 26%;
+  min-width: 18px;
+  text-align: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+
+/* 执着挑基础保护项目的小窗（12-17 20:29）：一排放 5 张，多了换行 */
+.tw-projects {
+  width: min(640px, calc(100vw - 32px));
+}
+.tw-projects .tb-cards {
+  flex-wrap: wrap;
+  gap: 8px;
+}

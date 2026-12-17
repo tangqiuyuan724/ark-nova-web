@@ -83,6 +83,13 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("sponsorForMoney"), play: SponsorPlay.nullable() }),
     z.strictObject({ kind: z.literal("discardFinalScoring"), card: Id }),
     z.strictObject({ kind: z.literal("finalScore"), scoringCards: Small(0, 40), conservation: Small(0, 100), appeal: Small(0, 200) }),
+    // M4-2 动物能力的决定
+    z.strictObject({ kind: z.literal("chooseCards"), cards: z.array(Id).max(10) }),
+    z.strictObject({ kind: z.literal("sellCards"), cards: z.array(Id).max(10) }),
+    z.strictObject({ kind: z.literal("tuckCards"), cards: z.array(Id).max(10) }),
+    z.strictObject({ kind: z.literal("digging"), slot: Slot.optional(), discard: Id.optional() }),
+    z.strictObject({ kind: z.literal("snapCard"), slot: Slot.optional(), refill: z.boolean().optional() }),
+    z.strictObject({ kind: z.literal("takeBaseProject"), project: Id.nullable() }),
 ]);
 
 export const MoveSchema = z.discriminatedUnion("t", [

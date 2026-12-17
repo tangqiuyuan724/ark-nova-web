@@ -40,8 +40,10 @@ export function CardRow({
  * 牌和公共区的一样大（缩放在 CSS 的 .tb-stack 里，跟展示区一起变）；鼠标停上去照样放大看。
  */
 export function Tableau({ p }: { p: PlayerState }) {
-    const cols: { label: string; ids: readonly string[] }[] = [
-        { label: "动物", ids: p.animals.map((a) => a.card) },
+    // 育儿袋压着牌的动物：牌上边贴一个数字，压了几张（压的是哪几张只有主人看得到，M4-2；12-17 20:29 只写数字）
+    const pouch = new Map(p.animals.filter((a) => (a.under?.length ?? 0) > 0).map((a) => [a.card, a.under!.length]));
+    const cols: { label: string; ids: readonly string[]; tag?: (id: string) => string | undefined }[] = [
+        { label: "动物", ids: p.animals.map((a) => a.card), tag: (id) => (pouch.has(id) ? String(pouch.get(id)) : undefined) },
         { label: "赞助商", ids: p.sponsors },
     ];
     return (
@@ -53,7 +55,7 @@ export function Tableau({ p }: { p: PlayerState }) {
                     </h3>
                     <div className="tb-cards tb-stack">
                         {c.ids.map((id, i) => (
-                            <CardThumb key={`${id}-${i}`} id={id} />
+                            <CardThumb key={`${id}-${i}`} id={id} label={c.tag?.(id)} />
                         ))}
                     </div>
                 </section>
