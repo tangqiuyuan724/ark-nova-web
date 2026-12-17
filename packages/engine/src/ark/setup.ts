@@ -125,6 +125,8 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             breakNextTurn: null,
             breakDisplayQueue: [],
             finalScoringDeck: finals,
+            // 没翻开的基础保护项目留成一叠（M4-1：支配、执着要从里面拿）
+            baseProjectPile: baseAll.slice(BASE_PROJECTS_SHOWN[n]),
         },
         players,
         endGame: null,

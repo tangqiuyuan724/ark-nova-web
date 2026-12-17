@@ -7,6 +7,7 @@ import {
     pickRandomMove,
     seatsToAct,
     validateMove,
+    waitingForFinalDiscards,
     type Decision,
     type GameState,
     type Move,
@@ -59,7 +60,8 @@ describe("每种决定都能在桌面上回答", () => {
             expect(m).not.toBeNull();
             if (d.kind === "manual") {
                 expect(m!.kind).toBe("toolkit");
-                expect(ok(s, d, manualDone(d.id))).toBe(true);
+                // 大家在弃终局计分卡（第一次有人到保护点 10）时，谁都只能先弃牌（M1-7 的规矩），"结算完了"要等一下
+                expect(ok(s, d, manualDone(d.id))).toBe(!waitingForFinalDiscards(s));
                 return;
             }
             if (m!.kind !== "decide") return; // 动物、抽牌、赞助商、弃牌：M2-3 测过

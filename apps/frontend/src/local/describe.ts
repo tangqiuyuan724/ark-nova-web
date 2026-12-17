@@ -1,6 +1,7 @@
 // 把指令、事件写成中文句子（万能按钮、日志、提示条用）。
 // 事件可能是按座位过滤过的（别人抽到的牌换成了 HIDDEN），这时只说张数。
 import {
+    abilityLabel,
     HIDDEN,
     type AssociationTask,
     type BuildSpec,
@@ -231,6 +232,10 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
             return `${who(e.seat)}推休息标记 ${e.steps} 格，拿 ${e.money} 元`;
         case "manual":
             return `${who(e.seat)}手动结算：${describeManualOp(e.op)}`;
+        case "ability":
+            return `${who(e.seat)}「${cardName(e.card)}」的能力：${abilityLabel(e.keyword, e.value)}`;
+        case "tookBaseProject":
+            return `${who(e.seat)}从没翻开的基础保护项目里拿了「${cardName(e.card)}」`;
         case "bonusTile":
             return `${who(e.seat)}拿了奖励板块「${BONUS_TILE_LABEL[e.tile]}」（保护点 ${e.space} 格）`;
         case "conservation10":

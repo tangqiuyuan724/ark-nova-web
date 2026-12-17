@@ -5,6 +5,7 @@
 //  - 别人待决定里的牌（开局发给他的 8 张）
 //  - 展示区：开局翻开之前
 //  - 弃牌堆：背面朝上（你定的），只留张数
+//  - 没翻开的基础保护项目：只留张数（M4-1）
 //  - 事件：别人抽到、弃掉的是哪几张（从展示区拿的是公开的）
 //  - 指令（M3-1，联机发日志时用）：别人留了、弃了哪几张，手动弃的哪张
 // viewer 是 null 时是旁观的人：谁的手牌都看不到。
@@ -25,6 +26,7 @@ export function toPlayerView(state: GameState, viewer: Seat | null): GameState {
             display: b.displayRevealed ? [...b.display] : b.display.map((c) => (c === null ? null : HIDDEN)),
             discard: hide(b.discard),
             finalScoringDeck: hide(b.finalScoringDeck),
+            baseProjectPile: hide(b.baseProjectPile),
         },
         // 打完以后大家的终局计分卡都翻开（计分时要亮出来）；手牌还是看不到
         players: state.players.map((p) =>

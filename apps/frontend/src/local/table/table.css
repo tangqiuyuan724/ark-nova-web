@@ -2013,3 +2013,13 @@
   fill: #c9d3cf;
   stroke: #9aa8a2;
 }
+
+/* 手动结算：动物牌上还要手动做的能力（M4-1） */
+.zt-tool-todo {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.zt-tool-todo b {
+  color: var(--ink);
+}

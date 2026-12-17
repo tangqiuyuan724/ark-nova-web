@@ -118,3 +118,13 @@ export function settle(s: GameState, seat?: number): GameState {
     }
     throw new Error("待决定答不完");
 }
+
+/**
+ * 协会板下方翻开的基础保护项目换成这几张（给测试搭场景用）。原来翻开的和这几张一起算，没翻开的放回那一叠，牌数不变（M4-1）
+ */
+export function showBaseProjects(s: GameState, cards: string[]) {
+    const b = s.board;
+    const all = [...b.baseProjectPile, ...b.baseProjects.map((x) => x.card)];
+    b.baseProjects = cards.map((card) => ({ card, tokens: [null, null, null] }));
+    b.baseProjectPile = all.filter((c) => !cards.includes(c));
+}

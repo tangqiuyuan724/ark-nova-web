@@ -10,20 +10,21 @@ import { BUILDINGS } from "./buildings.js";
 import { afterBuilding } from "./build.js";
 import { BREAK_TRACK_LENGTH, DISPLAY_SIZE, MAX_X_TOKENS, REPUTATION_MAX } from "./constants.js";
 import { animalById, type AnimalCard } from "./content/index.js";
+import { manualAbilities } from "./effects/abilities/index.js";
 import { drawFromDeck } from "./deck.js";
 import { reputationCap } from "./resources.js";
 import type { GameEvent, GameState, ManualOp, RuleError, Seat } from "./types.js";
 import { validatePlacement } from "./zoo.js";
 import { isUpgraded } from "./turn.js";
 
-/** 排一个手动结算的决定 */
-export function queueManual(state: GameState, seat: Seat, card: string) {
-    state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "manual", card });
+/** 排一个手动结算的决定。abilities：动物牌上还要手动做的那几个能力（M4：别的已经自动做了） */
+export function queueManual(state: GameState, seat: Seat, card: string, abilities?: string[]) {
+    state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "manual", card, ...(abilities !== undefined ? { abilities } : {}) });
 }
 
-/** 打出这只动物要不要手动结算：牌上有能力（宠物身上那个"宠物"标记不算） */
+/** 打出这只动物要不要手动结算：牌上有还没自动化的能力（M4 起按能力算，effects/abilities） */
 export function animalNeedsManual(card: AnimalCard): boolean {
-    return (card.abilities ?? []).some((a) => a.keyword !== "PETTING_ZOO_ANIMAL");
+    return manualAbilities(card).length > 0;
 }
 export const animalNeedsManualById = (id: string) => animalNeedsManual(animalById(id)!);
 

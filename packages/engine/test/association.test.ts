@@ -14,7 +14,7 @@ import {
     type PlayerCount,
     type ProjectSupport,
 } from "../src/ark/index.js";
-import { addAnimal, addBuilding, give, putCard, seeded, settle, started, takeOut, toDisplay, walkSeeds } from "./helpers.js";
+import { addAnimal, addBuilding, give, putCard, seeded, settle, showBaseProjects, started, takeOut, toDisplay, walkSeeds } from "./helpers.js";
 
 /** 协会卡放在强度 strength 的位置，钱多给一点，4 个工人都能用 */
 function assocAt(strength: number, upgraded = false, n: PlayerCount = 2): GameState {
@@ -321,7 +321,7 @@ describe("保护项目（规则书第 15 页）", () => {
     /** 场上放一张非洲基础项目（5 / 4 / 2 个非洲图标），2 人局没挡的版本 */
     function withAfrica(n: PlayerCount = 3) {
         const s = assocAt(5, false, n);
-        s.board.baseProjects = [{ card: "103", tokens: [null, null, null] }];
+        showBaseProjects(s, ["103"]);
         return s;
     }
 
@@ -348,7 +348,9 @@ describe("保护项目（规则书第 15 页）", () => {
         const seat = s.turn!;
         for (const [id, size] of [["405", 1], ["404", 2], ["406", 2], ["407", 1], ["408", 3]] as const) addAnimal(s, seat, id, size);
         s.board.baseProjects[0].tokens = [null, seat === 0 ? 1 : 0, seat];
-        s.board.baseProjects.push({ card: "101", tokens: [null, null, null] });
+        const kept = s.board.baseProjects[0].tokens;
+        showBaseProjects(s, ["103", "101"]);
+        s.board.baseProjects[0].tokens = kept;
         me(s).leftTaken = [5];
         expect(err(s, assoc([project({ card: "103", from: "board", slot: 0, token: 0 })]))).toBe("already-supported");
         s.board.baseProjects[0].tokens = [null, seat === 0 ? 1 : 0, null];

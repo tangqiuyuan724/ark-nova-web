@@ -32,3 +32,4 @@ export * from "./manual.js";
 export * from "./tracks.js";
 export * from "./endGame.js";
 export * from "./undo.js";
+export * from "./effects/abilities/index.js";

@@ -1,0 +1,64 @@
+// 动物能力：关键词 → 效果文件（M4）。在这张表里的能力打出来自动结算，不在的排"手动结算"。
+// 一步一步加：M4-1 不用选的 11 个 + 水亲和；M4-2 抽弃拿牌；M4-3 往地图上放东西；M4-4 行动卡；M4-5 牵涉别人的
+import { animalById, type AnimalCard } from "../../content/index.js";
+import type { GameEvent, GameState, Seat } from "../../types.js";
+import { dominance } from "./dominance.js";
+import { fullThroated } from "./fullThroated.js";
+import { iconicAnimal } from "./iconicAnimal.js";
+import { inventive, inventiveBear, inventivePrimary } from "./inventive.js";
+import { jumping } from "./jumping.js";
+import { pack } from "./pack.js";
+import { pettingZooAnimal } from "./pettingZooAnimal.js";
+import { sponsorMagnet } from "./sponsorMagnet.js";
+import { sprint } from "./sprint.js";
+import type { AbilityEffect } from "./types.js";
+import { waterAffinity } from "./waterAffinity.js";
+
+export { ABILITY_NAME, abilityLabel } from "./names.js";
+export { primateXTokens } from "./inventive.js";
+export type { AbilityContext, AbilityEffect } from "./types.js";
+
+const ALL: AbilityEffect[] = [
+    pettingZooAnimal,
+    sprint,
+    pack,
+    iconicAnimal,
+    inventive,
+    inventiveBear,
+    inventivePrimary,
+    jumping,
+    fullThroated,
+    sponsorMagnet,
+    dominance,
+    waterAffinity,
+];
+
+export const ABILITY_EFFECTS: ReadonlyMap<string, AbilityEffect> = new Map(ALL.map((e) => [e.keyword, e]));
+
+/** 这个能力自动结算了吗 */
+export const isAbilityAutomated = (keyword: string): boolean => ABILITY_EFFECTS.has(keyword);
+
+/** 这只动物身上还要手动结算的能力（关键词，按牌上的顺序） */
+export function manualAbilities(card: AnimalCard): string[] {
+    return (card.abilities ?? []).map((a) => a.keyword).filter((k) => !isAbilityAutomated(k));
+}
+export const manualAbilitiesById = (id: string): string[] => manualAbilities(animalById(id)!);
+
+/**
+ * 打出一只动物以后结算它的能力：按牌上的顺序，自动的马上做（先记一条 ability 事件，日志里接着是它带来的变化）；
+ * 还没自动化的攒起来，最后排一个手动结算，上面写着还剩哪几个
+ */
+export function runAnimalAbilities(state: GameState, seat: Seat, card: AnimalCard, events: GameEvent[]): string[] {
+    const manual: string[] = [];
+    for (const a of card.abilities ?? []) {
+        const effect = ABILITY_EFFECTS.get(a.keyword);
+        if (effect === undefined) {
+            manual.push(a.keyword);
+            continue;
+        }
+        const value = a.value === undefined || a.value === "" ? undefined : a.value;
+        events.push({ type: "ability", seat, card: card.id, keyword: a.keyword, ...(value !== undefined ? { value } : {}) });
+        effect.play({ state, seat, card, keyword: a.keyword, value, events });
+    }
+    return manual;
+}

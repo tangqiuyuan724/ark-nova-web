@@ -1,7 +1,7 @@
 // 做行动时地图右边那栏的面板：这个行动现在多强、能做什么、下一步点哪里。
 // 真正的选择大多在桌面上点（展示区、手牌、地图），面板只放按钮和说明。
 import { useState } from "react";
-import { donationCost, projectById, strengthOf, validateMove, zooMap, type GameState, type Move, type ProjectCard, type Seat } from "@ark/engine";
+import { abilityLabel, animalById, donationCost, projectById, strengthOf, validateMove, zooMap, type GameState, type Move, type ProjectCard, type Seat } from "@ark/engine";
 
 import { cardName, CONTINENT_LABEL, DECISION_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { scoreOf } from "../score";
@@ -583,6 +583,12 @@ function ToolBody({ state, m }: { state: GameState; m: ToolAct }) {
                 <div className="zt-tool-card">
                     <CardThumb id={card} />
                 </div>
+            )}
+            {/* M4：动物牌上自动的能力已经做了，这里只写还要手动做的那几个 */}
+            {d?.kind === "manual" && d.abilities && d.abilities.length > 0 && (
+                <p className="zt-tool-todo">
+                    还要手动：<b>{d.abilities.map((k) => abilityLabel(k, animalById(d.card)?.abilities?.find((a) => a.keyword === k)?.value)).join("、")}</b>
+                </p>
             )}
             <div className="zt-tools">
                 {TOOL_NUMBERS.map((t) => (

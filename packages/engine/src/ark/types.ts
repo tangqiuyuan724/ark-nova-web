@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 10;
+export const CONTRACT_VERSION = 11;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -290,6 +290,8 @@ export type Decision =
            */
           kind: "manual";
           card: CardId;
+          /** 动物牌上还要手动做的能力（关键词，M4 起：有效果文件的自动做了，这里只剩没做的）；赞助商牌没有这一项 */
+          abilities?: string[];
       }
     | {
           id: string;
@@ -335,6 +337,8 @@ export interface BoardState {
     breakDisplayQueue: Seat[];
     /** 剩下的终局计分卡 */
     finalScoringDeck: FinalScoringId[];
+    /** 没翻开的基础保护项目（M4-1）：背面朝上一叠，谁都看不到。支配、执着从这里拿 */
+    baseProjectPile: CardId[];
 }
 
 export interface GameState {
@@ -559,6 +563,10 @@ export type GameEvent =
     | { type: "sponsorPlayed"; seat: Seat; card: CardId; from: "hand" | number; cost: number; building: HexId[] | null }
     /** 赞助商行动推休息标记拿钱 */
     | { type: "sponsorBreak"; seat: Seat; steps: number; money: number }
+    /** 动物能力（M4）：哪张牌的哪个能力开始结算了，后面跟着它带来的事件（加吸引力、抽牌……） */
+    | { type: "ability"; seat: Seat; card: CardId; keyword: string; value?: number | string }
+    /** 从没翻开的基础保护项目里拿了一张进手牌（支配、执着）：哪张大家都看得到 */
+    | { type: "tookBaseProject"; seat: Seat; card: CardId }
     /** 手动结算的一步（抽牌的具体牌在 drewCards 事件里，只有本人看得到） */
     | { type: "manual"; seat: Seat; op: ManualOp }
     /** 拿了一块奖励板块 */

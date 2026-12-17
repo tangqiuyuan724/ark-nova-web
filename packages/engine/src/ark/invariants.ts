@@ -1,15 +1,20 @@
 // 不变量：任何时候局面都该满足的条件。测试里每走一步查一次，手动结算以后也查。
 // 返回发现的问题（中文），空数组就是没问题。
 import { BREAK_TRACK_LENGTH, MAX_X_TOKENS, REPUTATION_MAX, WORKERS_TOTAL, ACTION_TYPES } from "./constants.js";
-import { zooDeckCards } from "./cards.js";
+import { baseProjectCards, zooDeckCards } from "./cards.js";
 import { BUILDINGS } from "./buildings.js";
 import type { CardId, GameState } from "./types.js";
 import { mapHexes } from "./zoo.js";
 
-/** 牌都在哪：牌库、弃牌堆、展示区、手牌、开局待选的 */
+/**
+ * 牌都在哪：牌库、弃牌堆、展示区、手牌、打出的、协会板上的项目、开局待选的。
+ * M4-1 起基础保护项目也算进来：没翻开的那叠、协会板下方的；支配、执着拿进手牌的会去手牌、协会板上方、弃牌堆
+ */
 export function cardLocations(state: GameState): CardId[] {
     const b = state.board;
     return [
+        ...b.baseProjectPile,
+        ...b.baseProjects.map((x) => x.card),
         ...b.deck,
         ...b.discard,
         ...b.display.filter((c): c is CardId => c !== null),
@@ -24,7 +29,7 @@ export function cardLocations(state: GameState): CardId[] {
 export function checkInvariants(state: GameState): string[] {
     const problems: string[] = [];
     const all = cardLocations(state);
-    const expected = zooDeckCards(state.options);
+    const expected = [...zooDeckCards(state.options), ...baseProjectCards()];
     if (all.length !== expected.length) problems.push(`牌数不对：现在 ${all.length} 张，应该 ${expected.length} 张`);
     if (new Set(all).size !== all.length) problems.push("有牌同时出现在两个地方");
     const expectedSet = new Set(expected);
