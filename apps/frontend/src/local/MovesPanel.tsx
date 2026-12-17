@@ -127,7 +127,7 @@ function MovesFor({ state, actor, disabled }: { state: GameState; actor: Seat; d
             {groups.map(([name, list]) => (
                 <MoveGroup key={name} name={name} moves={list} disabled={disabled} actor={actor} />
             ))}
-            <p className="lp-hint">造好几个建筑、花 X 标记、协会一次做好几项、手动结算的工具箱，这里还列不出来，后面几步在桌面上做。</p>
+            <p className="lp-hint">这里只列引擎"不花 X 标记、一次做一样"的走法，试规则用。造好几个建筑、花 X 标记、协会一次做好几项、手动结算的工具箱都在桌面上。</p>
         </div>
     );
 }

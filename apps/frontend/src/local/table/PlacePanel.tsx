@@ -80,6 +80,37 @@ function PlaceBar({ state, p, mode, ghostErr, legalCount }: { state: GameState; 
         );
     }
 
+    if (mode.kind === "manual") {
+        return (
+            <div className="zt-bar">
+                <p className="zt-title">
+                    工具箱：放 1 个建筑
+                    <small>照常的放置规则，不要钱；牌上写着送什么建筑就放什么</small>
+                </p>
+                <div className="zt-palette" role="radiogroup" aria-label="放哪种建筑">
+                    {BUILDABLE_TYPES.map((t) => (
+                        <button key={t} role="radio" aria-checked={mode.type === t} className={`zt-pick${mode.type === t ? " on" : ""}`} onClick={() => pickType(t)}>
+                            <b>{buildingLabel(t)}</b>
+                            <small>{BUILDINGS[t].size} 格</small>
+                        </button>
+                    ))}
+                </div>
+                <p className="zt-where">
+                    {where}
+                    {turnHint && mode.type && `，${turnHint}`}
+                </p>
+                <div className="zt-row">
+                    <button className="lp-btn" onClick={() => rotate(1)} disabled={!turnHint}>
+                        转一下
+                    </button>
+                    <button className="lp-btn lp-btn-ghost" onClick={clearPlace}>
+                        不放了
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     const upgraded = isBuildUpgraded(p);
     const strength = strengthOf(state, mode.seat, "build", mode.x);
     const used = mode.planned.reduce((s, b) => s + BUILDINGS[b.building].size, 0);

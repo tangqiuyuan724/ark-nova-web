@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { playerColor } from "./colors";
 import { LogPanel } from "./LogPanel";
-import { actorOf, clearNotice, useLocalGame } from "./localGame";
+import { actorOf, clearNotice, pickActor, useLocalGame } from "./localGame";
 import { MovesPanel } from "./MovesPanel";
 import { ResultSheet } from "./ResultSheet";
 import { SignBar } from "./SignBar";
@@ -19,6 +19,7 @@ import { Scores } from "./table/ScoreRace";
 import { TABLE_DECISIONS } from "./table/actMode";
 import { ActPanel, useActingFor } from "./table/ActPanel";
 import { HandDock } from "./table/HandDock";
+import { useKeepDock } from "./table/keepDock";
 import { usePicks } from "./table/picks";
 import { PlacePanel, usePlacingFor } from "./table/PlacePanel";
 import { ZooTable } from "./table/ZooTable";
@@ -45,7 +46,8 @@ export function GameScreen() {
     const doing = useActingFor(seat, actor);
     // 展示区、手牌里能点的牌（只看真实局面：视图里别人的手牌是背面）
     const picks = usePicks(state, seat, actor);
-    // 有桌面上还点不了的决定（升级行动卡、保护点奖励……）：把"其他操作"打开
+    const keep = useKeepDock(state, seat, actor);
+    // 有桌面上还点不了的决定：把"全部走法"打开（M2-5 起每种决定都能在桌面上点，正常不会打开）
     const onTable: readonly string[] = [...TABLE_DECISIONS, "freeEnclosure", "takeFromDisplay", "takeUniversity", "takePartnerZoo", "conservationTile"];
     const needList = actor !== null && state.pending.some((d) => d.seat === actor && !onTable.includes(d.kind));
     const color = playerColor(seat);
@@ -93,7 +95,7 @@ export function GameScreen() {
                     </section>
 
                     <details className="da-dev" key={needList ? "need" : "free"} open={needList}>
-                        <summary>其他操作（手动结算和桌面上还点不了的决定在这里点）</summary>
+                        <summary>全部走法（试规则用；平常都在桌面上点，不用打开）</summary>
                         <MovesPanel state={state} actor={actor} names={names} />
                     </details>
                 </div>
@@ -107,12 +109,31 @@ export function GameScreen() {
                     </section>
                     <section className="lp-panel">
                         <PlayerMini view={view} names={names} focus={seat} onPick={setFocus} />
-                        {acting.length > 0 && <p className="lp-hint da-acting">要操作的：{acting.map((s) => names[s]).join("、")}</p>}
+                        {acting.length > 0 && (
+                            <p className="lp-hint da-acting">
+                                要操作的：
+                                {viewer === "all" && acting.length > 1
+                                    ? acting.map((s) => (
+                                          <button
+                                              key={s}
+                                              className={`lp-pill${s === actor ? " on" : ""}`}
+                                              style={{ "--who": playerColor(s) } as React.CSSProperties}
+                                              onClick={() => pickActor(s)}
+                                              aria-pressed={s === actor}
+                                              title={`替${names[s]}操作`}
+                                          >
+                                              {names[s]}
+                                          </button>
+                                      ))
+                                    : acting.map((s) => names[s]).join("、")}
+                                {viewer === "all" && acting.length > 1 && <small>大家同时做的，点名字换人</small>}
+                            </p>
+                        )}
                     </section>
                     <LogPanel names={names} />
                 </aside>
             </div>
-            <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} />
+            <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} finalPick={picks.final} keep={keep} />
             <CardZoom />
             {ended && showResult && <ResultSheet result={state.result!} names={names} onClose={() => setShowResult(false)} />}
         </>

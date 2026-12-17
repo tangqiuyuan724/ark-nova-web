@@ -916,3 +916,93 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- M2-5：决定、工具箱 ---------- */
+
+.zt-hint-do {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+  font-weight: 700;
+}
+.zt-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  --arkNovaZooCardScale: 0.22;
+}
+.zt-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.zt-step > span:first-child {
+  display: grid;
+}
+.zt-step small {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.zt-tools {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+}
+.zt-tools .zt-step b {
+  font-size: 16px;
+}
+.zt-tool-card {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  --arkNovaZooCardScale: 0.26;
+  color: var(--ink-2);
+}
+.lp-btn.lp-btn-on {
+  border-color: var(--leaf-deep);
+  background: var(--leaf);
+  color: #fff;
+}
+.zt-sub-hint {
+  color: var(--leaf-deep);
+  font-weight: 700;
+}
+.zt-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-2);
+}
+.zt-others small {
+  font-size: 12px;
+}
+.da-acting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.da-acting small {
+  width: 100%;
+  font-size: 12px;
+}
+.hd-keep {
+  font-weight: 700;
+  color: var(--ink);
+}
+.zt-tools .zt-step > span:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.zt-tools .zt-x .lp-btn {
+  min-width: 40px;
+}

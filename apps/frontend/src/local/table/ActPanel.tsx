@@ -1,8 +1,25 @@
 // 做行动时地图右边那栏的面板：这个行动现在多强、能做什么、下一步点哪里。
 // 真正的选择大多在桌面上点（展示区、手牌、地图），面板只放按钮和说明。
+import { useState } from "react";
 import { donationCost, projectById, strengthOf, TASK_STRENGTH, validateMove, zooMap, type GameState, type Move, type ProjectCard, type Seat } from "@ark/engine";
 
-import { cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
+import { cardName, CONTINENT_LABEL, DECISION_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
+import { scoreOf } from "../score";
+import { CardThumb } from "../TablePanels";
+import { modeForDecision, setAct, setSub, TABLE_DECISIONS } from "./actMode";
+import {
+    finalScoreMove,
+    manual,
+    manualDone,
+    sponsorForMoneyChoices,
+    sponsorForMoneySkip,
+    TOOL_NUMBERS,
+    valueOf,
+    workerMove,
+    type DecideAct,
+    type ToolAct,
+} from "./decideMode";
+import { startManualPlace } from "./placeMode";
 import { send } from "../localGame";
 import {
     animalOptions,
@@ -53,7 +70,27 @@ export function ActPanel({ state }: { state: GameState }) {
     return (
         <div className="zt-bar">
             <Body state={state} m={m} />
+            <OtherDecisions state={state} m={m} />
         </div>
+    );
+}
+
+/** 同时还有别的决定要做（"先做哪个都行"）：列出来，点了切过去 */
+function OtherDecisions({ state, m }: { state: GameState; m: ActMode }) {
+    const cur = "decision" in m ? m.decision : null;
+    const others = state.pending.filter((d) => d.seat === m.seat && d.id !== cur && (TABLE_DECISIONS as readonly string[]).includes(d.kind));
+    if (others.length === 0) return null;
+    return (
+        <p className="zt-others">
+            还要做：
+            {others.map((d) => (
+                <button key={d.id} className="lp-btn lp-btn-ghost" onClick={() => setAct(modeForDecision(state, m.seat, d.id))}>
+                    {DECISION_LABEL[d.kind]}
+                    {d.kind === "manual" ? `「${cardName(d.card)}」` : ""}
+                </button>
+            ))}
+            <small>先做哪个都行</small>
+        </p>
     );
 }
 
@@ -228,6 +265,12 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
 
         case "association":
             return <AssocBody state={state} m={m} />;
+
+        case "decide":
+            return <DecideBody state={state} m={m} />;
+
+        case "toolkit":
+            return <ToolBody state={state} m={m} />;
 
         case "discard": {
             const move: Move = { t: "decide", id: m.decision, choice: { kind: "discardCards", cards: m.cards } };
@@ -428,6 +471,202 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
                 </MoveButton>
                 {tasks.length > 0 && validateMove(state, m.seat, move) !== null && <small className="zt-err">{RULE_ERROR_TEXT[validateMove(state, m.seat, move)!]}</small>}
                 <Cancel />
+            </div>
+        </>
+    );
+}
+
+// ---------- 其余的决定（M2-5） ----------
+
+function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
+    const d = state.pending.find((x) => x.id === m.decision);
+    const p = state.players[m.seat];
+    switch (m.dkind) {
+        case "keepCards": {
+            if (d?.kind !== "keepCards") return null;
+            return (
+                <>
+                    <Title sub={`没留下的 ${d.options.length - d.keep} 张背面朝上弃掉`}>开局：从发的 {d.options.length} 张里留 {d.keep} 张</Title>
+                    <p className="zt-where">
+                        在底部悬浮框里点牌选上，再点取消；选了 {m.picked.length} / {d.keep}，选够了点"留下这 {d.keep} 张"。
+                    </p>
+                </>
+            );
+        }
+        case "upgradeAction":
+            return (
+                <>
+                    <Title sub="翻到 II 面以后这张卡就一直是 II 面">升级一张行动卡</Title>
+                    <p className="zt-where">点地图下面一张还没升级的行动卡（描了绿边的）。</p>
+                </>
+            );
+        case "conservation2":
+            return (
+                <>
+                    <Title sub="保护点轨第 2 格的奖励，二选一">升级一张行动卡，或者唤醒一个工人</Title>
+                    <p className="zt-where">升级：点地图下面一张还没升级的行动卡（描了绿边的）。</p>
+                    <div className="zt-row">
+                        <MoveButton state={state} seat={m.seat} move={workerMove(m)}>
+                            唤醒一个工人（还躺着 {p.workers.lying} 个）
+                        </MoveButton>
+                    </div>
+                </>
+            );
+        case "placeMultiplier":
+            return (
+                <>
+                    <Title sub="倍数标记的效果先手动结算，休息时拿掉">把倍数标记放在一张行动卡上</Title>
+                    <p className="zt-where">点地图下面一张行动卡。</p>
+                </>
+            );
+        case "sponsorForMoney": {
+            const n = sponsorForMoneyChoices(state, m).length;
+            return (
+                <>
+                    <Title sub={`付和等级一样多的钱，条件照查；手上 ${p.money} 元`}>奖励：从手牌打一张赞助商牌</Title>
+                    <p className="zt-where">{n === 0 ? "手牌里没有能打的赞助商牌" : `能打的 ${n} 张在底部悬浮框里描了绿边，角上是要付的钱；带建筑的接着在地图上放`}</p>
+                    <div className="zt-row">
+                        <MoveButton state={state} seat={m.seat} move={sponsorForMoneySkip(m)}>
+                            不打了
+                        </MoveButton>
+                    </div>
+                </>
+            );
+        }
+        case "discardFinalScoring":
+            return (
+                <>
+                    <Title sub="第一次有人到保护点 10，所有人各弃一张">弃一张终局计分卡</Title>
+                    <p className="zt-where">在底部悬浮框右边点一张终局计分卡（角上写着"弃这张"）。</p>
+                </>
+            );
+        case "finalScore":
+            return <FinalScoreBody state={state} m={m} />;
+    }
+}
+
+function Stepper({ label, value, set, max, hint }: { label: string; value: number; set: (n: number) => void; max: number; hint?: string }) {
+    return (
+        <div className="zt-step">
+            <span>
+                {label}
+                {hint && <small>{hint}</small>}
+            </span>
+            <span className="zt-x">
+                <button className="lp-btn" onClick={() => set(Math.max(0, value - 1))} disabled={value === 0} aria-label={`${label}少 1`}>
+                    −
+                </button>
+                <b className="lp-num">{value}</b>
+                <button className="lp-btn" onClick={() => set(Math.min(max, value + 1))} disabled={value >= max} aria-label={`${label}多 1`}>
+                    +
+                </button>
+            </span>
+        </div>
+    );
+}
+
+function FinalScoreBody({ state, m }: { state: GameState; m: DecideAct }) {
+    const p = state.players[m.seat];
+    const [cards, setCards] = useState(0);
+    const [cp, setCp] = useState(0);
+    const [appeal, setAppeal] = useState(0);
+    return (
+        <>
+            <Title sub="看着底部悬浮框里自己的终局计分卡、打出的牌，数一数">终局计分：填得了几分</Title>
+            <Stepper label="终局计分卡给的保护点" hint={`每张最多 4，你有 ${p.finalScoring.length} 张`} value={cards} set={setCards} max={4 * p.finalScoring.length} />
+            <Stepper label="带终局图标的牌给的保护点" value={cp} set={setCp} max={40} />
+            <Stepper label="带终局图标的牌给的吸引力" value={appeal} set={setAppeal} max={40} />
+            <p className="zt-where">
+                填完：保护点 {p.conservation} → {p.conservation + cards + cp}，吸引力 {p.appeal} → {p.appeal + appeal}，分数 {scoreOf(p)} →{" "}
+                {scoreOf({ ...p, conservation: p.conservation + cards + cp, appeal: p.appeal + appeal })}
+            </p>
+            <div className="zt-row">
+                <MoveButton state={state} seat={m.seat} move={finalScoreMove(m, cards, cp, appeal)} main>
+                    填好了
+                </MoveButton>
+            </div>
+        </>
+    );
+}
+
+// ---------- 手动结算工具箱（M2-5） ----------
+
+function ToolBody({ state, m }: { state: GameState; m: ToolAct }) {
+    const d = m.decision ? state.pending.find((x) => x.id === m.decision) : undefined;
+    const card = d?.kind === "manual" ? d.card : null;
+    const p = state.players[m.seat];
+    const b = state.board;
+    const tryOp = (move: Move) => validateMove(state, m.seat, move);
+    const subBtn = (sub: "take" | "discard" | "upgrade", label: string, help: string) => (
+        <button className={`lp-btn${m.sub === sub ? " lp-btn-on" : ""}`} aria-pressed={m.sub === sub} onClick={() => setSub(sub)} title={help}>
+            {label}
+        </button>
+    );
+    return (
+        <>
+            <Title sub="照着牌上写的，用下面的工具一步步改；每一步都进日志，点错了用撤销">{card ? `手动结算「${cardName(card)}」` : "工具箱"}</Title>
+            {card && (
+                <div className="zt-tool-card">
+                    <CardThumb id={card} />
+                    <small>鼠标停在牌上放大看效果</small>
+                </div>
+            )}
+            <div className="zt-tools">
+                {TOOL_NUMBERS.map((t) => (
+                    <div key={t.op} className="zt-step">
+                        <span>
+                            {t.label} <b className="lp-num">{valueOf(state, m.seat, t.op)}</b>
+                        </span>
+                        <span className="zt-x">
+                            {t.steps.map((delta) => {
+                                const move = manual({ op: t.op, delta });
+                                const err = tryOp(move);
+                                return (
+                                    <button key={delta} className="lp-btn" disabled={err !== null} title={err ? RULE_ERROR_TEXT[err] : undefined} onClick={() => send(m.seat, move)}>
+                                        {delta > 0 ? `+${delta}` : `−${-delta}`}
+                                    </button>
+                                );
+                            })}
+                        </span>
+                    </div>
+                ))}
+            </div>
+            <div className="zt-row">
+                <button className="lp-btn" disabled={tryOp(manual({ op: "draw", count: 1 })) !== null} onClick={() => send(m.seat, manual({ op: "draw", count: 1 }))}>
+                    从牌库抽 1 张
+                </button>
+                {subBtn("take", "从展示区拿…", "再点展示区的一张")}
+                {subBtn("discard", "弃手牌…", "再点底部悬浮框里的一张手牌")}
+            </div>
+            <div className="zt-row">
+                <button className="lp-btn" disabled={tryOp(manual({ op: "break", delta: 1 })) !== null} onClick={() => send(m.seat, manual({ op: "break", delta: 1 }))}>
+                    推休息标记 1 格
+                </button>
+                <button className="lp-btn" disabled={tryOp(manual({ op: "break", delta: -1 })) !== null} onClick={() => send(m.seat, manual({ op: "break", delta: -1 }))}>
+                    退 1 格
+                </button>
+                <small className="zt-x">还差 {b.breakRemaining} 格</small>
+            </div>
+            <div className="zt-row">
+                <button className="lp-btn" onClick={() => startManualPlace(m.seat)}>
+                    放建筑…
+                </button>
+                {subBtn("upgrade", "升级行动卡…", "再点地图下面的一张行动卡")}
+                <button className="lp-btn" disabled={tryOp(manual({ op: "activateWorker" })) !== null} onClick={() => send(m.seat, manual({ op: "activateWorker" }))}>
+                    唤醒工人（躺着 {p.workers.lying} 个）
+                </button>
+            </div>
+            {m.sub && <p className="zt-where zt-sub-hint">{m.sub === "take" ? "点展示区的一张拿走（回合结束才补）。" : m.sub === "discard" ? "点底部悬浮框里的一张手牌弃掉。" : "点地图下面一张还没升级的行动卡。"}</p>}
+            <div className="zt-row">
+                {m.decision && card ? (
+                    <MoveButton state={state} seat={m.seat} move={manualDone(m.decision)} main>
+                        结算完了
+                    </MoveButton>
+                ) : (
+                    <button className="lp-btn lp-btn-ghost" onClick={clearAct}>
+                        关掉工具箱
+                    </button>
+                )}
             </div>
         </>
     );

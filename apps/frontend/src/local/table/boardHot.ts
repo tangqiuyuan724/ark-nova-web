@@ -61,7 +61,9 @@ export function useBoardHot(state: GameState, actor: Seat | null): BoardHot {
         }
 
         // 奖励板块：拿一所大学 / 一个伙伴动物园
-        const pick = m === null ? boardPickDecision(state, actor) : null;
+        // 回答别的决定、开着工具箱的时候也能点（不冲突）
+        const free = m === null || m.kind === "decide" || m.kind === "toolkit";
+        const pick = free ? boardPickDecision(state, actor) : null;
         if (pick) {
             const tryHot = (move: Move, title: string): Hot | null => (validateMove(state, actor, move) === null ? { title, onClick: () => void send(actor, move) } : null);
             return {
@@ -74,7 +76,7 @@ export function useBoardHot(state: GameState, actor: Seat | null): BoardHot {
         }
 
         // 保护点 5、8 格：拿板块还是 5 元
-        const tile = m === null ? state.pending.find((d) => d.seat === actor && d.kind === "conservationTile") : undefined;
+        const tile = free ? state.pending.find((d) => d.seat === actor && d.kind === "conservationTile") : undefined;
         if (tile?.kind === "conservationTile") {
             const move = (t: number | null): Move => ({ t: "decide", id: tile.id, choice: { kind: "conservationTile", tile: t } });
             return {

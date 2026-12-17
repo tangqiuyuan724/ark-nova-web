@@ -29,6 +29,9 @@ import {
 } from "@ark/engine";
 import { create } from "zustand";
 
+export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore";
+export type ToolSub = "take" | "discard" | "upgrade" | null;
+
 /** 正在挑的保护项目 */
 export interface SupportDraft {
     card: string;
@@ -58,6 +61,16 @@ export type ActMode =
      * 挑齐了才算一项任务（assocMode.ts 的 tasksOf）
      */
     | { kind: "association"; seat: Seat; x: number; tasks: AssociationTask[]; donate: boolean; draft: SupportDraft | null }
+    /**
+     * 其余在桌面上回答的决定（M2-5）：开局留牌、升级行动卡、保护点 2 格、倍数标记、付钱打赞助商、弃终局计分卡、终局填分。
+     * picked：开局留牌选了哪几张
+     */
+    | { kind: "decide"; seat: Seat; decision: string; dkind: DecideKind; picked: string[] }
+    /**
+     * 手动结算工具箱：decision 是"手动结算这张牌"的决定（自己回合里随手打开的是 null）。
+     * sub：正在用哪个要点桌面的工具（从展示区拿、弃手牌、升级行动卡）
+     */
+    | { kind: "toolkit"; seat: Seat; decision: string | null; sub: ToolSub }
     /** 弃牌：点手牌选够 count 张 */
     | { kind: "discard"; seat: Seat; decision: string; count: number; cards: string[] };
 
@@ -78,6 +91,8 @@ export function startAction(seat: Seat, card: Exclude<ActionType, "build">) {
 }
 
 export const startXToken = (seat: Seat) => setAct({ kind: "xtoken", seat });
+/** 自己回合里随手打开工具箱（不是哪张牌的手动结算） */
+export const openToolkit = (seat: Seat) => setAct({ kind: "toolkit", seat, decision: null, sub: null });
 export const setActX = (x: number) => patch({ x: Math.max(0, x) } as Partial<ActMode>);
 export const setReputation = (reputation: boolean) => patch({ reputation, pick: null } as Partial<ActMode>);
 export const setPick = (pick: Pick | null) => patch({ pick } as Partial<ActMode>);
@@ -90,6 +105,19 @@ export function toggleSlot(slot: number) {
     setAct({ ...m, slots: m.slots.includes(slot) ? m.slots.filter((s) => s !== slot) : [...m.slots, slot].sort() });
 }
 
+export function setSub(sub: ToolSub) {
+    const m = useAct.getState().mode;
+    if (m?.kind === "toolkit") setAct({ ...m, sub: m.sub === sub ? null : sub });
+}
+
+/** 开局留牌：点一张选上 / 取消，最多 count 张 */
+export function togglePicked(card: string, count: number) {
+    const m = useAct.getState().mode;
+    if (m?.kind !== "decide") return;
+    if (m.picked.includes(card)) setAct({ ...m, picked: m.picked.filter((c) => c !== card) });
+    else if (m.picked.length < count) setAct({ ...m, picked: [...m.picked, card] });
+}
+
 export function toggleDiscard(card: string) {
     const m = useAct.getState().mode;
     if (m?.kind !== "discard") return;
@@ -98,11 +126,18 @@ export function toggleDiscard(card: string) {
 }
 
 /** 在桌面上接着做的决定有哪几种 */
-export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards"] as const;
+export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore"];
+export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", ...DECIDE_KINDS] as const;
 
-/** 行动里排出来、要在桌面上接着做的决定 → 对应的模式（不是这几种返回 null） */
-export function modeForDecision(state: GameState, seat: Seat): ActMode | null {
-    const d = state.pending.find((x) => x.seat === seat && (TABLE_DECISIONS as readonly string[]).includes(x.kind));
+/**
+ * 要在桌面上接着做的决定 → 对应的模式（不是这几种返回 null）。
+ * id 给了就找那一个（面板上"先做别的"切过去），没给就找排在最前面的
+ */
+export function modeForDecision(state: GameState, seat: Seat, id?: string): ActMode | null {
+    const d = state.pending.find((x) => x.seat === seat && (id === undefined ? (TABLE_DECISIONS as readonly string[]).includes(x.kind) : x.id === id));
+    if (d === undefined) return null;
+    if (d.kind === "manual") return { kind: "toolkit", seat, decision: d.id, sub: null };
+    if ((DECIDE_KINDS as readonly string[]).includes(d.kind)) return { kind: "decide", seat, decision: d.id, dkind: d.kind as DecideKind, picked: [] };
     if (d?.kind === "playAnimal") return { kind: "playAnimal", seat, decision: d.id, remaining: d.remaining, pick: null };
     if (d?.kind === "drawCards") return { kind: "drawCards", seat, decision: d.id, remaining: d.remaining, deck: 0, slots: [] };
     if (d?.kind === "playSponsor") return { kind: "playSponsor", seat, decision: d.id, budget: d.budget };

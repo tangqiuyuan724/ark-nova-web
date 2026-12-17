@@ -8,7 +8,8 @@ import { validateMainAction, validateMove, zooMap, type ActionType, type GameSta
 import { useEffect, useMemo, useRef } from "react";
 
 import { send } from "../localGame";
-import { animalMove, animalOptions, clearAct, modeForDecision, setAct, startAction, startXToken, TABLE_DECISIONS, useAct } from "./actMode";
+import { animalMove, animalOptions, clearAct, modeForDecision, openToolkit, setAct, setSub, startAction, startXToken, TABLE_DECISIONS, useAct } from "./actMode";
+import { cardHint, cardMoveFor } from "./decideMode";
 import { MAP_BONUS_LABEL } from "../labels";
 import { setDraft } from "./assocMode";
 import { hexPoints, MAP_H, MAP_W } from "./geometry";
@@ -32,15 +33,24 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         if (!free && m?.kind === "free") clearPlace();
     }, [free, seat]);
 
-    // 行动里排出来的决定（再打一只动物、接着抽、再打一张赞助商、弃牌）：自动进对应的模式；决定没了就退出
-    const followKey = mine ? state.pending.find((d) => d.seat === seat && (TABLE_DECISIONS as readonly string[]).includes(d.kind))?.id : undefined;
+    // 要在桌面上接着做的决定（再打一只动物、接着抽、弃牌、手动结算、升级行动卡……）：自动进对应的模式。
+    // 正在做的那个决定还在就不动（面板上"先做别的"切过去的也不会被拉回来）；做完了换下一个，都做完了退出
+    const tableIds = mine
+        ? state.pending
+              .filter((d) => d.seat === seat && (TABLE_DECISIONS as readonly string[]).includes(d.kind))
+              .map((d) => d.id)
+              .join(",")
+        : "";
     useEffect(() => {
+        if (!mine) return; // 看别人的动物园时不动（操作的人的模式留着）
         const m = useAct.getState().mode;
-        const next = mine ? modeForDecision(state, seat) : null;
-        if (next && (m === null || !("decision" in m) || m.decision !== (next as { decision: string }).decision)) setAct(next);
-        if (!next && m !== null && "decision" in m) clearAct();
+        const cur = m !== null && "decision" in m && m.decision !== null ? m.decision : null;
+        if (cur !== null && m!.seat === seat && state.pending.some((d) => d.id === cur && d.seat === seat)) return;
+        const next = modeForDecision(state, seat);
+        if (next) setAct(next);
+        else if (cur !== null) clearAct();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [followKey]);
+    }, [tableIds]);
 
     // 换人、撤销、做完了以后，对不上的状态清掉
     const canMain = mine && validateMainAction(state, seat, 0) === null;
@@ -99,7 +109,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         if (at === null) return;
         const hexes = hexesAt(active.type, active.rot, at);
         if (checkAt(state, active, hexes) !== null) return;
-        if (active.kind === "free" || active.kind === "sponsor") {
+        if (active.kind === "free" || active.kind === "sponsor" || active.kind === "manual") {
             if (send(seat, moveFor(active, hexes))) {
                 clearPlace();
                 if (active.kind === "sponsor" && !active.decision) clearAct();
@@ -178,12 +188,23 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
     // ---------- 行动卡 ----------
 
     const xtoken = acting?.kind === "xtoken";
+    // 决定、工具箱要点一张行动卡（升级、放倍数标记）
+    const cardDecide = acting && cardMoveFor(acting, "cards") !== null ? acting : null;
     const cardReady = (t: ActionType) => {
+        if (cardDecide && !active) {
+            const mv = cardMoveFor(cardDecide, t);
+            return mv !== null && validateMove(state, seat, mv) === null;
+        }
         if (!canMain || active) return false;
         if (xtoken) return validateMove(state, seat, { t: "xToken", card: t }) === null;
         return acting === null;
     };
     const onCard = (t: ActionType) => {
+        if (cardDecide) {
+            const mv = cardMoveFor(cardDecide, t);
+            if (mv && send(seat, mv) && cardDecide.kind === "toolkit") setSub(null);
+            return;
+        }
         if (xtoken) {
             if (send(seat, { t: "xToken", card: t })) clearAct();
             return;
@@ -209,10 +230,22 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
           })
         : undefined;
     const canX = canMain && validateMove(state, seat, { t: "xToken", card: "cards" }) === null;
+    // 工具箱：自己回合里随时能打开（补触发类的效果）
+    const canTool = mine && state.phase === "actions" && state.turn === seat && acting === null && !active;
+    const hint = cardHint(acting);
 
     return (
         <div className="zt">
             <ZooBoard ref={svg} p={view.players[seat]} color={color} overlay={overlay} cardReady={cardReady} cardOn={cardOn} onCard={onCard} xMode={xtoken} tokenHot={tokenHot} />
+            {hint && !active && <p className="zt-hint zt-hint-do">{hint}</p>}
+            {canTool && !canMain && (
+                <p className="zt-hint">
+                    主行动做完了。牌上还有要手动结算的效果？
+                    <button className="lp-btn" onClick={() => openToolkit(seat)}>
+                        工具箱
+                    </button>
+                </p>
+            )}
             {canMain && !active && (acting === null || xtoken) && (
                 <p className="zt-hint">
                     {xtoken ? "点一张行动卡：挪到 1 号位，拿 1 个 X 标记。" : "点一张行动卡开始（强度看它在第几格）。"}
@@ -221,9 +254,14 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                             不拿了
                         </button>
                     ) : (
-                        <button className="lp-btn" onClick={() => startXToken(seat)} disabled={!canX} title={canX ? undefined : "X 标记已经有 5 个了"}>
-                            拿 X 标记
-                        </button>
+                        <>
+                            <button className="lp-btn" onClick={() => startXToken(seat)} disabled={!canX} title={canX ? undefined : "X 标记已经有 5 个了"}>
+                                拿 X 标记
+                            </button>
+                            <button className="lp-btn lp-btn-ghost" onClick={() => openToolkit(seat)}>
+                                工具箱
+                            </button>
+                        </>
                     )}
                 </p>
             )}

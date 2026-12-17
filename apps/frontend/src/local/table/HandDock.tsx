@@ -4,7 +4,7 @@
 //  - 手牌里有能点的牌（打动物、打赞助商、弃牌）时自己展开，免得点不到
 //  - 自己的高度写进 --dock-h，页面底下留出同样高的空，最下面的东西不会被它挡住
 import type { PlayerState } from "@ark/engine";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { CardRow } from "./Pieces";
 import type { CardPick } from "./picks";
@@ -19,7 +19,23 @@ function savedOpen(): boolean {
     }
 }
 
-export function HandDock({ p, name, color, pick }: { p: PlayerState; name: string; color: string; pick: (card: string) => CardPick | null }) {
+export function HandDock({
+    p,
+    name,
+    color,
+    pick,
+    finalPick,
+    keep,
+}: {
+    p: PlayerState;
+    name: string;
+    color: string;
+    pick: (card: string) => CardPick | null;
+    /** 终局计分卡能点（弃一张的时候） */
+    finalPick?: (card: string) => CardPick | null;
+    /** 开局留牌时，左边换成发的那几张（标题、牌、能不能点、确定按钮） */
+    keep?: { title: string; ids: readonly string[]; pick: (card: string) => CardPick | null; action: ReactNode } | null;
+}) {
     const [open, setOpen] = useState(savedOpen);
     const box = useRef<HTMLElement>(null);
 
@@ -33,7 +49,7 @@ export function HandDock({ p, name, color, pick }: { p: PlayerState; name: strin
     };
 
     // 手牌里有能点的：自己展开（不改记住的设置）
-    const wanted = p.hand.some((c) => pick(c)?.ready);
+    const wanted = Boolean(keep) || p.hand.some((c) => pick(c)?.ready) || p.finalScoring.some((c) => finalPick?.(c)?.ready);
     useEffect(() => {
         if (wanted) setOpen(true);
     }, [wanted]);
@@ -55,13 +71,18 @@ export function HandDock({ p, name, color, pick }: { p: PlayerState; name: strin
         <section ref={box} className={`hd${open ? " open" : ""}`} style={{ "--who": color } as React.CSSProperties} aria-label={`${name}的手牌和终局计分卡`}>
             <header className="hd-head">
                 <span className="hd-who">{name}</span>
-                <span>
-                    手牌 <b className="lp-num">{p.hand.length}</b> 张
-                </span>
+                {keep ? (
+                    <span className="hd-keep">{keep.title}</span>
+                ) : (
+                    <span>
+                        手牌 <b className="lp-num">{p.hand.length}</b> 张
+                    </span>
+                )}
                 <span>
                     终局计分卡 <b className="lp-num">{p.finalScoring.length}</b> 张
                 </span>
-                {wanted && <span className="hd-tip">描绿边的能点</span>}
+                {wanted && !keep && <span className="hd-tip">描绿边的能点</span>}
+                {keep?.action}
                 <button className="lp-btn lp-btn-ghost hd-toggle" onClick={() => toggle(!open)} aria-expanded={open}>
                     {open ? "收起" : "展开"}
                 </button>
@@ -69,10 +90,10 @@ export function HandDock({ p, name, color, pick }: { p: PlayerState; name: strin
             {open && (
                 <div className="hd-body">
                     <div className="hd-hand">
-                        <CardRow ids={p.hand} scale={0.3} empty="没有手牌" pick={pick} />
+                        {keep ? <CardRow ids={keep.ids} scale={0.3} pick={keep.pick} /> : <CardRow ids={p.hand} scale={0.3} empty="没有手牌" pick={pick} />}
                     </div>
                     <div className="hd-final">
-                        <CardRow ids={p.finalScoring} scale={0.3} kind="endgame" empty="没有终局计分卡" />
+                        <CardRow ids={p.finalScoring} scale={0.3} kind="endgame" empty="没有终局计分卡" pick={finalPick} />
                     </div>
                 </div>
             )}

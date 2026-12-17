@@ -34,7 +34,10 @@ export type PlaceMode =
           from: "hand" | number;
           x: number;
           decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" };
-      };
+      }
+
+    /** 工具箱：放 1 个建筑，照常的放置规则，不要钱（M2-5） */
+    | { kind: "manual"; seat: Seat; type: BuildingType | null; rot: number };
 
 export const usePlace = create<{ mode: PlaceMode | null; hover: HexId | null }>(() => ({ mode: null, hover: null }));
 
@@ -53,9 +56,13 @@ export function startSponsorPlace(seat: Seat, card: string, from: "hand" | numbe
     setMode({ kind: "sponsor", seat, type, rot: 0, card, from, x, ...(decision ? { decision } : {}) });
 }
 
+export function startManualPlace(seat: Seat) {
+    setMode({ kind: "manual", seat, type: null, rot: 0 });
+}
+
 export function pickType(type: BuildingType) {
     const m = usePlace.getState().mode;
-    if (m?.kind === "build") setMode({ ...m, type, rot: 0 });
+    if (m?.kind === "build" || m?.kind === "manual") setMode({ ...m, type, rot: 0 });
 }
 
 export function setX(x: number) {
@@ -127,6 +134,7 @@ export function moveFor(mode: PlaceMode, hexes: HexId[]): Move {
         if (mode.decision?.kind === "sponsorForMoney") return { t: "decide", id: mode.decision.id, choice: { kind: "sponsorForMoney", play } };
         return { t: "sponsors", x: mode.x, play };
     }
+    if (mode.kind === "manual") return { t: "manual", op: { op: "build", building: mode.type!, hexes } };
     return { t: "build", x: mode.x, builds: [...mode.planned, { building: mode.type!, hexes }] };
 }
 

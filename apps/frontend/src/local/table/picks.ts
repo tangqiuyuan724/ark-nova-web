@@ -11,13 +11,15 @@ import {
     UNIQUE_BUILDING_OF,
     validateMove,
     type GameState,
+    type Move,
     type Seat,
 } from "@ark/engine";
 import { useMemo } from "react";
 
 import { send } from "../localGame";
-import { animalOptions, cardsInfo, clearAct, setPick, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, toggleSlot, useAct, type Pick } from "./actMode";
+import { animalOptions, cardsInfo, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, toggleSlot, useAct, type Pick } from "./actMode";
 import { pickProject, projectCardCheck } from "./assocMode";
+import { finalDiscardMove, manual, sponsorForMoneyChoices } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
 
 export interface CardPick {
@@ -33,6 +35,8 @@ export interface CardPick {
 export interface Picks {
     display: (slot: number) => CardPick | null;
     hand: (card: string) => CardPick | null;
+    /** 终局计分卡（弃一张的时候） */
+    final?: (card: string) => CardPick | null;
 }
 
 const NONE: Picks = { display: () => null, hand: () => null };
@@ -120,6 +124,48 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
             };
         }
 
+        // 工具箱：从展示区拿、弃手牌
+        if (m && m.kind === "toolkit" && (m.sub === "take" || m.sub === "discard")) {
+            const tryPick = (move: Move, badge: string): CardPick | null =>
+                validateMove(state, actor, move) === null ? { ready: true, badge, onClick: () => void (send(actor, move) && setSub(null)) } : null;
+            return m.sub === "take"
+                ? { display: (i) => (state.board.display[i] ? tryPick(manual({ op: "takeDisplay", slot: i }), "拿") : null), hand: () => null }
+                : { display: () => null, hand: (card) => tryPick(manual({ op: "discard", card }), "弃") };
+        }
+
+        // 付钱打赞助商（奖励板块）：手牌里能打的
+        if (m && m.kind === "decide" && m.dkind === "sponsorForMoney") {
+            const choices = sponsorForMoneyChoices(state, m);
+            return {
+                display: () => null,
+                hand: (card) => {
+                    const c = choices.find((x) => x.card === card);
+                    if (!c) return null;
+                    const level = sponsorById(card)!.strength;
+                    return {
+                        ready: true,
+                        badge: `付 ${level} 元`,
+                        onClick: () => {
+                            if (c.building) startSponsorPlace(actor, card, "hand", UNIQUE_BUILDING_OF[card], 0, { id: m.decision, kind: "sponsorForMoney" });
+                            else send(actor, { t: "decide", id: m.decision, choice: { kind: "sponsorForMoney", play: { card, from: "hand" } } });
+                        },
+                    };
+                },
+            };
+        }
+
+        // 有人到了保护点 10：弃一张终局计分卡
+        if (m && m.kind === "decide" && m.dkind === "discardFinalScoring") {
+            return {
+                display: () => null,
+                hand: () => null,
+                final: (card) => {
+                    const move = finalDiscardMove(m, card);
+                    return validateMove(state, actor, move) === null ? { ready: true, badge: "弃这张", onClick: () => void send(actor, move) } : null;
+                },
+            };
+        }
+
         if (m && m.kind === "discard") {
             return {
                 display: () => null,
@@ -132,7 +178,8 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
 
         // 从展示区拿 1 张的决定（建造盖到的奖励、声望 13 格……）
         const take = state.pending.find((d) => d.seat === actor && d.kind === "takeFromDisplay");
-        if (!m && take?.kind === "takeFromDisplay") {
+        // （回答别的决定、开着工具箱的时候也能点：这几样不占展示区）
+        if ((!m || m.kind === "decide" || (m.kind === "toolkit" && m.sub === null)) && take?.kind === "takeFromDisplay") {
             return {
                 display: (i) => {
                     const move = { t: "decide" as const, id: take.id, choice: { kind: "takeFromDisplay" as const, slot: i } };
