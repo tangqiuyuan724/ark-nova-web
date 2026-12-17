@@ -1782,6 +1782,10 @@
   .da-main {
     padding-bottom: calc(var(--dock-h) + 24px);
   }
+  /* 右边那栏比左边长（日志长了）时也给悬浮框留出空，滚到底日志不被挡住（12-17 18:07） */
+  .da-aside {
+    margin-bottom: calc(var(--dock-h) + 12px);
+  }
 }
 
 /* 切换按钮占满整列，上下各一半（12-17 13:25） */
@@ -1892,4 +1896,97 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* ---------- 12-17 18:07：玩家卡片里的行动卡顺序 ---------- */
+.pm-acts {
+  display: flex;
+  gap: 4px;
+}
+.pm-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: 24px;
+  padding: 0 5px 0 3px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink-2);
+}
+.pm-act b {
+  font-size: 13px;
+}
+.pm-act.up {
+  border-color: #b259ad;
+  background: #b259ad;
+  color: #fff;
+}
+
+/* ---------- 12-17 18:07：放建筑的小窗、地图上的转向/取消图标、转动中心的绿色小十字 ---------- */
+.tw-place {
+  width: 400px;
+}
+.tw-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tw-place .zt-palette {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+.zt-pivot {
+  pointer-events: none;
+}
+.zt-pivot-under {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 34;
+  stroke-linecap: round;
+}
+.zt-pivot-line {
+  fill: none;
+  stroke: #2bb24c;
+  stroke-width: 18;
+  stroke-linecap: round;
+}
+.zt-tool {
+  cursor: pointer;
+}
+.zt-tool circle {
+  fill: #fff;
+  stroke: var(--leaf-deep);
+  stroke-width: 9;
+  filter: drop-shadow(0 6px 10px rgb(24 58 48 / 0.35));
+}
+.zt-tool:hover circle,
+.zt-tool:focus-visible circle {
+  fill: var(--leaf-soft);
+}
+.zt-tool:focus-visible {
+  outline: none;
+}
+.zt-tool:focus-visible circle {
+  stroke-width: 16;
+}
+.zt-tool-ico {
+  fill: none;
+  stroke: var(--leaf-deep);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.zt-tool-tip {
+  fill: var(--leaf-deep);
+}
+.zt-tool.danger .zt-tool-ico {
+  stroke: #c0392b;
+}
+.zt-tool.danger circle {
+  stroke: #c0392b;
+}
+
+/* 日志框再长一点：最高差不多一屏，右边那栏比屏幕高时跟着页面滚（GameScreen 的 useFitSticky） */
+.da-aside .lp-log {
+  min-height: 360px;
+  max-height: max(360px, calc(100vh - var(--dock-h) - 80px));
 }

@@ -1,5 +1,5 @@
 // 底部悬浮框的行动栏（12-17 13:18）：所有做决定的按钮都在这里，旁边是行动卡、X 标记（ActionStrip）。
-//   - 正在做行动、放建筑：行动面板（图标和强度、选项、确定、取消）
+//   - 正在做行动：行动面板（图标和强度、选项、确定、取消）。放建筑在单独的小窗里（PlaceWindow，12-17 18:07）
 //   - 开局留牌："留下这 4 张"
 //   - 协会板上没有能拿的大学、伙伴动物园：跳过
 //   - 主行动做完、决定都答完了："结束回合"（手动结算还能先点，所以不自动结束）
@@ -15,7 +15,7 @@ import { ActionStrip } from "./ActionStrip";
 import { ActPanel, useActingFor } from "./ActPanel";
 import { useAct } from "./actMode";
 import { boardPickSkip } from "./boardHot";
-import { PlacePanel, usePlacingFor } from "./PlacePanel";
+import { usePlacingFor } from "./PlacePanel";
 
 export interface DockActions {
     /** 行动栏里的东西；什么都没有是 null（悬浮框就不留这一栏） */
@@ -29,15 +29,16 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
     const undoWhy = useLocalGame(undoBlocked);
     const watching = useLocalGame((s) => s.online !== null && s.online.you === null);
     const me = actor ?? (-1 as Seat);
-    const placing = usePlacingFor(me, actor);
     // 工具箱（手动结算）在单独的小窗里（ActPanel 的 ToolWindow），不放这里
     const toolkit = useAct((s) => s.mode?.kind === "toolkit");
-    const doing = useActingFor(me, actor) && !toolkit;
+    // 放建筑时（赞助商牌带的建筑也是）行动面板先收起来，只看放建筑的小窗
+    const placing = usePlacingFor(me, actor);
+    const doing = useActingFor(me, actor) && !toolkit && !placing;
     const skip = boardPickSkip(state, actor);
     const canEnd = actor !== null && !auto && validateMove(state, actor, { t: "endTurn" }) === null;
     const strip = actor !== null && state.phase === "actions";
 
-    const panel = placing || doing;
+    const panel = doing;
     const undoButton = watching ? null : (
         <button className="lp-btn hd-undo" onClick={undo} disabled={undoWhy !== null} title={undoWhy ?? "撤销刚走的一步"}>
             撤销
@@ -53,7 +54,11 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
             <>
                 {(panel || buttons) && (
                     <div className="hd-decide" style={color ? ({ "--who": color } as React.CSSProperties) : undefined}>
-                        {panel && <div className="lp-act">{placing ? <PlacePanel state={state} seat={actor!} /> : <ActPanel state={state} />}</div>}
+                        {panel && (
+                            <div className="lp-act">
+                                <ActPanel state={state} />
+                            </div>
+                        )}
                         {buttons && (
                             <div className="hd-decide-btns">
                                 {keepAction}

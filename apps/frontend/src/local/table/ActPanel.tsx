@@ -40,6 +40,7 @@ import {
     type ActMode,
 } from "./actMode";
 import { ACTION_ICON, Ico } from "./Icon";
+import { FloatWindow } from "./FloatWindow";
 import {
     answerDonate,
     askingDonate,
@@ -552,66 +553,16 @@ function FinalScoreBody({ state, m }: { state: GameState; m: DecideAct }) {
  * 工具箱（手动结算）放在单独的小窗里（12-17 13:46）：按住标题栏能拖着走，位置记在浏览器里。
  * 不占悬浮框的行动栏，开着也能照常点桌面（拿展示区的牌、弃手牌、升级行动卡、放建筑都要点桌面）
  */
-const TOOL_POS_KEY = "ark-tool-pos";
-
-function savedToolPos(): { x: number; y: number } {
-    try {
-        const v = JSON.parse(localStorage.getItem(TOOL_POS_KEY) ?? "null") as { x: number; y: number } | null;
-        if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) return v;
-    } catch {
-        /* 没存过 */
-    }
-    return { x: Math.max(16, window.innerWidth - 420), y: 120 };
-}
-
 export function ToolWindow({ state, actor }: { state: GameState; actor: Seat | null }) {
     const m = useAct((s) => s.mode);
-    const [pos, setPos] = useState(savedToolPos);
     if (m === null || m.kind !== "toolkit" || m.seat !== actor) return null;
     const d = m.decision ? state.pending.find((x) => x.id === m.decision) : undefined;
     const card = d?.kind === "manual" ? d.card : null;
-
-    // 按住标题栏拖：窗口跟着鼠标走，不拖出屏幕
-    const startDrag = (e: React.PointerEvent) => {
-        if ((e.target as HTMLElement).closest("button")) return;
-        e.preventDefault();
-        const dx = e.clientX - pos.x;
-        const dy = e.clientY - pos.y;
-        let last = pos;
-        const move = (ev: PointerEvent) => {
-            last = {
-                x: Math.min(Math.max(0, ev.clientX - dx), window.innerWidth - 120),
-                y: Math.min(Math.max(0, ev.clientY - dy), window.innerHeight - 40),
-            };
-            setPos(last);
-        };
-        const up = () => {
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", up);
-            try {
-                localStorage.setItem(TOOL_POS_KEY, JSON.stringify(last));
-            } catch {
-                /* 存不了就算了 */
-            }
-        };
-        window.addEventListener("pointermove", move);
-        window.addEventListener("pointerup", up);
-    };
-
+    const title = card ? `手动结算「${cardName(card)}」` : "工具箱";
     return (
-        <section className="tw" style={{ left: pos.x, top: pos.y }} role="dialog" aria-label={card ? `手动结算「${cardName(card)}」` : "工具箱"}>
-            <header className="tw-head" onPointerDown={startDrag}>
-                <span>{card ? `手动结算「${cardName(card)}」` : "工具箱"}</span>
-                <button className="lp-btn lp-btn-ghost" onClick={clearAct} aria-label="关掉工具箱" title="关掉">
-                    ×
-                </button>
-            </header>
-            <div className="tw-body lp-act">
-                <div className="zt-bar">
-                    <ToolBody state={state} m={m} />
-                </div>
-            </div>
-        </section>
+        <FloatWindow storeKey="ark-tool-pos" fallback={() => ({ x: Math.max(16, window.innerWidth - 420), y: 120 })} title={title} label={title} onClose={clearAct} closeLabel="关掉工具箱">
+            <ToolBody state={state} m={m} />
+        </FloatWindow>
     );
 }
 

@@ -1,10 +1,11 @@
 // 自己的动物园（能点的版本）：地图 + 在地图上做的事。
 //  - 轮到你、还没做主行动：五张行动卡描绿边，点一张开始那个行动（cardControls.ts，顶上那一排也能点）
-//  - 放建筑（建造、免费饲养区、赞助商的独特建筑）：虚影跟着鼠标，R 键或面板上的"转向"按钮转向，能放的位置描叶绿边
-//    （以前滚轮也能转，12-17 13:36 你说去掉：滚轮只用来滚页面）
+//  - 放建筑（建造、免费饲养区、赞助商的独特建筑）：虚影跟着鼠标，R 键或小窗上的"转向"按钮转向，能放的位置描叶绿边
+//    （以前滚轮也能转，12-17 13:36 你说去掉：滚轮只用来滚页面）。
+//    虚影、放上去的建筑，最左上那格画绿色小十字：转的时候这格不动。放上去的建筑旁边有转向、取消两个小图标（12-17 18:07）
 //  - 打动物：挑好一张动物以后，能住的饲养区亮起来，点一个就打出去
-//  - 面板放在地图右边那栏（PlacePanel、ActPanel），不放地图上面：放上面会把地图往下挤
-import { validateMainAction, zooMap, type GameState, type HexId, type Seat } from "@ark/engine";
+//  - 放建筑的面板是能拖的小窗（PlacePanel.tsx），别的行动面板在底部悬浮框的行动栏（ActPanel）
+import { validateMainAction, zooMap, type GameState, type HexId, type Seat, type ZooMapData } from "@ark/engine";
 import { useEffect, useMemo, useRef } from "react";
 
 import { send } from "../localGame";
@@ -12,8 +13,9 @@ import { animalMove, animalOptions, clearAct, modeForDecision, setAct, TABLE_DEC
 import { useCardControls } from "./cardControls";
 import { MAP_BONUS_LABEL } from "../labels";
 import { setDraft } from "./assocMode";
-import { hexPoints, MAP_H, MAP_W } from "./geometry";
-import { checkAt, clearPlace, hexAtPixel, hexesAt, legalSpots, moveFor, plan, rotate, startFree, usePlace } from "./placeMode";
+import { hexCenter, hexPoints, MAP_H, MAP_W } from "./geometry";
+import { buildingLabel } from "../labels";
+import { checkAt, clearPlace, hexAtPixel, hexesAt, legalSpots, moveFor, nextPlannedRot, plan, rotate, rotatePlanned, startFree, unplan, usePlace } from "./placeMode";
 import { Building, ZooBoard } from "./ZooBoard";
 
 export function ZooTable({ state, view, seat, actor, color }: { state: GameState; view: GameState; seat: Seat; actor: Seat | null; color: string }) {
@@ -72,7 +74,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         if (!active && !acting) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.target instanceof HTMLInputElement) return;
-            if (active && (e.key === "r" || e.key === "R")) rotate(e.shiftKey ? -1 : 1);
+            if (active && (e.key === "r" || e.key === "R")) rotate(e.shiftKey ? -1 : 1, state);
             if (e.key === "Escape") {
                 if (active && active.kind !== "free") clearPlace();
                 else if (acting && !("decision" in acting)) clearAct();
@@ -80,7 +82,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [active, acting]);
+    }, [active, acting, state]);
 
     const toHex = (e: React.PointerEvent | React.MouseEvent): HexId | null => {
         const ctm = svg.current?.getScreenCTM();
@@ -121,21 +123,23 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
 
     const overlay = (
         <g className="zt-overlay">
+            {[...legalSet].map((h) => (
+                <polygon key={h} className="zt-legal" points={hexPoints(map, h, 0.92)} />
+            ))}
             {active?.kind === "build" &&
                 active.planned.map((b, i) => (
                     <g key={i} className="zt-planned">
                         <Building id={`zt-plan-${i}`} b={{ type: b.building, hexes: b.hexes, occupied: false }} map={map} />
+                        {active.anchors[i] && <Pivot map={map} at={active.anchors[i].at} />}
                     </g>
                 ))}
-            {[...legalSet].map((h) => (
-                <polygon key={h} className="zt-legal" points={hexPoints(map, h, 0.92)} />
-            ))}
-            {ghost && active?.type && (
+            {ghost && active?.type && hover && (
                 <g className={`zt-ghost ${ghostErr ? "bad" : "ok"}`}>
                     {ghostErr === null && <Building id="zt-ghost" b={{ type: active.type, hexes: ghost, occupied: false }} map={map} />}
                     {ghost.map((h) => (
                         <polygon key={h} className="zt-ghost-edge" points={hexPoints(map, h, 0.97)} />
                     ))}
+                    <Pivot map={map} at={hover} />
                 </g>
             )}
             {active && (
@@ -154,6 +158,26 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                     onClick={onPlaceClick}
                 />
             )}
+            {active?.kind === "build" &&
+                active.planned.map((b, i) => {
+                    const name = buildingLabel(b.building);
+                    const canTurn = nextPlannedRot(state, active, i) !== null;
+                    const at = toolSpot(map, b.hexes);
+                    const r = map.layout.size * 0.5;
+                    return (
+                        <g key={`t${i}`}>
+                            {canTurn && (
+                                <MapTool x={at.x} y={at.y - r * 1.15} r={r} label={`把${name}转一下`} onClick={() => rotatePlanned(state, i)}>
+                                    <path className="zt-tool-ico" d={`M ${-r * 0.42} ${-r * 0.18} A ${r * 0.45} ${r * 0.45} 0 1 1 ${-r * 0.3} ${r * 0.34}`} />
+                                    <path className="zt-tool-tip" d={`M ${-r * 0.7} ${-r * 0.42} L ${-r * 0.42} ${-r * 0.06} L ${-r * 0.08} ${-r * 0.32} Z`} />
+                                </MapTool>
+                            )}
+                            <MapTool x={at.x} y={canTurn ? at.y + r * 1.15 : at.y} r={r} label={`不造${name}了`} onClick={() => unplan(i)} danger>
+                                <path className="zt-tool-ico" d={`M ${-r * 0.36} ${-r * 0.36} L ${r * 0.36} ${r * 0.36} M ${r * 0.36} ${-r * 0.36} L ${-r * 0.36} ${r * 0.36}`} />
+                            </MapTool>
+                        </g>
+                    );
+                })}
             {animalMode &&
                 homes.map((o) => {
                     const b = state.players[seat].buildings.find((x) => x.hexes.includes(o.at))!;
@@ -206,5 +230,50 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                 tokenHot={tokenHot}
             />
         </div>
+    );
+}
+
+/** 转的时候不动的那格（最左上那格）：绿色小十字 */
+function Pivot({ map, at }: { map: ZooMapData; at: HexId }) {
+    const c = hexCenter(map, at);
+    const a = map.layout.size * 0.3;
+    const d = `M ${c.x - a} ${c.y} H ${c.x + a} M ${c.x} ${c.y - a} V ${c.y + a}`;
+    return (
+        <g className="zt-pivot" aria-hidden>
+            <path className="zt-pivot-under" d={d} />
+            <path className="zt-pivot-line" d={d} />
+        </g>
+    );
+}
+
+/** 放上去的建筑旁边，转向、取消图标放哪：最右边那格的右边（挨着地图右边就放左边） */
+function toolSpot(map: ZooMapData, hexes: readonly HexId[]): { x: number; y: number } {
+    const cs = hexes.map((h) => hexCenter(map, h));
+    const right = Math.max(...cs.map((c) => c.x));
+    const left = Math.min(...cs.map((c) => c.x));
+    const y = cs.reduce((s, c) => s + c.y, 0) / cs.length;
+    const gap = map.layout.size * 1.35;
+    const x = right + gap < MAP_W - map.layout.size ? right + gap : left - gap;
+    return { x, y };
+}
+
+function MapTool({ x, y, r, label, onClick, danger, children }: { x: number; y: number; r: number; label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
+    return (
+        <g
+            className={`zt-tool${danger ? " danger" : ""}`}
+            transform={`translate(${x} ${y})`}
+            role="button"
+            tabIndex={0}
+            aria-label={label}
+            onClick={(e) => {
+                e.stopPropagation();
+                onClick();
+            }}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onClick())}
+        >
+            <title>{label}</title>
+            <circle r={r} />
+            {children}
+        </g>
     );
 }
