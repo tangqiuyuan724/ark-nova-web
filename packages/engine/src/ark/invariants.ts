@@ -66,7 +66,9 @@ export function checkInvariants(state: GameState): string[] {
             if (BUILDINGS[t].unique && p.buildings.filter((bl) => bl.type === t).length > 1) problems.push(`${who} 有两个 ${t}`);
         }
         // 动物住的地方：标准饲养区里的动物不多于翻到"有动物"的标准饲养区；特殊饲养区要造了、标记不超
-        const standardAnimals = p.animals.filter((a) => a.housing === "standard").length;
+        // 群集动物和别的食草动物住一起、没翻饲养区的不算（M4-3）
+        const standardAnimals = p.animals.filter((a) => a.housing === "standard" && !a.shared).length;
+        if (p.animals.some((a) => a.shared && a.housing !== "standard")) problems.push(`${who} 有住特殊饲养区的动物记着"和别的动物住一起"`);
         const occupied = p.buildings.filter((bl) => BUILDINGS[bl.type].standard && bl.occupied).length;
         if (standardAnimals > occupied) problems.push(`${who} 标准饲养区里的动物（${standardAnimals}）比有动物的饲养区（${occupied}）多`);
         for (const h of ["pettingZoo", "reptileHouse", "largeBirdAviary"] as const) {

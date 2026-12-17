@@ -33,7 +33,7 @@ import {
 } from "@ark/engine";
 import { create } from "zustand";
 
-export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore";
+export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore" | "moveIn";
 export type ToolSub = "take" | "discard" | "upgrade" | null;
 
 /** 正在挑的保护项目 */
@@ -79,8 +79,8 @@ export type ActMode =
           draft: SupportDraft | null;
       }
     /**
-     * 其余在桌面上回答的决定（M2-5）：开局留牌、升级行动卡、保护点 2 格、倍数标记、付钱打赞助商、弃终局计分卡、终局填分。
-     * picked：开局留牌选了哪几张
+     * 其余在桌面上回答的决定（M2-5）：开局留牌、升级行动卡、保护点 2 格、倍数标记、付钱打赞助商、弃终局计分卡、终局填分、
+     * 搬动物进刚造好的特殊饲养区（M4-3-1）。picked：开局留牌选了哪几张、要搬哪几只
      */
     | { kind: "decide"; seat: Seat; decision: string; dkind: DecideKind; picked: string[] }
     /**
@@ -130,12 +130,6 @@ export const setPick = (pick: Pick | null) => patch({ pick } as Partial<ActMode>
 export const setDeck = (deck: number) => patch({ deck: Math.max(0, deck) } as Partial<ActMode>);
 export const setSnapMode = (snap: boolean) => patch({ snap, slots: [], deck: 0 } as Partial<ActMode>);
 
-export function toggleSlot(slot: number) {
-    const m = useAct.getState().mode;
-    if (m?.kind !== "cards" && m?.kind !== "drawCards") return;
-    setAct({ ...m, slots: m.slots.includes(slot) ? m.slots.filter((s) => s !== slot) : [...m.slots, slot].sort() });
-}
-
 export function setSub(sub: ToolSub) {
     const m = useAct.getState().mode;
     if (m?.kind === "toolkit") setAct({ ...m, sub: m.sub === sub ? null : sub });
@@ -157,7 +151,7 @@ export function toggleDiscard(card: string) {
 }
 
 /** 在桌面上接着做的决定有哪几种 */
-export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore"];
+export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore", "moveIn"];
 export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", ...DECIDE_KINDS, ...ABILITY_DECISION_KINDS] as const;
 
 /**

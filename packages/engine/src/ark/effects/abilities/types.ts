@@ -39,7 +39,7 @@ export const sourceOf = (ctx: AbilityContext): AbilitySource => ({
 /** 动物能力排出来的决定（M4-2） */
 export type AbilityDecision = Extract<Decision, { keyword: string }>;
 export type AbilityDecisionKind = AbilityDecision["kind"];
-export const ABILITY_DECISION_KINDS: readonly AbilityDecisionKind[] = ["chooseCards", "sellCards", "tuckCards", "digging", "snapCard", "takeBaseProject"];
+export const ABILITY_DECISION_KINDS: readonly AbilityDecisionKind[] = ["chooseCards", "sellCards", "tuckCards", "digging", "snapCard", "takeBaseProject", "placeBuilding"];
 export const isAbilityDecision = (d: Decision): d is AbilityDecision => (ABILITY_DECISION_KINDS as readonly string[]).includes(d.kind);
 
 /** 排一个能力的决定（编号、座位、哪只动物的哪个能力都填好） */

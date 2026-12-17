@@ -94,7 +94,7 @@ export function GameScreen() {
                             <ZooTable state={state} view={view} seat={seat} actor={actor} color={color} />
                         </div>
                         <div className="da-side">
-                            <Tableau p={me} />
+                            <Tableau p={me} pick={picks.zoo} />
                         </div>
                     </section>
 

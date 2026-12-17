@@ -1,7 +1,7 @@
 // 效果框架（M4-1）：能力按牌上的顺序做；自动的马上做，没自动化的排一个手动结算，上面写着还剩哪几个
 import { describe, expect, it } from "vitest";
 import { ABILITY_NAME, abilityLabel, ANIMALS, applyMove, getLegalMoves, isAbilityAutomated, manualAbilitiesById, validateMove } from "../../src/ark/index.js";
-import { give, putCard, started } from "../helpers.js";
+import { addAnimal, give, putCard, started } from "../helpers.js";
 import { animalMove, answer, deckTop, gained, placeBuilding, playAnimal } from "./play.js";
 
 describe("效果框架", () => {
@@ -14,14 +14,14 @@ describe("效果框架", () => {
         expect(r.state.pending.find((d) => d.kind === "digging")).toMatchObject({ seat, card: "524", keyword: "DIGGING", value: 1, remaining: 1 });
     });
 
-    it("红袋鼠（育儿袋 2 + 群集动物 4）：育儿袋排成决定；手动结算只剩群集动物（M4-3 做）", () => {
+    it("细纹斑马（推动：赞助商 + 群集动物 2）：群集动物自动；手动结算只剩推动（M4-4 做）", () => {
         const s = started();
         const seat = s.turn!;
-        const r = playAnimal(s, "447");
-        expect(r.state.pending.find((d) => d.kind === "tuckCards")).toMatchObject({ seat, card: "447", max: 2 });
+        for (const [id, size] of [["428", 3], ["430", 2], ["426", 5]] as const) addAnimal(s, seat, id, size); // 三个非洲图标
+        const r = playAnimal(s, "429");
         const manual = r.state.pending.filter((d) => d.kind === "manual");
         expect(manual).toHaveLength(1);
-        expect(manual[0]).toMatchObject({ seat, card: "447", abilities: ["FLOCK_ANIMAL"] });
+        expect(manual[0]).toMatchObject({ seat, card: "429", abilities: ["BOOST_SPONSORS"] });
     });
 
     it("动物行动打两只：第一只的能力（狩猎留哪张）做完才能打第二只", () => {
@@ -41,14 +41,15 @@ describe("效果框架", () => {
         expect(validateMove(st, seat, move)).toBeNull();
     });
 
-    it("基础版每个关键词都有中文名；M4-1 自动的 11 个 + 水亲和，M4-2 再加 10 个", () => {
+    it("基础版每个关键词都有中文名；M4-1 自动的 11 个 + 水亲和，M4-2 再加 10 个，M4-3 再加 3 个", () => {
         const base = new Set(ANIMALS.filter((a) => a.source === "Base").flatMap((a) => (a.abilities ?? []).map((x) => x.keyword)));
         expect(base.size).toBe(44);
         for (const k of base) expect(ABILITY_NAME[k]).toBeTruthy();
         const auto = [...base].filter(isAbilityAutomated).sort();
         const m41 = ["DOMINANCE", "FULL_THROATED", "ICONIC_ANIMAL", "INVENTIVE", "INVENTIVE_BEAR", "INVENTIVE_PRIMARY", "JUMPING", "PACK", "PETTING_ZOO_ANIMAL", "SPONSOR_MAGNET", "SPRINT"];
         const m42 = ["SUN_BATHING", "SCAVENGING", "HUNTER", "POUCH", "DIGGING", "SNAPPING_1", "SNAPPING_2", "PERCEPTION_4", "RESISTANCE", "ASSERTION"];
-        expect(auto).toEqual([...m41, ...m42].sort());
+        const m43 = ["POSTURING", "PEACOCKING", "FLOCK_ANIMAL"];
+        expect(auto).toEqual([...m41, ...m42, ...m43].sort());
         expect(isAbilityAutomated("WATER_AFFINITY")).toBe(true);
         expect(manualAbilitiesById("519")).toEqual([]);
         expect(abilityLabel("SPRINT", 3)).toBe("疾跑 3");

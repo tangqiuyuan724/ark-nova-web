@@ -11,7 +11,7 @@ import {
     type Seat,
 } from "@ark/engine";
 
-import type { ActMode } from "./actMode";
+import { setAct, useAct, type ActMode } from "./actMode";
 
 export type DecideAct = Extract<ActMode, { kind: "decide" }>;
 export type ToolAct = Extract<ActMode, { kind: "toolkit" }>;
@@ -70,3 +70,21 @@ export const TOOL_NUMBERS = [
 ] as const;
 
 export const valueOf = (state: GameState, seat: Seat, op: (typeof TOOL_NUMBERS)[number]["op"]) => state.players[seat][op];
+
+// ---------- 搬动物进刚造好的爬行馆、鸟禽馆（M4-3-1）：点右边动物那一列里能搬的，选上、取消，"搬进去" ----------
+
+export const moveInMove = (m: DecideAct, cards: string[]): Move => decide(m.decision, { kind: "moveIn", cards });
+
+/** 这只能不能点：已经选上的能取消；没选上的，加上它一起还搬得进去才能选 */
+export function moveInPick(state: GameState, m: DecideAct, card: string): "on" | "can" | null {
+    if (m.picked.includes(card)) return "on";
+    return validateMove(state, m.seat, moveInMove(m, [...m.picked, card])) === null ? "can" : null;
+}
+
+export function toggleMoveIn(state: GameState, card: string) {
+    const m = useAct.getState().mode;
+    if (m?.kind !== "decide" || m.dkind !== "moveIn") return;
+    const pick = moveInPick(state, m, card);
+    if (pick === "on") setAct({ ...m, picked: m.picked.filter((c) => c !== card) });
+    else if (pick === "can") setAct({ ...m, picked: [...m.picked, card] });
+}

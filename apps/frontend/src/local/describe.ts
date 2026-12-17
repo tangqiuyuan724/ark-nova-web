@@ -4,6 +4,7 @@ import {
     abilityLabel,
     HIDDEN,
     type Seat,
+    type AnimalPlay,
     type AssociationTask,
     type BuildSpec,
     type CardId,
@@ -42,9 +43,11 @@ const from = (f: "hand" | number) => (f === "hand" ? "手牌" : `展示区第 ${
 const xs = (x: number) => (x > 0 ? `（花 ${x} 个 X 标记）` : "");
 
 function buildSpec(b: BuildSpec): string {
-    const moved = b.moveIn?.length ? `，搬进${cards(b.moveIn)}` : "";
-    return `${buildingLabel(b.building)} ${hexes(b.hexes)}${moved}`;
+    return `${buildingLabel(b.building)} ${hexes(b.hexes)}`;
 }
+
+/** 打的动物住哪：饲养区的格子，或者和哪只住一起（群集动物） */
+const home = (p: AnimalPlay) => (p.share !== undefined ? `和「${cardName(p.share)}」住一起` : `住进 ${hex(p.at ?? "?")}`);
 
 function task(t: AssociationTask): string {
     switch (t.task) {
@@ -108,7 +111,7 @@ function choice(c: DecisionChoice): string {
         case "discardCards":
             return `弃${cards(c.cards)}`;
         case "playAnimal":
-            return c.play === null ? "不打了" : `打「${cardName(c.play.card)}」（${from(c.play.from)}），住进 ${hex(c.play.at)}`;
+            return c.play === null ? "不打了" : `打「${cardName(c.play.card)}」（${from(c.play.from)}），${home(c.play)}`;
         case "upgradeAction":
             return `升级${ACTION_LABEL[c.card]}卡`;
         case "freeEnclosure":
@@ -151,6 +154,10 @@ function choice(c: DecisionChoice): string {
         case "snapCard":
             if (c.refill) return "捕捉：先补展示区";
             return c.slot === undefined ? "捕捉：展示区空了，不拿" : `捕捉：拿展示区第 ${c.slot + 1} 格`;
+        case "moveIn":
+            return c.cards.length === 0 ? "不搬动物" : `搬进${cards(c.cards)}`;
+        case "placeBuilding":
+            return c.building === undefined || c.hexes === undefined ? "不放了" : `免费放${buildingLabel(c.building)} ${hexes(c.hexes)}`;
         case "takeBaseProject":
             if (c.project === null) return "执着：不拿";
             return c.project === HIDDEN ? "执着：拿 1 张基础保护项目" : `执着：拿「${cardName(c.project)}」`;
@@ -177,7 +184,7 @@ export function describeMove(move: Move): string {
             if (move.snap !== undefined) return `卡牌${xs(move.x)}：精选展示区第 ${move.snap + 1} 格`;
             return `卡牌${xs(move.x)}：${move.draw ? choice({ kind: "drawCards", ...move.draw }) : "抽牌"}`;
         case "animals":
-            return `动物${xs(move.x)}：${move.reputation ? "先 +1 声望，" : ""}打「${cardName(move.play.card)}」（${from(move.play.from)}），住进 ${hex(move.play.at)}`;
+            return `动物${xs(move.x)}：${move.reputation ? "先 +1 声望，" : ""}打「${cardName(move.play.card)}」（${from(move.play.from)}），${home(move.play)}`;
         case "association":
             return `协会${xs(move.x)}：${move.tasks.map(task).join("；")}${move.donate ? "；再捐一次" : ""}`;
         case "sponsors":
@@ -232,7 +239,7 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "breakCalled":
             return `${who(e.seat)}把休息标记推到终点，这回合结束后休息`;
         case "animalPlayed":
-            return `${who(e.seat)}打出「${cardName(e.card)}」（${from(e.from)}，${e.cost} 元），住进${HOUSING_LABEL[e.housing]}`;
+            return `${who(e.seat)}打出「${cardName(e.card)}」（${from(e.from)}，${e.cost} 元），${e.sharedWith ? `和「${cardName(e.sharedWith)}」住一起，不翻饲养区` : `住进${HOUSING_LABEL[e.housing]}`}`;
         case "animalMoved":
             return `${who(e.seat)}把「${cardName(e.card)}」搬进${HOUSING_LABEL[e.housing]}`;
         case "associationTask":

@@ -1,5 +1,5 @@
 // M2-3：桌面上做行动——能点的动物、赞助商、精选的格子和引擎的合法走法一致；接着做的决定自动进对应的模式。
-import { applyMove, createGame, getLegalMoves, isKeepDecision, pickRandomMove, seatsToAct, validateMove, type GameState, type Move, type Seat } from "@ark/engine";
+import { applyMove, createGame, getLegalMoves, isKeepDecision, pickRandomMove, reputationRange, seatsToAct, validateMove, type GameState, type Move, type Seat } from "@ark/engine";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -15,7 +15,6 @@ import {
     sponsorChoices,
     startAction,
     toggleDiscard,
-    toggleSlot,
     useAct,
     type ActMode,
 } from "../src/local/table/actMode";
@@ -117,13 +116,27 @@ describe("指令的样子", () => {
         });
     });
 
-    it("展示区选进这一批：再点一下取消，顺序排好", () => {
-        setAct({ kind: "drawCards", seat: 0, decision: "d1", remaining: 4, deck: 0, slots: [] });
-        toggleSlot(3);
-        toggleSlot(1);
-        expect((useAct.getState().mode as { slots: number[] }).slots).toEqual([1, 3]);
-        toggleSlot(3);
-        expect((useAct.getState().mode as { slots: number[] }).slots).toEqual([1]);
+    it("展示区点一张就拿一张（12-17 21:31）：声望范围内的每一张都能单拿；还能拿的排'接着抽'，接着点", () => {
+        let s = started(2, "act-take");
+        const seat = s.turn!;
+        const p = s.players[seat];
+        p.actionSlots.find((c) => c.type === "cards")!.upgraded = true;
+        // 卡牌放到 5 号位（强度 5：II 面能拿 4 张），声望 6（范围 3 格）
+        const cards = p.actionSlots.findIndex((c) => c.type === "cards");
+        p.actionSlots.push(...p.actionSlots.splice(cards, 1));
+        p.reputation = 6;
+        const m: Extract<ActMode, { kind: "cards" }> = { kind: "cards", seat, x: 0, deck: 0, slots: [], snap: false };
+        const range = reputationRange(s, seat);
+        expect(range).toBe(3);
+        const one = (mode: Extract<ActMode, { kind: "cards" | "drawCards" }>, i: number) => cardsMove({ ...mode, deck: 0, slots: [i] }, { batch: true });
+        for (let i = 0; i < range; i++) expect(validateMove(s, seat, one(m, i))).toBeNull();
+        expect(validateMove(s, seat, one(m, range))).not.toBeNull();
+        // 拿第 2 格；还能拿 3 张：接着抽，第 1 格还能点，拿走的第 2 格不行
+        s = applyMove(s, seat, one(m, 1)).state;
+        const next = modeForDecision(s, seat) as Extract<ActMode, { kind: "drawCards" }>;
+        expect(next).toMatchObject({ kind: "drawCards", remaining: 3 });
+        expect(validateMove(s, seat, one(next, 0))).toBeNull();
+        expect(validateMove(s, seat, one(next, 1))).not.toBeNull();
     });
 
     it("弃牌：最多选 count 张，再点取消", () => {

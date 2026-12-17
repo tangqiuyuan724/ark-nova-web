@@ -26,7 +26,6 @@ const From = z.union([z.literal("hand"), Slot]);
 const BuildSpec = z.strictObject({
     building: Building,
     hexes: Hexes,
-    moveIn: z.array(Id).max(10).optional(),
 });
 
 const DrawBatch = {
@@ -34,7 +33,8 @@ const DrawBatch = {
     slots: z.array(Slot).max(6),
 };
 
-const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex });
+/** 住哪二选一：at（饲养区）或者 share（群集动物和哪只住一起，M4-3-1）；两样都写、都不写引擎会拒绝 */
+const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex.optional(), share: Id.optional() });
 
 const SponsorPlay = z.strictObject({ card: Id, from: From, building: Hexes.optional() });
 
@@ -90,6 +90,10 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("digging"), slot: Slot.optional(), discard: Id.optional() }),
     z.strictObject({ kind: z.literal("snapCard"), slot: Slot.optional(), refill: z.boolean().optional() }),
     z.strictObject({ kind: z.literal("takeBaseProject"), project: Id.nullable() }),
+    // M4-3-1 搬动物进刚造好的特殊饲养区
+    z.strictObject({ kind: z.literal("moveIn"), cards: z.array(Id).max(20) }),
+    // M4-3 免费放建筑（姿态、炫耀）：都不写是不放了
+    z.strictObject({ kind: z.literal("placeBuilding"), building: Building.optional(), hexes: Hexes.optional() }),
 ]);
 
 export const MoveSchema = z.discriminatedUnion("t", [

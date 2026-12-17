@@ -5,7 +5,33 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { leaveGame, newGame, setStorage, useLocalGame } from "../src/local/localGame";
 
 import { hexCenter } from "../src/local/table/geometry";
-import { checkAt, clearPlace, confirmBuild, hexAtPixel, hexesAt, legalSpots, nextPlannedRot, pickType, placeableType, plan, rotate, rotatePlanned, shapesOf, startBuild, startFree, usePlace, workingRots } from "../src/local/table/placeMode";
+import {
+    checkAt,
+    clearPlace,
+    commitOne,
+    confirmBuild,
+    hexAtPixel,
+    hexesAt,
+    legalSpots,
+    nextPlannedRot,
+    nextSpotRot,
+    pickType,
+    placeableType,
+    placeOne,
+    plan,
+    rotate,
+    rotatePlanned,
+    rotateSpot,
+    shapesOf,
+    spotHexes,
+    startBuild,
+    startFree,
+    startManualPlace,
+    unspot,
+    usePlace,
+    workingRots,
+    type OnePlace,
+} from "../src/local/table/placeMode";
 
 function started(): GameState {
     let s = createGame({ playerCount: 2 }, "place");
@@ -30,12 +56,12 @@ describe("形状和虚影", () => {
         expect(hexes).toContain("3,2");
     });
 
-    it("R 键转一下：换到下一个方向，转满一圈回来", () => {
+    it("R 键转一下：换到下一个方向，一圈 6 个方向，转满一圈回来（12-17 21:17）", () => {
         const s = started();
         startBuild(s.turn!);
         usePlace.setState({ mode: { ...usePlace.getState().mode!, type: "enclosure2" } as never });
         const n = shapesOf("enclosure2").length;
-        expect(n).toBe(3);
+        expect(n).toBe(6);
         for (let i = 1; i <= n; i++) {
             rotate(1);
             expect(usePlace.getState().mode!.rot).toBe(i % n);
@@ -124,14 +150,27 @@ describe("能放的地方", () => {
     });
 });
 
-describe("12-17 18:07：最左上那格是锚点，只列放得下的", () => {
-    it.each([...BUILDABLE_TYPES])("%s：每个方向的锚点都是最左边一列最上面那格（转的时候这格不动）", (type) => {
-        for (const shape of shapesOf(type)) {
-            const minQ = Math.min(...shape.map(([q]) => q));
-            expect(minQ).toBe(0);
-            const topInLeft = Math.min(...shape.filter(([q]) => q === 0).map(([, r]) => r));
-            expect(topInLeft).toBe(0);
-        }
+describe("12-17 18:07：最左上那格是锚点，只列放得下的（12-17 21:17：绕锚点转一圈 6 个方向）", () => {
+    it.each([...BUILDABLE_TYPES])("%s：没转的时候锚点是最左边一列最上面那格；转的时候锚点那格不动；多格的一圈 6 个方向都不一样", (type) => {
+        const shapes = shapesOf(type);
+        const first = shapes[0];
+        expect(Math.min(...first.map(([q]) => q))).toBe(0);
+        expect(Math.min(...first.filter(([q]) => q === 0).map(([, r]) => r))).toBe(0);
+        for (const shape of shapes) expect(shape.some(([q, r]) => q === 0 && r === 0)).toBe(true);
+        expect(shapes.length).toBe(BUILDINGS[type].size === 1 ? 1 : 6);
+        // 每个方向都是第 0 个绕锚点转过来的（不再挪到最左上）
+        shapes.forEach((shape, k) => {
+            let cur = first;
+            for (let i = 0; i < k; i++) cur = cur.map(([q, r]) => [-r, q + r] as [number, number]);
+            expect(shape).toEqual(cur);
+        });
+    });
+
+    it("2 格饲养区放好以后转 6 次：锚点那格一直在，6 个位置各不一样", () => {
+        const at = "3,3";
+        const all = shapesOf("enclosure2").map((_, r) => hexesAt("enclosure2", r, at));
+        for (const h of all) expect(h).toContain(at);
+        expect(new Set(all.map((h) => h.join())).size).toBe(6);
     });
 
     it("选建筑时挑一个放得下的方向；转向跳过放不下的方向", () => {
@@ -223,6 +262,86 @@ describe("地图上的对勾（12-17 18:21）", () => {
         expect(usePlace.getState().mode).toBeNull();
         const after = useLocalGame.getState().state!;
         expect(after.players[seat].buildings.some((b) => b.type === "enclosure1" && b.hexes.join() === spot.join())).toBe(true);
+        leaveGame();
+    });
+});
+
+describe("只放一个的多格建筑：先摆着，确认了才放（12-17 21:31）", () => {
+    function localStarted(seed: string): GameState {
+        setStorage(null);
+        leaveGame();
+        newGame({ playerCount: 2, names: ["甲", "乙"], seed });
+        let st = useLocalGame.getState().state!;
+        while (st.phase === "setup") {
+            const d = st.pending.filter(isKeepDecision)[0];
+            st = applyMove(st, d.seat, { t: "keepCards", keep: d.options.slice(0, 4) }).state;
+        }
+        useLocalGame.setState({ state: st, steps: [] });
+        return st;
+    }
+    const one = () => usePlace.getState().mode as OnePlace;
+    /** 这个方向能放下的一个锚点 */
+    function anchorFor(st: GameState, m: OnePlace): string {
+        const map = zooMap(st.players[m.seat].map);
+        const h = map.hexes.find((x) => checkAt(st, m, hexesAt(m.type!, m.rot, `${x.q},${x.r}`)) === null)!;
+        return `${h.q},${h.r}`;
+    }
+
+    it("2 格饲养区（工具箱放）：点下去先摆着、不发指令；能转（锚点不动）、能取消；点确认才放", () => {
+        const st = localStarted("place-one");
+        const seat = st.turn!;
+        startManualPlace(seat);
+        pickType("enclosure2", st);
+        const at = anchorFor(st, one());
+        expect(placeOne(one(), at, hexesAt("enclosure2", one().rot, at))).toBe(true);
+        expect(one().spot).toEqual({ at, rot: one().rot });
+        expect(useLocalGame.getState().state!.players[seat].buildings).toHaveLength(st.players[seat].buildings.length);
+
+        // 转：锚点不动，转到的方向放得下；转不了时 rotateSpot 也是 false
+        const before = one().spot!.rot;
+        const canTurn = nextSpotRot(st, one()) !== null;
+        expect(rotateSpot(st)).toBe(canTurn);
+        if (canTurn) {
+            expect(one().spot!.at).toBe(at);
+            expect(one().spot!.rot).not.toBe(before);
+        }
+        const hexes = spotHexes(one())!;
+        expect(hexes).toContain(at);
+        expect(checkAt(st, one(), hexes)).toBeNull();
+
+        // 取消：回到虚影；再摆上去、确认
+        unspot();
+        expect(one().spot).toBeNull();
+        expect(commitOne(one())).toBe(false);
+        placeOne(one(), at, hexesAt("enclosure2", one().rot, at));
+        const placed = spotHexes(one())!;
+        expect(commitOne(one())).toBe(true);
+        expect(usePlace.getState().mode).toBeNull();
+        expect(useLocalGame.getState().state!.players[seat].buildings.some((b) => b.type === "enclosure2" && [...b.hexes].sort().join() === [...placed].sort().join())).toBe(true);
+        leaveGame();
+    });
+
+    it("1 格的转了都一样：点下去就放", () => {
+        const st = localStarted("place-one-kiosk");
+        const seat = st.turn!;
+        startManualPlace(seat);
+        pickType("enclosure1", st);
+        const at = anchorFor(st, one());
+        expect(placeOne(one(), at, [at])).toBe(true);
+        expect(usePlace.getState().mode).toBeNull();
+        expect(useLocalGame.getState().state!.players[seat].buildings.some((b) => b.type === "enclosure1" && b.hexes[0] === at)).toBe(true);
+        leaveGame();
+    });
+
+    it("换一种建筑：摆着的那个去掉", () => {
+        const st = localStarted("place-one-switch");
+        startManualPlace(st.turn!);
+        pickType("enclosure2", st);
+        const at = anchorFor(st, one());
+        placeOne(one(), at, hexesAt("enclosure2", one().rot, at));
+        expect(one().spot).not.toBeNull();
+        pickType("enclosure3", st);
+        expect(one().spot).toBeNull();
         leaveGame();
     });
 });

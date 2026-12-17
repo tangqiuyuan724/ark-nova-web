@@ -38,9 +38,10 @@ export const hasBuilding = (p: PlayerState, type: BuildingType) => p.buildings.s
  * 这个建筑能不能放在这几格（不管钱和行动强度，那些由行动自己查）。
  * buildUpgraded：建造卡升级了没有（要建造 II 的格子、鸟禽馆和爬行馆）
  */
-export function validatePlacement(p: PlayerState, building: BuildingType, hexes: HexId[], buildUpgraded: boolean): RuleError | null {
+/** ignoreBuildII：这个建筑本身不要建造 II（炫耀免费放鸟禽馆，M4-3）；建造 II 才能盖的格子照样要 */
+export function validatePlacement(p: PlayerState, building: BuildingType, hexes: HexId[], buildUpgraded: boolean, ignoreBuildII = false): RuleError | null {
     const info = BUILDINGS[building];
-    if (info.needsBuildII && !buildUpgraded) return "needs-build-ii";
+    if (info.needsBuildII && !buildUpgraded && !ignoreBuildII) return "needs-build-ii";
     if (info.unique && hasBuilding(p, building)) return "unique-building";
     if (!matchesShape(hexes, info.shape, info.allowMirror)) return "bad-shape";
 

@@ -1,7 +1,8 @@
 // 展示区、手牌里哪些牌现在能点、点了做什么（跟着正在做的行动或决定走）。
-//  - 打动物：能打的动物描绿边，角上写多少钱；点了选中，地图上亮出能住的饲养区
+//  - 打动物：能打的动物描绿边，角上写多少钱；点了选中，地图上亮出能住的饲养区；群集动物还亮右边能和它住一起的动物（M4-3-1）
+//  - 搬动物进刚造好的爬行馆、鸟禽馆：右边动物那一列里能搬的点着选（M4-3-1）
 //  - 打赞助商：能打的描绿边，写等级；点了就打（带独特建筑的接着在地图上放）
-//  - 卡牌：精选时展示区能拿的都亮；II 面抽牌时声望范围内的亮，点了选进"这一批"
+//  - 卡牌：精选时展示区能拿的都亮；II 面抽牌时声望范围内的亮，点了就拿那一张（12-17 21:31）
 //  - 从展示区拿 1 张的决定：范围内的亮，点了就拿
 //  - 动物能力（M4-2）：日光浴、育儿袋点手牌选；刨挖点展示区（弃掉补一张）或手牌（换一张，先问一句）；捕捉点展示区任意一张
 import {
@@ -18,9 +19,9 @@ import {
 import { useMemo } from "react";
 
 import { send } from "../localGame";
-import { animalOptions, cardsInfo, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, toggleSlot, useAct, type Pick } from "./actMode";
+import { animalMove, animalOptions, cardsInfo, cardsMove, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, useAct, type Pick } from "./actMode";
 import { pickProject, projectCardCheck } from "./assocMode";
-import { finalDiscardMove, manual, sponsorForMoneyChoices } from "./decideMode";
+import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMoveIn } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
 import { abilityDecision, abilityMove, togglePick } from "./abilityMode";
 import { sendChecked } from "./confirm";
@@ -40,6 +41,8 @@ export interface Picks {
     hand: (card: string) => CardPick | null;
     /** 终局计分卡（弃一张的时候） */
     final?: (card: string) => CardPick | null;
+    /** 右边动物那一列打出的动物（群集动物选和谁住一起、搬动物进特殊饲养区，M4-3-1） */
+    zoo?: (card: string) => CardPick | null;
 }
 
 const NONE: Picks = { display: () => null, hand: () => null };
@@ -60,9 +63,29 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                 const on = m.pick?.card === card && m.pick.from === from;
                 return { ready: true, on, badge: `${animalCost(p, animalById(card)!, from)} 元`, onClick: () => setPick(on ? null : { card, from }) };
             };
+            // 挑好的是群集动物：右边动物那一列里能和它住一起的食草动物也亮（地图上亮的是能住的空饲养区）
+            const pick = m.pick;
+            const shares = pick ? opts.filter((o) => o.card === pick.card && o.from === pick.from && o.share !== undefined) : [];
             return {
                 display: (i) => (state.board.display[i] ? pickOf(i, state.board.display[i]!) : null),
                 hand: (card) => pickOf("hand", card),
+                zoo: (card) => {
+                    const o = shares.find((x) => x.share === card);
+                    if (!o) return null;
+                    return { ready: true, badge: "和它住一起", onClick: () => void (send(actor, animalMove(m, o)) && m.kind === "animals" && clearAct()) };
+                },
+            };
+        }
+
+        // 搬动物进刚造好的爬行馆、鸟禽馆：右边动物那一列里能搬的点着选
+        if (m && m.kind === "decide" && m.dkind === "moveIn") {
+            return {
+                display: () => null,
+                hand: () => null,
+                zoo: (card) => {
+                    const pick = moveInPick(state, m, card);
+                    return pick === null ? null : { ready: true, on: pick === "on", badge: pick === "on" ? "搬" : "搬进去", onClick: () => toggleMoveIn(state, card) };
+                },
             };
         }
 
@@ -108,8 +131,20 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
             // 排出来的决定（接着抽、地图奖励"抽 1 张"）按决定里记的范围（拿奖励那一刻的声望），卡牌行动按现在的声望
             const d = m.kind === "drawCards" ? state.pending.find((x) => x.id === m.decision) : undefined;
             const range = d?.kind === "drawCards" ? d.range : reputationRange(state, actor);
+            // 点了就拿这一张（12-17 21:31：不再选好以后点"拿这 n 张"）；还能拿的引擎排"接着抽"，接着点
             return {
-                display: (i) => (i < range && state.board.display[i] ? { ready: true, on: m.slots.includes(i), onClick: () => toggleSlot(i) } : null),
+                display: (i) => {
+                    if (i >= range || !state.board.display[i]) return null;
+                    const move = cardsMove({ ...m, deck: 0, slots: [i] }, { batch: true });
+                    if (validateMove(state, actor, move) !== null) return null;
+                    return {
+                        ready: true,
+                        badge: "拿这张",
+                        onClick: () => {
+                            if (send(actor, move) && m.kind === "cards") clearAct();
+                        },
+                    };
+                },
                 hand: () => null,
             };
         }

@@ -1,12 +1,16 @@
 // 在地图上放建筑的状态（计划第 4 节"建造"那一行）：
 //  - 建造行动：选一种建筑 → 地图上跟着鼠标出现虚影，R 键转向 → 点能放的位置加进"这次造的" → II 面可以接着造 → 确定。
-//    放上去的建筑旁边有转向、取消两个小图标（12-17 18:07）；转的时候最左上那格不动（地图上画绿色小十字）
-//  - 免费饲养区（地图左边、奖励板块给的）：建筑固定，点下去就放
-//  - 赞助商牌带的独特建筑：打牌时接着放，点下去就打出这张牌
+//    放上去的建筑旁边有转向、取消两个小图标（12-17 18:07）；转的时候绕着锚点转，一圈 6 个方向（12-17 21:17）。
+//    锚点是鼠标点的那格（没转过的建筑就是最左上那格，地图上画绿色小十字）；放上去以后它就定了，转过以后不一定还是最左上的
+//  - 免费饲养区（地图左边、奖励板块给的）：建筑固定
+//  - 赞助商牌带的独特建筑：打牌时接着放，放好就打出这张牌
+//  - 动物能力免费放建筑（姿态、炫耀，M4-3）
+//  - 工具箱放建筑
+//    这几种只放一个：多格的点下去先摆在地图上，旁边有确认、转向、取消三个小图标（和建造一样），点确认才放（12-17 21:31）；
+//    1 格的转了都一样，点下去就放
 // 能不能放、要多少钱，都问引擎的 validateMove（把"这次造的"加上这一个，整条指令一起查），界面不重复写规则。
 import {
     BUILDINGS,
-    orientations,
     parseHex,
     validateMove,
     zooMap,
@@ -21,12 +25,13 @@ import {
 import { create } from "zustand";
 
 import { send } from "../localGame";
-import { takePreX } from "./actMode";
+import { clearAct, takePreX } from "./actMode";
 
 export type PlaceMode =
     /** anchors：每个"这次造的"放在哪格、哪个方向（确定前还能再转，M2-6） */
     | { kind: "build"; seat: Seat; x: number; planned: BuildSpec[]; anchors: { at: HexId; rot: number }[]; type: BuildingType | null; rot: number }
-    | { kind: "free"; seat: Seat; decision: string; type: BuildingType; rot: number }
+    /** spot：多格的建筑点下去先摆在这里，确认了才放（free、sponsor、manual、ability 都有，12-17 21:31） */
+    | { kind: "free"; seat: Seat; decision: string; type: BuildingType; rot: number; spot?: Spot | null }
     /**
      * 打一张带独特建筑的赞助商牌，接着放它的建筑。从赞助商行动来的带 x；从决定来的（再打一张、奖励板块付钱打）带 decision
      */
@@ -39,10 +44,18 @@ export type PlaceMode =
           from: "hand" | number;
           x: number;
           decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" };
+          spot?: Spot | null;
       }
 
     /** 工具箱：放 1 个建筑，照常的放置规则，不要钱（M2-5） */
-    | { kind: "manual"; seat: Seat; type: BuildingType | null; rot: number };
+    | { kind: "manual"; seat: Seat; type: BuildingType | null; rot: number; spot?: Spot | null }
+    /** 动物能力免费放建筑（M4-3）：姿态（贩售亭、休憩亭里挑）、炫耀（鸟禽馆）；types 是能放的几种 */
+    | { kind: "ability"; seat: Seat; decision: string; types: BuildingType[]; type: BuildingType | null; rot: number; spot?: Spot | null };
+
+/** 摆在地图上还没确认的一个建筑：锚点在哪格、转了几次 */
+export type Spot = { at: HexId; rot: number };
+/** 只放一个建筑的几种（不是建造行动） */
+export type OnePlace = Exclude<PlaceMode, { kind: "build" }>;
 
 export const usePlace = create<{ mode: PlaceMode | null; hover: HexId | null }>(() => ({ mode: null, hover: null }));
 
@@ -61,6 +74,15 @@ export function startSponsorPlace(seat: Seat, card: string, from: "hand" | numbe
     setMode({ kind: "sponsor", seat, type, rot: 0, card, from, x, ...(decision ? { decision } : {}) });
 }
 
+/** 动物能力免费放建筑：放得下的只有一种就直接选上（方向挑一个放得下的） */
+export function startAbilityPlace(seat: Seat, decision: string, types: BuildingType[], state: GameState) {
+    const mode: PlaceMode = { kind: "ability", seat, decision, types, type: null, rot: 0 };
+    const placeable = types.filter((t) => placeableType(state, mode, t));
+    if (placeable.length !== 1) return setMode(mode);
+    const next = { ...mode, type: placeable[0] };
+    setMode({ ...next, rot: workingRots(state, next)[0] ?? 0 });
+}
+
 export function startManualPlace(seat: Seat) {
     setMode({ kind: "manual", seat, type: null, rot: 0 });
 }
@@ -68,8 +90,8 @@ export function startManualPlace(seat: Seat) {
 /** 选一种建筑：方向挑第一个哪里能放下的（12-17 18:07：不再写"这个方向放不下，转一下"） */
 export function pickType(type: BuildingType, state?: GameState) {
     const m = usePlace.getState().mode;
-    if (m?.kind !== "build" && m?.kind !== "manual") return;
-    const next = { ...m, type, rot: 0 };
+    if (m?.kind !== "build" && m?.kind !== "manual" && m?.kind !== "ability") return;
+    const next = m.kind === "build" ? { ...m, type, rot: 0 } : { ...m, type, rot: 0, spot: null };
     const rots = state ? workingRots(state, next) : [];
     setMode({ ...next, rot: rots[0] ?? 0 });
 }
@@ -80,7 +102,7 @@ export function setX(x: number) {
 }
 
 /**
- * 转一下（顺时针 60°；形状转了以后一样的方向会跳过）。
+ * 虚影转一下（绕跟着鼠标的锚点顺时针 60°）。
  * 给了 state 就跳过哪里都放不下的方向（都放不下就照常转）
  */
 export function rotate(step = 1, state?: GameState) {
@@ -126,8 +148,8 @@ export function plan(spec: BuildSpec, buildII: boolean, at: HexId, rot: number) 
 }
 
 /**
- * 已经放上去、还没确定的第 i 个建筑转一下：锚点那格不动，换到下一个能放的方向（整条建造指令问引擎）。
- * 哪个方向都放不下就不动，返回 false
+ * 已经放上去、还没确定的第 i 个建筑转一下：绕着放上去时定下的锚点顺时针转 60°，那个方向放不下就接着转，
+ * 转到下一个能放的方向（整条建造指令问引擎）。哪个方向都放不下就不动，返回 false
  */
 export function rotatePlanned(state: GameState, i: number): boolean {
     const m = usePlace.getState().mode;
@@ -153,39 +175,105 @@ export function nextPlannedRot(state: GameState, m: Extract<PlaceMode, { kind: "
     return null;
 }
 
+// ---------- 只放一个的：先摆上去，确认了才放（12-17 21:31） ----------
+
+/** 这种建筑点下去要不要先摆着等确认：转了不一样（多格）的要 */
+export const needsConfirm = (type: BuildingType) => shapesOf(type).length > 1;
+
+/** 摆着的那个占哪几格 */
+export const spotHexes = (m: OnePlace): HexId[] | null => (m.spot && m.type ? hexesAt(m.type, m.spot.rot, m.spot.at) : null);
+
+/** 点了地图上一格（已经查过放得下）：多格的摆上去（再点别处就换到别处），1 格的直接放 */
+export function placeOne(m: OnePlace, at: HexId, hexes: HexId[]): boolean {
+    if (m.type && needsConfirm(m.type)) {
+        setMode({ ...m, spot: { at, rot: m.rot } });
+        return true;
+    }
+    return commitOne(m, hexes);
+}
+
+/** 确认（地图上的对勾）：发出去，成了就退出放建筑 */
+export function commitOne(m: OnePlace, hexes: HexId[] | null = spotHexes(m)): boolean {
+    if (hexes === null) return false;
+    const ok = send(m.seat, moveFor(m, hexes));
+    if (ok) {
+        clearPlace();
+        if (m.kind === "sponsor" && !m.decision) clearAct();
+    }
+    return ok;
+}
+
+/** 取消摆着的（地图上的叉）：回到跟着鼠标的虚影 */
+export function unspot() {
+    const m = usePlace.getState().mode;
+    if (m && m.kind !== "build") setMode({ ...m, spot: null });
+}
+
+/** 摆着的那个转一下：绕锚点顺时针 60°，放不下的方向跳过。哪个方向都放不下就不动，返回 false */
+export function rotateSpot(state: GameState): boolean {
+    const m = usePlace.getState().mode;
+    if (!m || m.kind === "build") return false;
+    const r = nextSpotRot(state, m);
+    if (r === null || !m.spot) return false;
+    setMode({ ...m, spot: { at: m.spot.at, rot: r } });
+    return true;
+}
+
+/** 摆着的那个转到下一个能放的方向是第几个；转不了是 null（地图上就不画转向图标） */
+export function nextSpotRot(state: GameState, m: OnePlace): number | null {
+    if (!m.spot || !m.type) return null;
+    const n = shapesOf(m.type).length;
+    for (let k = 1; k < n; k++) {
+        const r = (m.spot.rot + k) % n;
+        if (checkAt(state, m, hexesAt(m.type, r, m.spot.at)) === null) return r;
+    }
+    return null;
+}
+
 // ---------- 形状和位置 ----------
 
 /**
- * 一种建筑的每个方向：相对"锚点"的偏移。虚影的锚点跟着鼠标，转的时候锚点那格不动。
- * 锚点是最左上那格：最左边一列里最上面那格（12-17 18:07；以前是离中心最近的那格）
+ * 一种建筑的每个方向：相对"锚点"的偏移。转一次是顺时针 60°，一圈 6 个方向（12-17 21:17）。
+ * 锚点是没转的时候最左上那格（最左边一列里最上面那格）；转的时候绕着锚点转，锚点那格不动，
+ * 转过以后它不一定还是最左上那格。虚影的锚点跟着鼠标；放上去以后锚点就定了，再转也是绕着它转。
+ * 只有 1 格的建筑转了都一样，只算 1 个方向（不出转向按钮）
  */
+const ROTATIONS = 6;
 const shapeCache = new Map<BuildingType, [number, number][][]>();
 export function shapesOf(type: BuildingType): [number, number][][] {
     const hit = shapeCache.get(type);
     if (hit) return hit;
-    const info = BUILDINGS[type];
-    const out = orientations(info.shape, info.allowMirror).map((o) => {
-        const cells = o.split(" ").map((c) => {
-            const { q, r } = parseHex(c);
-            return [q, r] as [number, number];
-        });
-        let best = 0;
-        cells.forEach(([q, r], i) => {
-            const [bq, br] = cells[best];
-            if (q < bq || (q === bq && r < br)) best = i;
-        });
-        const [aq, ar] = cells[best];
-        return cells.map(([q, r]) => [q - aq, r - ar] as [number, number]);
+    const cells = BUILDINGS[type].shape.map(({ q, r }) => [q, r] as [number, number]);
+    // 锚点：最左边一列里最上面那格
+    let best = 0;
+    cells.forEach(([q, r], i) => {
+        const [bq, br] = cells[best];
+        if (q < bq || (q === bq && r < br)) best = i;
     });
+    const [aq, ar] = cells[best];
+    let cur = cells.map(([q, r]) => [q - aq, r - ar] as [number, number]);
+    const out: [number, number][][] = [];
+    const seen = new Set<string>();
+    for (let k = 0; k < ROTATIONS; k++) {
+        const key = cur.map(([q, r]) => `${q},${r}`).sort().join(" ");
+        if (!seen.has(key)) {
+            seen.add(key);
+            out.push(cur);
+        }
+        cur = cur.map(([q, r]) => [-r, q + r] as [number, number]); // 绕锚点顺时针转 60°（和引擎的 rotate 一样）
+    }
     shapeCache.set(type, out);
     return out;
 }
 
-/** 锚点放在 at 上，第 rot 个方向，占哪几格 */
+/** 锚点放在 at 上，转了 rot 次，占哪几格（按 q、r 排好，和引擎列的候选一个顺序） */
 export function hexesAt(type: BuildingType, rot: number, at: HexId): HexId[] {
     const { q, r } = parseHex(at);
     const shape = shapesOf(type)[rot % shapesOf(type).length];
-    return shape.map(([dq, dr]) => `${q + dq},${r + dr}`);
+    return shape
+        .map(([dq, dr]) => [q + dq, r + dr] as const)
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+        .map(([hq, hr]) => `${hq},${hr}`);
 }
 
 /** 这一个放在这里，整条指令（建造：这次造的 + 它；免费饲养区：这一个决定）是什么 */
@@ -198,6 +286,7 @@ export function moveFor(mode: PlaceMode, hexes: HexId[]): Move {
         return { t: "sponsors", x: mode.x, play };
     }
     if (mode.kind === "manual") return { t: "manual", op: { op: "build", building: mode.type!, hexes } };
+    if (mode.kind === "ability") return { t: "decide", id: mode.decision, choice: { kind: "placeBuilding", building: mode.type!, hexes } };
     return { t: "build", x: mode.x, builds: [...mode.planned, { building: mode.type!, hexes }] };
 }
 

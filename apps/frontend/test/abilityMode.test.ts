@@ -1,4 +1,4 @@
-// M4-2：动物能力的六种决定在桌面上点——能点的和引擎列的合法回答一模一样；每种都进"ability"模式。
+// M4-2、M4-3：动物能力的决定在桌面上点——能点的和引擎列的合法回答一模一样；每种都进"ability"模式。
 // 桌面上能点的照 picks.ts、keepDock.tsx、ActPanel 的写法拼：都只用 abilityMode.ts 里的函数。
 import {
     applyMove,
@@ -17,6 +17,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { abilityMove, canKeep, pickedMove, skipMove, type AbilityAct } from "../src/local/table/abilityMode";
+import { legalSpots, moveFor, shapesOf, type PlaceMode } from "../src/local/table/placeMode";
 import { modeForDecision } from "../src/local/table/actMode";
 
 function rng(seed: number) {
@@ -60,6 +61,14 @@ function onTable(s: GameState, d: AbilityDecision, m: AbilityAct): Set<string> {
             s.board.display.forEach((c, slot) => c && add(abilityMove(m, { kind: "snapCard", slot })));
             if (d.canRefill) add(abilityMove(m, { kind: "snapCard", refill: true }));
             break;
+        case "placeBuilding":
+            // 放建筑的小窗：每种能放的建筑、每个方向，地图上亮出来能放的位置（placeMode）
+            for (const type of d.buildings)
+                for (let rot = 0; rot < shapesOf(type).length; rot++) {
+                    const mode: PlaceMode = { kind: "ability", seat: d.seat, decision: d.id, types: d.buildings, type, rot };
+                    legalSpots(s, mode).forEach((hexes) => add(moveFor(mode, hexes)));
+                }
+            break;
         case "takeBaseProject":
             // 小窗里摆的是决定里照抄的那几张（BaseProjectWindow）
             d.options.forEach((project) => add(abilityMove(m, { kind: "takeBaseProject", project })));
@@ -87,7 +96,7 @@ describe("动物能力的决定都能在桌面上回答", () => {
                 s = applyMove(s, seat, pickRandomMove(getLegalMoves(s, seat), random)).state;
             }
         }
-        for (const k of ["chooseCards", "sellCards", "tuckCards", "digging", "snapCard"]) expect(seen.has(k)).toBe(true);
+        for (const k of ["chooseCards", "sellCards", "tuckCards", "digging", "snapCard", "placeBuilding"]) expect(seen.has(k)).toBe(true);
     }, 90_000);
 
     it("放弃的按钮：卖、压、挖、执着能不做；留牌、捕捉（展示区有牌时）不行", () => {
@@ -100,6 +109,7 @@ describe("动物能力的决定都能在桌面上回答", () => {
             [{ ...base, kind: "tuckCards", max: 2 }, { kind: "tuckCards", cards: [] }],
             [{ ...base, kind: "digging", remaining: 2 }, { kind: "digging" }],
             [{ ...base, kind: "takeBaseProject", options: ["108"] }, { kind: "takeBaseProject", project: null }],
+            [{ ...base, kind: "placeBuilding", buildings: ["kiosk", "pavilion"], remaining: 1 }, { kind: "placeBuilding" }],
             [{ ...base, kind: "chooseCards", options: ["401", "402"], keep: 1 }, null],
         ];
         for (const [d, choice] of cases) {

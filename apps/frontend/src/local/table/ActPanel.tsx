@@ -17,7 +17,7 @@ import {
     type Seat,
 } from "@ark/engine";
 
-import { cardName, CONTINENT_LABEL, DECISION_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
+import { buildingLabel, cardName, CONTINENT_LABEL, DECISION_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
 import { modeForDecision, setAct, setSub, TABLE_DECISIONS } from "./actMode";
@@ -25,6 +25,7 @@ import {
     finalScoreMove,
     manual,
     manualDone,
+    moveInMove,
     sponsorForMoneyChoices,
     sponsorForMoneySkip,
     TOOL_NUMBERS,
@@ -315,29 +316,20 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
 
 /**
  * 卡牌 II、接着抽、地图奖励"抽 1 张"：直接给"抽 1 张"，能抽好几张时再给"抽 N 张"（N = 还能抽几张）。
- * 展示区声望范围内的牌在桌面上点，点了以后出"拿这 n 张"。从牌库抽的先弹框问（MoveButton → confirm.tsx）
+ * 展示区声望范围内的牌在桌面上点，点了就拿那一张（12-17 21:31）。从牌库抽的先弹框问（MoveButton → confirm.tsx）
  */
 function DrawBatch({ state, m, total }: { state: GameState; m: Extract<ActMode, { kind: "cards" | "drawCards" }>; total: number }) {
     const batch = (deck: number, slots: number[]) => cardsMove({ ...m, deck, slots }, { batch: true });
     const after = m.kind === "cards" ? clearAct : undefined;
-    const picked = m.slots.length;
     return (
         <div className="zt-row">
-            {picked > 0 ? (
-                <MoveButton state={state} seat={m.seat} move={batch(0, m.slots)} main after={after}>
-                    拿这 {picked} 张
+            <MoveButton state={state} seat={m.seat} move={batch(1, [])} main after={after}>
+                抽 1 张
+            </MoveButton>
+            {total > 1 && (
+                <MoveButton state={state} seat={m.seat} move={batch(total, [])} after={after}>
+                    抽 {total} 张
                 </MoveButton>
-            ) : (
-                <>
-                    <MoveButton state={state} seat={m.seat} move={batch(1, [])} main after={after}>
-                        抽 1 张
-                    </MoveButton>
-                    {total > 1 && (
-                        <MoveButton state={state} seat={m.seat} move={batch(total, [])} after={after}>
-                            抽 {total} 张
-                        </MoveButton>
-                    )}
-                </>
             )}
         </div>
     );
@@ -518,6 +510,8 @@ function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
             );
         case "takeBaseProject":
             return null; // 在单独的小窗里挑（BaseProjectWindow）
+        case "placeBuilding":
+            return null; // 在放建筑的小窗里放（PlaceWindow）
     }
 }
 
@@ -579,6 +573,26 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
             );
         case "finalScore":
             return <FinalScoreBody state={state} m={m} />;
+        case "moveIn": {
+            // 搬动物进刚造好的爬行馆、鸟禽馆（M4-3-1）：在右边动物那一列里点选
+            if (d?.kind !== "moveIn") return null;
+            const n = m.picked.length;
+            return (
+                <>
+                    <Title sub={n > 0 ? `${n} 只` : undefined}>搬进{buildingLabel(d.building)}</Title>
+                    <div className="zt-row">
+                        {n > 0 && (
+                            <MoveButton state={state} seat={m.seat} move={moveInMove(m, m.picked)} main>
+                                搬进去
+                            </MoveButton>
+                        )}
+                        <MoveButton state={state} seat={m.seat} move={moveInMove(m, [])}>
+                            不搬
+                        </MoveButton>
+                    </div>
+                </>
+            );
+        }
     }
 }
 

@@ -39,11 +39,12 @@ export function CardRow({
  * 每列往下叠，前面的牌只露出上边一条（等级/饲养区大小、图标），最后一张整张露出来。
  * 牌和公共区的一样大（缩放在 CSS 的 .tb-stack 里，跟展示区一起变）；鼠标停上去照样放大看。
  */
-export function Tableau({ p }: { p: PlayerState }) {
+export function Tableau({ p, pick }: { p: PlayerState; pick?: (card: string) => CardPick | null }) {
     // 育儿袋压着牌的动物：牌上边贴一个数字，压了几张（压的是哪几张只有主人看得到，M4-2；12-17 20:29 只写数字）
     const pouch = new Map(p.animals.filter((a) => (a.under?.length ?? 0) > 0).map((a) => [a.card, a.under!.length]));
-    const cols: { label: string; ids: readonly string[]; tag?: (id: string) => string | undefined }[] = [
-        { label: "动物", ids: p.animals.map((a) => a.card), tag: (id) => (pouch.has(id) ? String(pouch.get(id)) : undefined) },
+    // 动物那一列能点（群集动物选和谁住一起、搬动物进特殊饲养区，M4-3-1）
+    const cols: { label: string; ids: readonly string[]; tag?: (id: string) => string | undefined; pick?: (card: string) => CardPick | null }[] = [
+        { label: "动物", ids: p.animals.map((a) => a.card), tag: (id) => (pouch.has(id) ? String(pouch.get(id)) : undefined), pick },
         { label: "赞助商", ids: p.sponsors },
     ];
     return (
@@ -55,7 +56,7 @@ export function Tableau({ p }: { p: PlayerState }) {
                     </h3>
                     <div className="tb-cards tb-stack">
                         {c.ids.map((id, i) => (
-                            <CardThumb key={`${id}-${i}`} id={id} label={c.tag?.(id)} />
+                            <CardThumb key={`${id}-${i}`} id={id} label={c.tag?.(id)} pick={c.pick?.(id)} />
                         ))}
                     </div>
                 </section>

@@ -13,7 +13,7 @@ import { animalById, type AnimalCard, type ContinentTag, type SpecialEnclosureTy
 import { reputationRange } from "./display.js";
 import { neighbors, type HexId } from "./hex.js";
 import { iconCount } from "./icons.js";
-import { runAnimalAbilities } from "./effects/abilities/index.js";
+import { runAnimalAbilities, shareTargets } from "./effects/abilities/index.js";
 import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
@@ -106,6 +106,12 @@ export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPla
     }
     if (!meetsConditions(state, seat, card, animalsUpgraded)) return "condition-not-met";
     if (p.money < animalCost(p, card, play.from)) return "not-enough-money";
+    // 住哪二选一：和哪只食草动物住一起（群集动物，M4-3-1），或者哪个饲养区
+    if (play.share !== undefined) {
+        if (play.at !== undefined) return "wrong-enclosure";
+        return shareTargets(p, card).includes(play.share) ? null : "cannot-share";
+    }
+    if (play.at === undefined) return "wrong-enclosure";
     return validateHousing(p, card, play.at);
 }
 
@@ -154,17 +160,23 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
     if (play.from === "hand") p.hand.splice(p.hand.indexOf(play.card), 1);
     else state.board.display[play.from] = null; // 回合结束才补
 
-    const building = buildingAt(p, play.at)!;
-    let housing: Housing = "standard";
-    let tokens = 0;
-    if (BUILDINGS[building.type].standard) {
-        building.occupied = true;
+    if (play.share !== undefined) {
+        // 群集动物和那只食草动物住一起：不翻饲养区，只记"没翻"（M4-3）
+        p.animals.push({ card: play.card, housing: "standard", tokens: 0, shared: true });
+        events.push({ type: "animalPlayed", seat, card: play.card, from: play.from, cost, housing: "standard", sharedWith: play.share });
     } else {
-        housing = building.type as Housing;
-        tokens = specialTokens(card, building.type)!;
+        const building = buildingAt(p, play.at!)!;
+        let housing: Housing = "standard";
+        let tokens = 0;
+        if (BUILDINGS[building.type].standard) {
+            building.occupied = true;
+        } else {
+            housing = building.type as Housing;
+            tokens = specialTokens(card, building.type)!;
+        }
+        p.animals.push({ card: play.card, housing, tokens });
+        events.push({ type: "animalPlayed", seat, card: play.card, from: play.from, cost, housing, at: play.at });
     }
-    p.animals.push({ card: play.card, housing, tokens });
-    events.push({ type: "animalPlayed", seat, card: play.card, from: play.from, cost, housing, at: play.at });
 
     const why = `动物 ${play.card}`;
     if ((card.appeal ?? 0) > 0) gainAppeal(state, seat, card.appeal!, why, events);
@@ -188,6 +200,29 @@ export function validateMoveIn(p: PlayerState, cardId: string, building: PlacedB
     return checkRockWater(p, building, card);
 }
 
+/** 造好以后能把动物搬进去的特殊饲养区（规则书第 12 页）。水族馆（海洋世界）M7 加进来 */
+export const MOVE_IN_BUILDINGS: readonly BuildingType[] = ["reptileHouse", "largeBirdAviary"];
+
+/** 标准饲养区里能搬进这个特殊饲养区的动物（一只一只看，不管别的搬不搬） */
+export function movableInto(p: PlayerState, building: PlacedBuilding): string[] {
+    return p.animals.filter((a) => a.housing === "standard" && validateMoveIn(p, a.card, building) === null).map((a) => a.card);
+}
+
+/** 这几只一起搬进去行不行（按顺序一只只搬，后面的要算上前面占掉的标记） */
+export function validateMoveInAll(state: GameState, seat: Seat, cards: readonly string[], building: PlacedBuilding): RuleError | null {
+    if (new Set(cards).size !== cards.length) return "duplicate-card";
+    if (cards.length === 0) return null;
+    const copy = clone(state);
+    const p = copy.players[seat];
+    const b = p.buildings.find((x) => x.type === building.type && x.hexes.join() === building.hexes.join())!;
+    for (const card of cards) {
+        const err = validateMoveIn(p, card, b);
+        if (err !== null) return err;
+        moveAnimalIn(copy, seat, card, b, []);
+    }
+    return null;
+}
+
 /**
  * 搬进去：住处改掉，再翻一个标准饲养区回空的那面——
  * 满足这只动物全部要求（大小、岩石、水）的有动物的标准饲养区里最小的一个；没有就翻满足大小的最小一个；还没有就不翻（官方勘误）
@@ -198,7 +233,8 @@ export function moveAnimalIn(state: GameState, seat: Seat, cardId: string, build
     const card = animalById(cardId)!;
     a.housing = building.type as Housing;
     a.tokens = specialTokens(card, building.type)!;
-    const flipped = flipEnclosureFor(p, card);
+    const flipped = a.shared ? null : flipEnclosureFor(p, card); // 和别的动物住一起的没翻过饲养区，也不翻回去
+    delete a.shared;
     events.push({ type: "animalMoved", seat, card: cardId, housing: a.housing, flipped });
 }
 
@@ -233,6 +269,11 @@ export function animalPlayOptions(state: GameState, seat: Seat, animalsUpgraded:
     for (const src of sources) {
         for (const b of p.buildings) {
             const play = { ...src, at: b.hexes[0] };
+            if (validateAnimalPlay(state, seat, play, animalsUpgraded) === null) out.push(play);
+        }
+        // 群集动物：和每一只能住一起的食草动物
+        for (const share of shareTargets(p, animalById(src.card)!)) {
+            const play = { ...src, share };
             if (validateAnimalPlay(state, seat, play, animalsUpgraded) === null) out.push(play);
         }
     }

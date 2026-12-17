@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 12;
+export const CONTRACT_VERSION = 14;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -125,6 +125,11 @@ export interface PlayedAnimal {
     tokens: number;
     /** 育儿袋压在这只动物下面的牌（M4-2）：背面朝上，只有主人看得到；没有任何作用，放归野外时一起进弃牌堆 */
     under?: CardId[];
+    /**
+     * 群集动物和别的食草动物住一起、没翻饲养区（M4-3）。不记住在哪个饲养区，只记"没翻"：
+     * 标准饲养区里的动物数 = 翻到有动物的饲养区数 + 这种的数；放归野外时它也不翻回去
+     */
+    shared?: boolean;
 }
 
 export interface WorkerState {
@@ -301,6 +306,18 @@ export type Decision =
           /** 终局计分（先手动）：自己填终局计分卡给几个保护点（每张最多 4），带终局图标的牌给几个保护点、几个吸引力 */
           kind: "finalScore";
       }
+    | {
+          id: string;
+          seat: Seat;
+          /**
+           * 刚造好爬行馆、鸟禽馆（以后还有水族馆）：可以把标准饲养区里能住这里的动物搬进去（规则书第 12 页，只有这一次）。
+           * 建造、炫耀、工具箱放的都排这个；没有能搬的就不排
+           */
+          kind: "moveIn";
+          building: BuildingType;
+          /** 那个建筑占的格子（认是哪一个） */
+          hexes: HexId[];
+      }
     // ---------- 动物能力排出来的决定（M4-2）。card、keyword、value：哪只动物的哪个能力（日志、面板标题用） ----------
     | (AbilitySource & {
           id: string;
@@ -347,6 +364,19 @@ export type Decision =
           kind: "snapCard";
           remaining: number;
           canRefill: boolean;
+      })
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /**
+           * 免费放建筑（M4-3）：姿态（贩售亭或休憩亭，最多 X 个，一个一个放）、炫耀（鸟禽馆，不用建造 II）。
+           * 照常的放置规则，有放置奖励；可以不放
+           */
+          kind: "placeBuilding";
+          buildings: BuildingType[];
+          remaining: number;
+          /** 炫耀：鸟禽馆不用建造 II（建造 II 才能盖的格子照样要） */
+          ignoreBuildII?: boolean;
       })
     | (AbilitySource & {
           id: string;
@@ -433,12 +463,13 @@ export interface GameState {
 
 // ---------- 指令 ----------
 
-/** 造一个建筑：什么、占哪几格（顺序不要紧，引擎认形状，转过、翻过的都认） */
+/**
+ * 造一个建筑：什么、占哪几格（顺序不要紧，引擎认形状，转过、翻过的都认）。
+ * （造好爬行馆、鸟禽馆时把动物搬进去，M4-3-1 起是造完以后排的"搬动物"决定，不写在这里）
+ */
 export interface BuildSpec {
     building: BuildingType;
     hexes: HexId[];
-    /** 造爬行馆、鸟禽馆时，把已经在标准饲养区里的这几只动物搬进去（规则书第 12 页，只有造的这一次能搬） */
-    moveIn?: CardId[];
 }
 
 /** 协会行动里的一项任务 */
@@ -491,11 +522,16 @@ export type ManualOp =
     /** 唤醒一个工人 */
     | { op: "activateWorker" };
 
-/** 打一只动物：哪张、从哪来（手牌，或者展示区第几格，0 起）、放进哪个饲养区（那个建筑的任意一格） */
+/**
+ * 打一只动物：哪张、从哪来（手牌，或者展示区第几格，0 起），住哪。住哪二选一：
+ *  - at：放进哪个饲养区（那个建筑的任意一格）
+ *  - share：群集动物和动物园里哪只食草动物住一起（不翻饲养区，M4-3-1：点动物牌，不点饲养区）
+ */
 export interface AnimalPlay {
     card: CardId;
     from: "hand" | number;
-    at: HexId;
+    at?: HexId;
+    share?: CardId;
 }
 
 export type Move =
@@ -582,6 +618,10 @@ export type DecisionChoice =
     | { kind: "digging"; slot?: number; discard?: CardId }
     /** 捕捉：slot 是拿展示区第几格（0 起）；refill 是先补展示区（canRefill 时）；都不写是展示区空了、不拿 */
     | { kind: "snapCard"; slot?: number; refill?: boolean }
+    /** 搬哪几只动物进刚造好的特殊饲养区（0 只就是不搬） */
+    | { kind: "moveIn"; cards: CardId[] }
+    /** 姿态、炫耀：放哪种、哪几格；都不写是不放了 */
+    | { kind: "placeBuilding"; building?: BuildingType; hexes?: HexId[] }
     /** 执着：拿哪张基础保护项目；null 是不拿 */
     | { kind: "takeBaseProject"; project: CardId | null };
 
@@ -617,8 +657,8 @@ export type GameEvent =
     | { type: "breakAdvanced"; seat: Seat; steps: number; remaining: number }
     /** 走到终点：叫休息（这个回合结束后休息） */
     | { type: "breakCalled"; seat: Seat }
-    /** 打出一只动物：从哪来、付了多少钱、住进哪里（at 是那个建筑的一格） */
-    | { type: "animalPlayed"; seat: Seat; card: CardId; from: "hand" | number; cost: number; housing: Housing; at: HexId }
+    /** 打出一只动物：从哪来、付了多少钱、住进哪里（at 是那个建筑的一格）；sharedWith：群集动物和这只食草动物住一起，没翻饲养区 */
+    | { type: "animalPlayed"; seat: Seat; card: CardId; from: "hand" | number; cost: number; housing: Housing; at?: HexId; sharedWith?: CardId }
     /** 造爬行馆、鸟禽馆时搬进去一只动物；flipped 是翻回空的那个标准饲养区（没有就是 null） */
     | { type: "animalMoved"; seat: Seat; card: CardId; housing: Housing; flipped: HexId[] | null }
     /** 协会任务：放了几个工人 */
@@ -732,6 +772,7 @@ export type RuleError =
     | "needs-rock"
     | "needs-water"
     | "cannot-move-animal"
+    | "cannot-share"
     | "same-task-twice"
     | "too-many-tasks"
     | "task-too-strong"

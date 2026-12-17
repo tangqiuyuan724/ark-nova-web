@@ -1,9 +1,10 @@
-// 动物能力排出来的六种决定在桌面上怎么点（M4-2）：
+// 动物能力排出来的决定在桌面上怎么点（M4-2、M4-3）：
 //  - 从几张里留几张（狩猎、食腐、洞察力、抵抗）：翻开、抽出来的牌放在底部悬浮框（换掉手牌那一排），点牌选上，"留下"
 //  - 日光浴、育儿袋：点手牌选上（最多 X 张），面板上"卖"/"压"，或者"不卖"/"不压"
 //  - 刨挖：点展示区一张弃掉，或者点一张手牌换一张新的；面板上"不挖了"
 //  - 捕捉：点展示区任意一张拿走；捕捉 2 第二次之前面板上可以"先补展示区"
-//  - 执着：没翻开的基础保护项目放在底部悬浮框，点一张拿走；面板上"不拿"
+//  - 执着：没翻开的基础保护项目摆在小窗里，点一张就拿，或者"不拿"（BaseProjectWindow）
+//  - 姿态、炫耀（M4-3）：放建筑的小窗（PlaceWindow 的 ability），点地图就放，或者"不放了"
 // 都拿整条指令问 validateMove，界面不重复写规则。
 import { keepable, validateMove, type AbilityDecision, type DecisionChoice, type GameState, type Move } from "@ark/engine";
 
@@ -52,6 +53,7 @@ export function skipMove(state: GameState, m: AbilityAct, d: AbilityDecision): M
     if (d.kind === "tuckCards") move = abilityMove(m, { kind: "tuckCards", cards: [] });
     if (d.kind === "digging") move = abilityMove(m, { kind: "digging" });
     if (d.kind === "takeBaseProject") move = abilityMove(m, { kind: "takeBaseProject", project: null });
+    if (d.kind === "placeBuilding") move = abilityMove(m, { kind: "placeBuilding" });
     // 捕捉：展示区一张牌都没有时才能不拿
     if (d.kind === "snapCard") move = abilityMove(m, { kind: "snapCard" });
     return move && validateMove(state, m.seat, move) === null ? move : null;

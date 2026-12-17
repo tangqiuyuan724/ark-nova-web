@@ -1,6 +1,6 @@
 // 待决定。按 id 认；同一个人的几个决定可以自己挑先后。
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
-import { playAnimal, validateAnimalPlay } from "./animals.js";
+import { moveAnimalIn, playAnimal, validateAnimalPlay, validateMoveInAll } from "./animals.js";
 import { afterBuilding } from "./build.js";
 import { applyMoreAssociation, checkPartnerZoo, checkUniversity, gainPartnerZoo, gainUniversity, validateMoreAssociation } from "./association.js";
 import { activateWorker } from "./bonuses.js";
@@ -114,6 +114,12 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
         case "finalScore":
             if (choice.kind !== "finalScore") return "wrong-choice";
             return validateFinalScore(state, seat, choice.scoringCards, choice.conservation, choice.appeal);
+        case "moveIn": {
+            if (choice.kind !== "moveIn") return "wrong-choice";
+            const b = moveInBuilding(state, seat, d);
+            if (b === undefined) return "wrong-building";
+            return validateMoveInAll(state, seat, choice.cards, b);
+        }
         case "freeEnclosure": {
             if (choice.kind !== "freeEnclosure") return "wrong-choice";
             if (choice.hexes === null) return freeEnclosureOptions(state, seat, d.size).length === 0 ? null : "wrong-choice";
@@ -201,6 +207,10 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         if (d.remaining > 1) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining: d.remaining - 1 });
     }
     if (choice.kind === "finalScore") applyFinalScore(state, seat, choice.scoringCards, choice.conservation, choice.appeal, events);
+    if (choice.kind === "moveIn" && d.kind === "moveIn") {
+        const b = moveInBuilding(state, seat, d)!;
+        for (const card of choice.cards) moveAnimalIn(state, seat, card, b, events);
+    }
     // 休息里：这一步的都选完了就往下走；终局计分：都答完了就打完
     if (state.phase === "break") continueBreak(state, events);
     if (state.phase === "finalScoring") continueFinalScoring(state, events);
@@ -227,4 +237,9 @@ export function universityOptions(state: GameState, seat: Seat): UniversityId[] 
 export function partnerZooOptions(state: GameState, seat: Seat): ContinentTag[] {
     const upgraded = isUpgraded(state, seat, "association");
     return state.board.partnerZoos.filter((c) => checkPartnerZoo(state, seat, c, upgraded) === null);
+}
+
+/** "搬动物"的决定说的是哪个建筑 */
+export function moveInBuilding(state: GameState, seat: Seat, d: Extract<Decision, { kind: "moveIn" }>) {
+    return state.players[seat].buildings.find((b) => b.type === d.building && b.hexes.join() === d.hexes.join());
 }

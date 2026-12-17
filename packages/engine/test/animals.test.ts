@@ -414,24 +414,43 @@ describe("造爬行馆、鸟禽馆时搬动物（规则书第 12 页 + 官方勘
         return { s, seat, p, wet4, wet5, dry4, wetHouse: WET_HOUSE, dryHouse: DRY_HOUSE };
     }
 
+    /** 造爬行馆（建造 II），返回造完的局面和"搬动物"的决定（M4-3-1 起搬动物是造完以后排的决定） */
+    function buildHouse(s: GameState, seat: number, hexes: HexId[]) {
+        const r = applyMove(s, seat, { t: "build", x: 0, builds: [{ building: "reptileHouse", hexes }] });
+        return { st: r.state, d: r.state.pending.find((x) => x.kind === "moveIn") };
+    }
+
     it("搬进去：翻回满足全部要求的最小那个（挨着水的 4 格），不是一样大但不挨水的、也不是更大的", () => {
         const { s, seat, wet4, wet5, dry4, wetHouse } = withCaimanAndCrocodile();
-        const r = applyMove(s, seat, { t: "build", x: 0, builds: [{ building: "reptileHouse", hexes: wetHouse, moveIn: ["480"] }] });
+        const { st, d } = buildHouse(s, seat, wetHouse);
+        expect(d).toMatchObject({ seat, building: "reptileHouse", hexes: wetHouse });
+        const r = applyMove(st, seat, { t: "decide", id: d!.id, choice: { kind: "moveIn", cards: ["480"] } });
         const q = r.state.players[seat];
         expect(q.animals.find((a) => a.card === "480")).toEqual({ card: "480", housing: "reptileHouse", tokens: 2 });
         const occ = (hexes: HexId[]) => q.buildings.find((b) => b.hexes[0] === hexes[0])!.occupied;
         expect(occ(wet4)).toBe(false);
         expect(occ(wet5)).toBe(true);
         expect(occ(dry4)).toBe(true);
+        expect(r.events).toContainEqual(expect.objectContaining({ type: "animalMoved", card: "480", housing: "reptileHouse" }));
         expect(checkInvariants(r.state)).toEqual([]);
     });
 
-    it("不能搬的：不是爬行动物、爬行馆不挨水、造的不是特殊饲养区", () => {
-        const { s, seat, wetHouse, dryHouse } = withCaimanAndCrocodile();
-        expect(err(s, { t: "build", x: 0, builds: [{ building: "reptileHouse", hexes: wetHouse, moveIn: ["432"] }] })).toBe("cannot-move-animal");
-        expect(err(s, { t: "build", x: 0, builds: [{ building: "reptileHouse", hexes: dryHouse, moveIn: ["480"] }] })).toBe("needs-water");
+    it("不搬也行；能搬的只有凯门鳄（不是爬行动物的不行）；合法走法是搬和不搬两种", () => {
+        const { s, seat, wetHouse } = withCaimanAndCrocodile();
+        const { st, d } = buildHouse(s, seat, wetHouse);
+        const move = (cards: string[]) => ({ t: "decide" as const, id: d!.id, choice: { kind: "moveIn" as const, cards } });
+        expect(err(st, move(["432"]))).toBe("cannot-move-animal");
+        expect(err(st, move(["480", "480"]))).toBe("duplicate-card");
+        expect(err(st, move([]))).toBeNull();
+        expect(getLegalMoves(st, seat).filter((m) => m.t === "decide" && m.id === d!.id)).toEqual([move([]), move(["480"])]);
+    });
+
+    it("爬行馆不挨水、造的不是特殊饲养区、没有能搬的：不问", () => {
+        const { s, seat, dryHouse } = withCaimanAndCrocodile();
+        expect(buildHouse(s, seat, dryHouse).d).toBeUndefined(); // 凯门鳄要水
         const one = placementsFor(s, seat, "enclosure1", () => true);
-        expect(err(s, { t: "build", x: 0, builds: [{ building: "enclosure1", hexes: one, moveIn: ["480"] }] })).toBe("cannot-move-animal");
+        const r = applyMove(s, seat, { t: "build", x: 0, builds: [{ building: "enclosure1", hexes: one }] });
+        expect(r.state.pending.some((x) => x.kind === "moveIn")).toBe(false);
     });
 });
 

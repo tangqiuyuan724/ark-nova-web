@@ -174,6 +174,8 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     digging: "刨挖",
     snapCard: "捕捉：从展示区拿",
     takeBaseProject: "执着：拿一张基础保护项目",
+    placeBuilding: "免费放建筑",
+    moveIn: "把动物搬进刚造好的特殊饲养区",
 };
 
 /** 引擎拒绝一条指令的原因 */
@@ -221,6 +223,7 @@ export const RULE_ERROR_TEXT: Record<RuleError, string> = {
     "needs-rock": "饲养区要挨着岩石",
     "needs-water": "饲养区要挨着水",
     "cannot-move-animal": "这只动物搬不进去",
+    "cannot-share": "不能和这只住一起（要群集动物，那只要是食草动物、要的饲养区够大）",
     "same-task-twice": "同一项任务这次只能做一次",
     "too-many-tasks": "协会 I 只能做一项任务",
     "task-too-strong": "任务强度超过了行动强度",

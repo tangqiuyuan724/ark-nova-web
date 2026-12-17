@@ -16,7 +16,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { modeForDecision, TABLE_DECISIONS, type ActMode } from "../src/local/table/actMode";
-import { cardMoveFor, finalDiscardMove, keepMove, manual, manualDone, sponsorForMoneyChoices, workerMove, type DecideAct } from "../src/local/table/decideMode";
+import { cardMoveFor, finalDiscardMove, keepMove, manual, manualDone, moveInMove, moveInPick, sponsorForMoneyChoices, workerMove, type DecideAct } from "../src/local/table/decideMode";
 
 function rng(seed: number) {
     let a = seed >>> 0;
@@ -101,6 +101,21 @@ describe("每种决定都能在桌面上回答", () => {
                     break;
                 case "finalScore":
                     break; // 填分的范围引擎查（M1-8 测过）
+                case "moveIn": {
+                    // 引擎列的每一种搬法，都能在动物那一列一只只点出来（M4-3-1）
+                    for (const c of legal) {
+                        const cards = (JSON.parse(c) as { cards: string[] }).cards;
+                        let picked: string[] = [];
+                        for (const card of cards) {
+                            expect(moveInPick(s, { ...dm, picked }, card)).toBe("can");
+                            picked = [...picked, card];
+                        }
+                        add(moveInMove({ ...dm, picked }, picked));
+                    }
+                    add(moveInMove(dm, []));
+                    expect(mine).toEqual(legal);
+                    break;
+                }
             }
         });
         // 至少碰到这几种（随机局面里常见的）

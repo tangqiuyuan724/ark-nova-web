@@ -1,8 +1,11 @@
-// 放建筑的小窗（12-17 18:07：从底部行动栏挪到能拖的小窗）：建造（选建筑、确定）、免费饲养区、赞助商的独特建筑、工具箱放建筑。
+// 放建筑的小窗（12-17 18:07：从底部行动栏挪到能拖的小窗）：建造（选建筑、确定）、免费饲养区、赞助商的独特建筑、工具箱放建筑、
+// 动物能力免费放建筑（姿态、炫耀，M4-3）。
 //  - 只列现在能造、地图上放得下的建筑；不写小字提示（为什么不能造、这个方向放不下……）
 //  - 放上去的建筑在地图上自己旁边有转向、取消两个小图标（ZooTable），这里不再列"这次造的"
 //  - 方向：选建筑时自动挑一个放得下的方向；"转向 R"只在别的方向也放得下时出现
+//  - 动物能力免费放建筑：上面写还剩几个（12-17 21:31）
 import {
+    abilityLabel,
     BUILDABLE_TYPES,
     BUILDINGS,
     BUILD_COST_PER_HEX,
@@ -38,6 +41,7 @@ const fallback = () => {
 export function PlaceWindow({ state, actor }: { state: GameState; actor: Seat | null }) {
     const mode = usePlace((s) => s.mode);
     if (mode === null || actor === null || mode.seat !== actor) return null;
+    const d = mode.kind === "ability" ? state.pending.find((x) => x.id === mode.decision) : undefined;
     const title =
         mode.kind === "build"
             ? "建造"
@@ -45,9 +49,13 @@ export function PlaceWindow({ state, actor }: { state: GameState; actor: Seat | 
               ? `免费放${buildingLabel(mode.type)}`
               : mode.kind === "sponsor"
                 ? `放「${cardName(mode.card)}」的建筑`
-                : "工具箱：放 1 个建筑";
-    // 免费饲养区是要答的决定，不能关（要不放就点跳过）
-    const close = mode.kind === "free" ? undefined : clearPlace;
+                : mode.kind === "ability"
+                  ? d && "keyword" in d
+                      ? `「${cardName(d.card)}」：${abilityLabel(d.keyword, d.value)}`
+                      : "免费放建筑"
+                  : "工具箱：放 1 个建筑";
+    // 免费饲养区、动物能力免费放建筑是要答的决定，不能关（要不放就点"跳过""不放了"）
+    const close = mode.kind === "free" || mode.kind === "ability" ? undefined : clearPlace;
     return (
         <FloatWindow storeKey="ark-place-pos" fallback={fallback} title={title} label={title} onClose={close} closeLabel="不放了" className="tw-place">
             <PlaceBody state={state} mode={mode} />
@@ -76,6 +84,31 @@ function PlaceBody({ state, mode }: { state: GameState; mode: PlaceMode }) {
                     </button>
                 )}
             </div>
+        );
+    }
+
+    if (mode.kind === "ability") {
+        const skip: Move = { t: "decide", id: mode.decision, choice: { kind: "placeBuilding" } };
+        const types = mode.types.filter((t) => placeableType(state, mode, t));
+        const d = state.pending.find((x) => x.id === mode.decision);
+        return (
+            <>
+                {d?.kind === "placeBuilding" && (
+                    // 还能放几个（姿态一个一个放，12-17 21:31）
+                    <p className="zt-title">
+                        还剩 <b className="lp-num">{d.remaining}</b> 个
+                    </p>
+                )}
+                {types.length > 1 && <Palette state={state} mode={mode} types={types} bare />}
+                <div className="zt-row">
+                    {turn}
+                    {validateMove(state, mode.seat, skip) === null && (
+                        <button className="lp-btn" onClick={() => send(mode.seat, skip)}>
+                            不放了
+                        </button>
+                    )}
+                </div>
+            </>
         );
     }
 
@@ -146,7 +179,8 @@ function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<Plac
     );
 }
 
-function Palette({ state, mode, types, cost }: { state: GameState; mode: PlaceMode; types: readonly BuildingType[]; cost?: boolean }) {
+/** bare：只写建筑名，不写几格、多少钱（动物能力免费放的贩售亭、休憩亭都是 1 格） */
+function Palette({ state, mode, types, cost, bare }: { state: GameState; mode: PlaceMode; types: readonly BuildingType[]; cost?: boolean; bare?: boolean }) {
     return (
         <div className="zt-palette" role="radiogroup" aria-label="造哪种建筑">
             {types.map((t) => {
@@ -155,9 +189,11 @@ function Palette({ state, mode, types, cost }: { state: GameState; mode: PlaceMo
                 return (
                     <button key={t} role="radio" aria-checked={on} className={`zt-pick${on ? " on" : ""}`} onClick={() => pickType(t, state)}>
                         <b>{buildingLabel(t)}</b>
-                        <small className="zt-pick-sub">
-                            {cost && <Ico name="money" size={18} n={size * BUILD_COST_PER_HEX} />} {size} 格
-                        </small>
+                        {!bare && (
+                            <small className="zt-pick-sub">
+                                {cost && <Ico name="money" size={18} n={size * BUILD_COST_PER_HEX} />} {size} 格
+                            </small>
+                        )}
                     </button>
                 );
             })}

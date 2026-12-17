@@ -129,7 +129,7 @@ export function releaseAnimal(state: GameState, seat: Seat, cardId: string, even
     const i = p.animals.findIndex((a) => a.card === cardId);
     const [a] = p.animals.splice(i, 1);
     const card = animalById(cardId)!;
-    if (a.housing === "standard") flipEnclosureFor(p, card);
+    if (a.housing === "standard" && !a.shared) flipEnclosureFor(p, card); // 群集动物没翻过饲养区，也不翻回去（M4-3）
     // 育儿袋压着的牌一起进弃牌堆，吸引力不退（说明册，M4-2）
     state.board.discard.push(cardId, ...(a.under ?? []));
     const back = Math.min(card.appeal ?? 0, p.appeal);

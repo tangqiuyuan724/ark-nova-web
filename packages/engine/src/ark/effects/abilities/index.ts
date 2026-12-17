@@ -1,5 +1,5 @@
 // 动物能力：关键词 → 效果文件（M4）。在这张表里的能力打出来自动结算，不在的排"手动结算"。
-// 一步一步加：M4-1 不用选的 11 个 + 水亲和；M4-2 抽弃拿牌的 10 个（要选的排成决定，decisions/）；M4-3 往地图上放东西；M4-4 行动卡；M4-5 牵涉别人的
+// 一步一步加：M4-1 不用选的 11 个 + 水亲和；M4-2 抽弃拿牌的 10 个（要选的排成决定，decisions/）；M4-3 往地图上放东西的 3 个；M4-4 行动卡；M4-5 牵涉别人的
 import { animalById, type AnimalCard } from "../../content/index.js";
 import type { GameEvent, GameState, Seat } from "../../types.js";
 import { dominance } from "./dominance.js";
@@ -22,12 +22,17 @@ import { resistance } from "./resistance.js";
 import { scavenging } from "./scavenging.js";
 import { snapping1, snapping2 } from "./snapping.js";
 import { sunBathing } from "./sunBathing.js";
+import { flockAnimal } from "./flockAnimal.js";
+import { peacocking } from "./peacocking.js";
+import { posturing } from "./posturing.js";
 
 export { ABILITY_NAME, abilityLabel } from "./names.js";
 export { primateXTokens } from "./inventive.js";
 export type { AbilityContext, AbilityEffect, AbilityDecision, AbilityDecisionKind } from "./types.js";
 export { ABILITY_DECISION_KINDS, isAbilityDecision } from "./types.js";
-export { abilityDecisionChoices, applyAbilityDecision, keepable, validateAbilityDecision } from "./decisions/index.js";
+export { abilityDecisionChoices, applyAbilityDecision, canPlaceAny, freePlacements, keepable, validateAbilityDecision } from "./decisions/index.js";
+export { flockSize, shareTargets } from "./flockAnimal.js";
+export { POSTURING_BUILDINGS } from "./posturing.js";
 export { SELL_PRICE } from "./sunBathing.js";
 export { POUCH_APPEAL } from "./pouch.js";
 
@@ -55,6 +60,10 @@ const ALL: AbilityEffect[] = [
     perception,
     resistance,
     assertion,
+    // M4-3 往地图上放东西
+    posturing,
+    peacocking,
+    flockAnimal,
 ];
 
 export const ABILITY_EFFECTS: ReadonlyMap<string, AbilityEffect> = new Map(ALL.map((e) => [e.keyword, e]));

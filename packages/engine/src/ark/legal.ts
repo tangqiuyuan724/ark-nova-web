@@ -9,12 +9,13 @@
 //  - 动物：不花 X 标记时能打的每一只、每一个能住的饲养区（II 面强度 5 时都带上 +1 声望）；第二只的决定同样列，外加"不打了"
 //  - 协会：不花 X 标记、只做 1 项任务的每一种做法（II 面再各加一个"顺便捐一次"）；几项一起做的 validateMove 认，不列
 //  - 升级行动卡、免费饲养区的决定：每一种
+//  - 搬动物进刚造好的爬行馆、鸟禽馆：能一起搬进去的每一种组合（M4-3-1）
 //  - 赞助商：推休息标记拿钱一种；不花 X 标记能打的每一张（带独特建筑的列出每一种放法）；再打一张的决定同样列，外加"不打了"
 //  - 手动结算的决定：只列"结算完了"（工具箱的每一步 validateMove 认，不列）
 //  - 终局计分：只列"终局计分卡给 0~4×张数个保护点、别的牌不给分"
 //  - 动物能力的决定（M4-2）：每一种回答（卖、压手牌是 0 ~ X 张的所有组合）；这时"再打一只动物"先不列
 //  - 主行动做完：结束回合
-import { animalPlayOptions, animalsCount } from "./animals.js";
+import { animalPlayOptions, animalsCount, movableInto, validateMoveInAll } from "./animals.js";
 import { associationTaskCandidates, donationCost, moreAssociationTasks, validateAssociation } from "./association.js";
 import { BUILD_COST_PER_HEX, BUILDABLE_TYPES, BUILDINGS, UNIQUE_BUILDING_OF } from "./buildings.js";
 import { cardsTable } from "./cardsAction.js";
@@ -23,7 +24,7 @@ import { combinations } from "./combinations.js";
 import { ACTION_TYPES, ANIMALS_II_REPUTATION_MIN, MAX_X_TOKENS } from "./constants.js";
 import { projectById, sponsorById } from "./content/index.js";
 import { zooMap } from "./content/maps/index.js";
-import { abilityPending, freeEnclosureOptions, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
+import { abilityPending, freeEnclosureOptions, moveInBuilding, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
 import { abilityDecisionChoices, isAbilityDecision } from "./effects/abilities/index.js";
 import { reputationRange } from "./display.js";
 import { FINAL_SCORING_MAX_PER_CARD } from "./endGame.js";
@@ -126,6 +127,16 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                         id: d.id,
                         choice: { kind: "finalScore", scoringCards, conservation: 0, appeal: 0 },
                     }));
+                }
+                case "moveIn": {
+                    // 能搬的动物的每一种组合（一起搬得进去的）
+                    const b = moveInBuilding(state, seat, d);
+                    const movable = b ? movableInto(state.players[seat], b) : [];
+                    const out: Move[] = [];
+                    for (let k = 0; k <= movable.length; k++)
+                        for (const cards of combinations(movable, k))
+                            if (b && validateMoveInAll(state, seat, cards, b) === null) out.push({ t: "decide", id: d.id, choice: { kind: "moveIn", cards } });
+                    return out;
                 }
                 case "freeEnclosure": {
                     const options = freeEnclosureOptions(state, seat, d.size);
