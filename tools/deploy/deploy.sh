@@ -7,7 +7,8 @@ source "$(dirname "$0")/common.sh"
 cd "$REPO_DIR"
 
 commit=$(git rev-parse --short HEAD)
-release="$(date +%Y%m%d-%H%M%S)-$commit"
+# 版本目录的名字用 UTC 时间：Mac 上是北京时间、GitHub 上是 UTC，以前混着用（12-17 19:27 出过错，见下面"只留最近 3 个版本"）
+release="$(date -u +%Y%m%d-%H%M%S)-$commit"
 echo "要部署的提交：$(git log -1 --format='%h %s')"
 
 step "检查：服务器准备好了吗"
@@ -125,8 +126,12 @@ remote "set -e
     ln -sfn $ARK_ROOT/releases/$release $ARK_ROOT/current
     pm2 startOrReload $ARK_ROOT/current/tools/deploy/ecosystem.config.cjs --update-env
     pm2 save >/dev/null
-    # 只留最近 3 个版本
-    cd $ARK_ROOT/releases && ls -1 | sort | head -n -3 | xargs -r rm -rf"
+    # 只留最近 3 个版本：正在用的这个一定留，别的按建好的先后（ls -t）再留 2 个。
+    # 不能按名字排：12-17 19:27 GitHub 上的版本名是 UTC 时间（11 点多），排在 Mac 上北京时间的（19 点多）前面，
+    # 刚部署好、正在用的那个被当成最旧的删掉了，游戏服务器起不来
+    cd $ARK_ROOT/releases
+    keep=\$(basename \"\$(readlink -f $ARK_ROOT/current)\")
+    ls -1t | grep -vxF \"\$keep\" | tail -n +3 | xargs -r rm -rf"
 
 step "更新 Caddy 配置（只动 sites/ark.caddy，大创的不碰）"
 render_caddy
