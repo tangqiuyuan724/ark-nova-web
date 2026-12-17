@@ -589,6 +589,12 @@
 .zt-home:focus-visible {
   outline: none;
 }
+/* 动物摆在这个住处、等玩家点效果的先后（12-17 23:40） */
+.zt-home.on polygon {
+  fill: rgb(46 125 50 / 0.35);
+  stroke: var(--leaf-deep);
+  stroke-width: 22;
+}
 
 .zt-hint {
   display: flex;
@@ -2118,22 +2124,9 @@
   filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
 }
 
-/* 几样收入、能力的先后（12-17 22:46）：前面的圆圈是第几个结算 */
+/* 几样收入、能力的先后（12-17 22:46）：从左到右就是结算顺序 */
 .zt-order .zt-pick {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.zt-order-n {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 0.12);
-  font-size: 12px;
-}
-.zt-order .zt-pick.on .zt-order-n {
-  background: var(--who, #2e7d32);
-  color: #fff;
 }

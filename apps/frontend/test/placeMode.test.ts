@@ -14,6 +14,7 @@ import {
     hexesAt,
     legalSpots,
     nextPlannedRot,
+    onMap,
     plannedOk,
     nextSpotRot,
     pickType,
@@ -340,6 +341,23 @@ describe("只放一个的多格建筑：先摆着，确认了才放（12-17 21:3
         expect(placeOne(one(), at, [at])).toBe(true);
         expect(usePlace.getState().mode).toBeNull();
         expect(useLocalGame.getState().state!.players[seat].buildings.some((b) => b.type === "enclosure1" && b.hexes[0] === at)).toBe(true);
+        leaveGame();
+    });
+
+    it("放不下的地方也能摆上去（12-17 23:48）：不发指令、不出确认；地图外面不行", () => {
+        const st = localStarted("place-one-bad");
+        const seat = st.turn!;
+        startManualPlace(seat);
+        pickType("enclosure1", st);
+        // 已经有建筑的格子：在地图上，但放不下
+        const taken = st.players[seat].buildings[0].hexes[0];
+        expect(onMap(st, seat, [taken])).toBe(true);
+        expect(checkAt(st, one(), [taken])).not.toBeNull();
+        expect(placeOne(one(), taken, [taken], false)).toBe(true);
+        expect(one().spot).toEqual({ at: taken, rot: one().rot });
+        expect(useLocalGame.getState().steps).toHaveLength(0);
+        expect(commitOne(one())).toBe(false); // 放不下的确认也发不出去
+        expect(onMap(st, seat, ["99,99"])).toBe(false);
         leaveGame();
     });
 

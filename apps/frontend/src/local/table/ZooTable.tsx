@@ -10,7 +10,7 @@ import { validateMainAction, validateMove, zooMap, type GameState, type HexId, t
 import { useEffect, useMemo, useRef } from "react";
 
 import { send } from "../localGame";
-import { animalMove, animalOptions, clearAct, modeForDecision, setAct, TABLE_DECISIONS, useAct } from "./actMode";
+import { animalOptions, clearAct, modeForDecision, placeAnimal, setAct, TABLE_DECISIONS, useAct } from "./actMode";
 import { useCardControls } from "./cardControls";
 import { MAP_BONUS_LABEL } from "../labels";
 import { setDraft } from "./assocMode";
@@ -27,6 +27,7 @@ import {
     legalSpots,
     moveFor,
     nextPlannedRot,
+    onMap,
     plannedOk,
     nextSpotRot,
     placeOne,
@@ -133,9 +134,11 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         const at = toHex(e);
         if (at === null) return;
         const hexes = hexesAt(active.type, active.rot, at);
-        if (checkAt(state, active, hexes) !== null) return;
+        // 放不下的地方也摆上去（12-17 23:48），不出确认按钮；地图外面不行
+        if (!onMap(state, seat, hexes)) return;
+        const ok = checkAt(state, active, hexes) === null;
         if (active.kind !== "build") {
-            placeOne(active, at, hexes);
+            placeOne(active, at, hexes, ok);
             return;
         }
         plan({ building: active.type, hexes }, state.players[seat].actionSlots.find((c) => c.type === "build")!.upgraded, at, active.rot);
@@ -180,7 +183,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                     width={MAP_W}
                     height={MAP_H}
                     fill="transparent"
-                    style={{ cursor: active.type ? (ghostErr === null && ghost ? "pointer" : "not-allowed") : "default" }}
+                    style={{ cursor: active.type ? (ghost && onMap(state, seat, ghost) ? "pointer" : "not-allowed") : "default" }}
                     onPointerMove={(e) => {
                         const h = toHex(e);
                         if (h !== usePlace.getState().hover) usePlace.setState({ hover: h });
@@ -252,12 +255,12 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                     return (
                         <g
                             key={o.at}
-                            className="zt-home"
+                            className={`zt-home${animalMode.staged?.at === o.at && animalMode.staged?.card === o.card ? " on" : ""}`}
                             role="button"
                             tabIndex={0}
                             aria-label="住进这个饲养区"
-                            onClick={() => send(seat, animalMove(animalMode, o)) && (animalMode.kind === "animals" ? clearAct() : null)}
-                            onKeyDown={(e) => e.key === "Enter" && send(seat, animalMove(animalMode, o)) && (animalMode.kind === "animals" ? clearAct() : null)}
+                            onClick={() => placeAnimal(animalMode, o)}
+                            onKeyDown={(e) => e.key === "Enter" && placeAnimal(animalMode, o)}
                         >
                             {b.hexes.map((h) => (
                                 <polygon key={h} points={hexPoints(map, h, 0.94)} />

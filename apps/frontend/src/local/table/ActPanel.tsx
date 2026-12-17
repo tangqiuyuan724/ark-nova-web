@@ -57,7 +57,9 @@ import {
     clearAct,
     setPick,
     setReputation,
-    toggleOrder,
+    chooseEffect,
+    effectItemsOf,
+    unstageAnimal,
     setSnapMode,
     snapSlots,
     sponsorBudget,
@@ -134,7 +136,8 @@ function MoveButton({
 
 /** 行动的图标 + 这次的强度（顶上那条地方小，不写"强度"两个字） */
 /**
- * 几样收入、能力的先后（12-17 22:46）：按要结算的顺序排着，点一个就排到下一个；只有一样时不出来
+ * 点了动物住的地方以后（12-17 23:40）：几样收入、能力摆在这里，玩家一个个点，点的先后就是结算顺序；
+ * 点过的变绿、排到前面；点到只剩最后一样就打出去。不标 1、2 这些序号，只展示效果（12-17 23:37）
  */
 function EffectOrder({ items, order, card, onClick }: { items: string[]; order: string[] | undefined; card: string; onClick: (item: string) => void }) {
     if (items.length < 2) return null;
@@ -149,9 +152,9 @@ function EffectOrder({ items, order, card, onClick }: { items: string[]; order: 
     };
     return (
         <div className="zt-options zt-order" aria-label="先后">
-            {inOrder(order, items).map((item, i) => (
-                <button key={item} type="button" className={`zt-pick${chosen.includes(item) ? " on" : ""}`} aria-pressed={chosen.includes(item)} onClick={() => onClick(item)}>
-                    <b className="zt-order-n">{i + 1}</b> {label(item)}
+            {inOrder(order, items).map((item) => (
+                <button key={item} type="button" className={`zt-pick${chosen.includes(item) ? " on" : ""}`} aria-pressed={chosen.includes(item)} disabled={chosen.includes(item)} onClick={() => onClick(item)}>
+                    {label(item)}
                 </button>
             ))}
         </div>
@@ -203,8 +206,13 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                             先 <Ico name="reputation" size={20} n="+1" />
                         </label>
                     )}
-                    {m.pick && <EffectOrder items={animalEffectItems(animalById(m.pick.card)!)} order={m.order} card={m.pick.card} onClick={toggleOrder} />}
+                    {m.staged && <EffectOrder items={effectItemsOf(m.staged.card)} order={m.order} card={m.staged.card} onClick={chooseEffect} />}
                     <div className="zt-row">
+                        {m.staged && (
+                            <button className="lp-btn" onClick={unstageAnimal}>
+                                换个地方
+                            </button>
+                        )}
                         {m.pick && (
                             <button className="lp-btn" onClick={() => setPick(null)}>
                                 换一张

@@ -1,10 +1,11 @@
 // M4-5：催眠在桌面上照常做行动（强度、哪一面按对象的卡；指令带 hypnosis）；被偷的人在桌面上回答；
 // 收入、能力的先后（12-17 22:46）点出来的指令带 order
-import { getLegalMoves, validateMove, type AssociationTask, type GameState, type Move, type Seat } from "@ark/engine";
+import { animalEffectItems, ANIMALS, getLegalMoves, validateMove, type AssociationTask, type GameState, type Move, type Seat } from "@ark/engine";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { putCard, started } from "../../../packages/engine/test/helpers";
-import { playAnimal } from "../../../packages/engine/test/abilities/play";
+import { animalMove as engineAnimalMove, playAnimal } from "../../../packages/engine/test/abilities/play";
+import { leaveGame, newGame, setStorage, useLocalGame } from "../src/local/localGame";
 import {
     animalMove,
     animalOptions,
@@ -13,9 +14,12 @@ import {
     cardsMove,
     clearAct,
     modeForDecision,
+    chooseEffect,
+    effectItemsOf,
+    placeAnimal,
     setPick,
     startAction,
-    toggleOrder,
+    unstageAnimal,
     useAct,
     type ActMode,
 } from "../src/local/table/actMode";
@@ -99,24 +103,62 @@ describe("被偷的人在桌面上回答", () => {
 });
 
 describe("先后自己挑（12-17 22:46）", () => {
-    it("动物：点过的排在前面，指令带 order；换一张从头点", () => {
-        const s = started(2, "fe-order");
-        const me = s.turn!;
+    it("动物（12-17 23:40）：点了住处先摆着不发；点一样效果排到下一个，点到只剩一样才打出去，指令带 order", () => {
+        const s0 = started(2, "fe-order");
+        s0.players[other(s0)].appeal = 9;
+        const me = s0.turn!;
+        engineAnimalMove(s0, "449"); // 鸭嘴兽（+4 吸引力、毒液 1）摆到能打
+        setStorage(null);
+        leaveGame();
+        newGame({ playerCount: 2, names: ["甲", "乙"], seed: "x" });
+        useLocalGame.setState({ state: s0, steps: [] });
+
         startAction(me, "animals");
         setPick({ card: "449", from: "hand" });
-        toggleOrder("ability:0");
-        let m = mode() as Extract<ActMode, { kind: "animals" }>;
-        expect(m.order).toEqual(["ability:0"]);
-        const play = { card: "449", from: "hand" as const, at: "0,0" };
-        expect(animalMove(m, play)).toMatchObject({ play: { order: ["ability:0"] } });
-        // 再点一次拿掉
-        toggleOrder("ability:0");
-        m = mode() as Extract<ActMode, { kind: "animals" }>;
-        expect(animalMove(m, play)).not.toHaveProperty("play.order");
-        toggleOrder("appeal");
-        setPick({ card: "450", from: "hand" });
-        expect((mode() as Extract<ActMode, { kind: "animals" }>).order).toEqual([]);
-        expect(s.turn).toBe(me);
+        const m0 = mode() as Extract<ActMode, { kind: "animals" }>;
+        const play = animalOptions(s0, m0).find((o) => o.card === "449")!;
+        expect(effectItemsOf("449")).toEqual(["appeal", "ability:0"]);
+        // 点住处：摆着，不发
+        expect(placeAnimal(m0, play)).toBe(true);
+        expect((mode() as Extract<ActMode, { kind: "animals" }>).staged).toEqual(play);
+        expect(useLocalGame.getState().steps).toHaveLength(0);
+        // 换个地方：拿掉摆着的
+        unstageAnimal();
+        expect((mode() as Extract<ActMode, { kind: "animals" }>).staged).toBeNull();
+        placeAnimal(mode() as Extract<ActMode, { kind: "animals" }>, play);
+        // 点毒液：只剩一样了，打出去，先毒液
+        expect(chooseEffect("ability:0")).toBe(true);
+        const steps = useLocalGame.getState().steps;
+        expect(steps).toHaveLength(1);
+        expect(steps[0].move).toMatchObject({ t: "animals", play: { card: "449", order: ["ability:0"] } });
+        expect(useAct.getState().mode).toBeNull();
+    });
+
+    it("动物：只有一样效果的点了住处直接打出去", () => {
+        const one = ANIMALS.filter((a) => animalEffectItems(a).length === 1 && !a.requirements?.length).map((a) => a.id);
+        for (const id of one.slice(0, 6)) {
+            const s0 = started(2, `fe-one-${id}`);
+            const me = s0.turn!;
+            try {
+                engineAnimalMove(s0, id);
+            } catch {
+                continue; // 测试搭不出场面的跳过
+            }
+            setStorage(null);
+            leaveGame();
+            newGame({ playerCount: 2, names: ["甲", "乙"], seed: "x" });
+            useLocalGame.setState({ state: s0, steps: [] });
+            startAction(me, "animals");
+            setPick({ card: id, from: "hand" });
+            const m0 = mode() as Extract<ActMode, { kind: "animals" }>;
+            const play = animalOptions(s0, m0).find((o) => o.card === id);
+            if (!play) continue;
+            expect(placeAnimal(m0, play)).toBe(true);
+            expect(useLocalGame.getState().steps).toHaveLength(1);
+            expect(useAct.getState().mode).toBeNull();
+            return;
+        }
+        throw new Error("没找到能测的只有一样效果的动物");
     });
 
     it("保护项目：标记奖励先拿，指令带 order: [token]", () => {

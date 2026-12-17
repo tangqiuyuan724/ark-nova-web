@@ -19,7 +19,7 @@ import {
 import { useMemo } from "react";
 
 import { send } from "../localGame";
-import { animalMove, animalOptions, cardsInfo, cardsMove, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, useAct, type Pick } from "./actMode";
+import { animalOptions, placeAnimal, cardsInfo, cardsMove, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, useAct, type Pick } from "./actMode";
 import { pickProject, projectCardCheck } from "./assocMode";
 import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMoveIn } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
@@ -76,7 +76,7 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                 zoo: (card) => {
                     const o = shares.find((x) => x.share === card);
                     if (!o) return null;
-                    return { ready: true, badge: "和它住一起", onClick: () => void (send(actor, animalMove(m, o)) && m.kind === "animals" && clearAct()) };
+                    return { ready: true, on: m.staged?.share === o.share && m.staged?.card === o.card, badge: "和它住一起", onClick: () => void placeAnimal(m, o) };
                 },
             };
         }

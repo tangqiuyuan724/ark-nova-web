@@ -8,6 +8,8 @@
 import {
     ABILITY_DECISION_KINDS,
     ANIMALS_II_REPUTATION_MIN,
+    animalById,
+    animalEffectItems,
     isAbilityDecision,
     animalsCount,
     animalPlayOptions,
@@ -34,6 +36,8 @@ import {
 } from "@ark/engine";
 import { create } from "zustand";
 
+import { send } from "../localGame";
+
 export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore" | "moveIn" | "pilfer";
 export type ToolSub = "take" | "discard" | "upgrade" | null;
 
@@ -54,9 +58,12 @@ export interface Pick {
 
 export type ActMode =
     /** hypnosis：回答催眠，用对象的卡（M4-5；动物、卡牌、赞助商、协会四种都有这一项） */
-    | { kind: "animals"; seat: Seat; x: number; reputation: boolean; pick: Pick | null; hypnosis?: boolean; order?: string[] }
-    /** order：挑好的这只几样收入、能力的先后（12-17 22:46），点过的在前 */
-    | { kind: "playAnimal"; seat: Seat; decision: string; remaining: number; pick: Pick | null; order?: string[] }
+    /**
+     * staged：点了住处以后先摆着（12-17 23:40），几样效果由玩家一个个点着结算顺序，点到只剩一样才发出去；
+     * order：点过的效果（按点的先后）
+     */
+    | { kind: "animals"; seat: Seat; x: number; reputation: boolean; pick: Pick | null; hypnosis?: boolean; order?: string[]; staged?: AnimalPlay | null }
+    | { kind: "playAnimal"; seat: Seat; decision: string; remaining: number; pick: Pick | null; order?: string[]; staged?: AnimalPlay | null }
     /** snap：在"精选"（点展示区任意一张拿走）和"抽牌"之间切 */
     | { kind: "cards"; seat: Seat; x: number; deck: number; slots: number[]; snap: boolean; hypnosis?: boolean }
     | { kind: "drawCards"; seat: Seat; decision: string; remaining: number; deck: number; slots: number[] }
@@ -145,20 +152,52 @@ export const startXToken = (seat: Seat) => setAct({ kind: "xtoken", seat });
 /** 自己回合里随手打开工具箱（不是哪张牌的手动结算） */
 export const openToolkit = (seat: Seat) => setAct({ kind: "toolkit", seat, decision: null, sub: null });
 export const setActX = (x: number) => patch({ x: Math.max(0, x) } as Partial<ActMode>);
+type AnimalAct = Extract<ActMode, { kind: "animals" | "playAnimal" }>;
+
+/** 这只动物打出去要结算的几样（收入、能力） */
+export const effectItemsOf = (card: string): string[] => {
+    const a = animalById(card);
+    return a ? animalEffectItems(a) : [];
+};
+
+/** 发出去：成了的话，动物行动结束；"再打一只"的决定清掉摆着的，等下一个决定 */
+function sendAnimal(m: AnimalAct, play: AnimalPlay, order: string[]): boolean {
+    const ok = send(m.seat, animalMove({ ...m, order }, play));
+    if (!ok) return false;
+    if (m.kind === "animals") clearAct();
+    else setAct({ ...m, pick: null, order: [], staged: null });
+    return true;
+}
+
 /**
- * 点一样收入、能力：排到下一个（12-17 22:46）。点过的再点就连同它后面点过的一起拿掉
+ * 点了动物住的地方（12-17 23:40）：只有一样效果的直接打出去；
+ * 好几样的先摆着，由玩家在面板上一个个点结算顺序（chooseEffect）
  */
-export function toggleOrder(item: string) {
+export function placeAnimal(m: AnimalAct, play: AnimalPlay): boolean {
+    if (effectItemsOf(play.card).length < 2) return sendAnimal(m, play, []);
+    setAct({ ...m, staged: play, order: [] });
+    return true;
+}
+
+/** 点一样效果：排到下一个结算；点到只剩最后一样就发出去 */
+export function chooseEffect(item: string): boolean {
     const m = useAct.getState().mode;
-    if (m?.kind !== "animals" && m?.kind !== "playAnimal") return;
-    const order = m.order ?? [];
-    const i = order.indexOf(item);
-    setAct({ ...m, order: i >= 0 ? order.slice(0, i) : [...order, item] });
+    if ((m?.kind !== "animals" && m?.kind !== "playAnimal") || !m.staged) return false;
+    const order = [...(m.order ?? []), item];
+    if (effectItemsOf(m.staged.card).length - order.length <= 1) return sendAnimal(m, m.staged, order);
+    setAct({ ...m, order });
+    return true;
+}
+
+/** 换个住处 / 不打这只了：摆着的拿掉 */
+export function unstageAnimal() {
+    const m = useAct.getState().mode;
+    if (m?.kind === "animals" || m?.kind === "playAnimal") setAct({ ...m, staged: null, order: [] });
 }
 
 export const setReputation = (reputation: boolean) => patch({ reputation, pick: null } as Partial<ActMode>);
 /** 换一张动物：先后从头点 */
-export const setPick = (pick: Pick | null) => patch({ pick, order: [] } as Partial<ActMode>);
+export const setPick = (pick: Pick | null) => patch({ pick, order: [], staged: null } as Partial<ActMode>);
 export const setDeck = (deck: number) => patch({ deck: Math.max(0, deck) } as Partial<ActMode>);
 export const setSnapMode = (snap: boolean) => patch({ snap, slots: [], deck: 0 } as Partial<ActMode>);
 
@@ -216,7 +255,7 @@ export function canReputation(state: GameState, m: Extract<ActMode, { kind: "ani
 }
 
 export function animalMove(m: Extract<ActMode, { kind: "animals" | "playAnimal" }>, play0: AnimalPlay): Move {
-    const play = m.order && m.order.length > 0 && m.pick?.card === play0.card ? { ...play0, order: m.order } : play0;
+    const play = m.order && m.order.length > 0 ? { ...play0, order: m.order } : play0;
     if (m.kind === "playAnimal") return { t: "decide", id: m.decision, choice: { kind: "playAnimal", play } };
     return { t: "animals", x: m.x, play, ...(m.reputation ? { reputation: true } : {}), ...(m.hypnosis ? { hypnosis: true } : {}) };
 }

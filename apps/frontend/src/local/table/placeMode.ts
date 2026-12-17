@@ -195,12 +195,21 @@ export const plannedOk = (state: GameState, m: Extract<PlaceMode, { kind: "build
 /** 这种建筑点下去要不要先摆着等确认：转了不一样（多格）的要 */
 export const needsConfirm = (type: BuildingType) => shapesOf(type).length > 1;
 
+/** 这几格都在地图上吗（放不下的地方也能摆，但不能摆到地图外面去） */
+export function onMap(state: GameState, seat: Seat, hexes: readonly HexId[]): boolean {
+    const ids = new Set(zooMap(state.players[seat].map).hexes.map((h) => `${h.q},${h.r}`));
+    return hexes.every((h) => ids.has(h));
+}
+
 /** 摆着的那个占哪几格 */
 export const spotHexes = (m: OnePlace): HexId[] | null => (m.spot && m.type ? hexesAt(m.type, m.spot.rot, m.spot.at) : null);
 
-/** 点了地图上一格（已经查过放得下）：多格的摆上去（再点别处就换到别处），1 格的直接放 */
-export function placeOne(m: OnePlace, at: HexId, hexes: HexId[]): boolean {
-    if (m.type && needsConfirm(m.type)) {
+/**
+ * 点了地图上一格：多格的摆上去（再点别处就换到别处），1 格的放得下就直接放。
+ * 放不下的地方也摆上去（12-17 23:48），只是不出确认按钮；ok 是这里放不放得下
+ */
+export function placeOne(m: OnePlace, at: HexId, hexes: HexId[], ok = true): boolean {
+    if ((m.type && needsConfirm(m.type)) || !ok) {
         setMode({ ...m, spot: { at, rot: m.rot } });
         return true;
     }
