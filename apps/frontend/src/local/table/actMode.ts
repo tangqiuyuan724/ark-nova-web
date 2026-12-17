@@ -74,7 +74,15 @@ export type ActMode =
     /** 弃牌：点手牌选够 count 张 */
     | { kind: "discard"; seat: Seat; decision: string; count: number; cards: string[] };
 
-export const useAct = create<{ mode: ActMode | null }>(() => ({ mode: null }));
+/** preX：还没开始行动时，顶上先调好的 X 标记数（开始行动时带进去，然后归零） */
+export const useAct = create<{ mode: ActMode | null; preX: number }>(() => ({ mode: null, preX: 0 }));
+export const setPreX = (preX: number) => useAct.setState({ preX: Math.max(0, preX) });
+/** 拿走先调好的 X（开始行动时用） */
+export function takePreX(): number {
+    const x = useAct.getState().preX;
+    useAct.setState({ preX: 0 });
+    return x;
+}
 export const setAct = (mode: ActMode | null) => useAct.setState({ mode });
 export const clearAct = () => useAct.setState({ mode: null });
 const patch = (p: Partial<ActMode>) => {
@@ -84,10 +92,11 @@ const patch = (p: Partial<ActMode>) => {
 
 /** 点了一张行动卡：开始这个行动（建造走 placeMode，不在这里） */
 export function startAction(seat: Seat, card: Exclude<ActionType, "build">) {
-    if (card === "association") setAct({ kind: "association", seat, x: 0, tasks: [], donate: false, draft: null });
-    if (card === "animals") setAct({ kind: "animals", seat, x: 0, reputation: false, pick: null });
-    if (card === "cards") setAct({ kind: "cards", seat, x: 0, deck: 0, slots: [], snap: false });
-    if (card === "sponsors") setAct({ kind: "sponsors", seat, x: 0 });
+    const x = takePreX();
+    if (card === "association") setAct({ kind: "association", seat, x, tasks: [], donate: false, draft: null });
+    if (card === "animals") setAct({ kind: "animals", seat, x, reputation: false, pick: null });
+    if (card === "cards") setAct({ kind: "cards", seat, x, deck: 0, slots: [], snap: false });
+    if (card === "sponsors") setAct({ kind: "sponsors", seat, x });
 }
 
 export const startXToken = (seat: Seat) => setAct({ kind: "xtoken", seat });

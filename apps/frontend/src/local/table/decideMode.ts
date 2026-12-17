@@ -62,11 +62,11 @@ export function sponsorForMoneyChoices(state: GameState, m: DecideAct): { card: 
 
 /** 工具箱里加减的五样 */
 export const TOOL_NUMBERS = [
-    { op: "money", label: "钱", steps: [-5, -1, 1, 5] },
-    { op: "appeal", label: "吸引力", steps: [-1, 1] },
-    { op: "conservation", label: "保护点", steps: [-1, 1] },
-    { op: "reputation", label: "声望", steps: [-1, 1] },
-    { op: "xTokens", label: "X 标记", steps: [-1, 1] },
+    { op: "money", label: "钱", icon: "money", steps: [-5, -1, 1, 5] },
+    { op: "appeal", label: "吸引力", icon: "appeal", steps: [-1, 1] },
+    { op: "conservation", label: "保护点", icon: "conservation", steps: [-1, 1] },
+    { op: "reputation", label: "声望", icon: "reputation", steps: [-1, 1] },
+    { op: "xTokens", label: "X 标记", icon: "xtoken", steps: [-1, 1] },
 ] as const;
 
 export const valueOf = (state: GameState, seat: Seat, op: (typeof TOOL_NUMBERS)[number]["op"]) => state.players[seat][op];

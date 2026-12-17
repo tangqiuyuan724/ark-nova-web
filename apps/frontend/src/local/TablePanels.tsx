@@ -25,6 +25,8 @@ export function CardThumb({ id, kind = "zoo", label, pick }: { id: string; kind?
     return (
         <figure
             className={`lp-thumb${pick?.ready ? " pickable" : ""}${pick?.on ? " picked" : ""}`}
+            // 不在牌上贴字（M2-6）：点了做什么、多少钱，鼠标停上去在提示里看
+            title={pick?.badge}
             role={can ? "button" : undefined}
             tabIndex={can ? 0 : undefined}
             aria-pressed={can ? Boolean(pick.on) : undefined}
@@ -37,7 +39,6 @@ export function CardThumb({ id, kind = "zoo", label, pick }: { id: string; kind?
             onMouseLeave={() => useZoom.setState({ zoom: null })}
         >
             <ArkCard id={id} kind={kind} />
-            {pick?.badge && <span className="lp-badge">{pick.badge}</span>}
             {label && <figcaption>{label}</figcaption>}
         </figure>
     );
@@ -78,12 +79,7 @@ export function DisplayRow({
     const range = reputationRange(view, seat);
     return (
         <section className="lp-panel" aria-label="展示区">
-            <h2 className="lp-h">
-                展示区
-                <small>
-                    前 {range} 格在<span style={{ color: playerColor(seat) }}>{names[seat]}</span>的声望范围里
-                </small>
-            </h2>
+            {!track && <h2 className="lp-h">展示区</h2>}
             <div className="lp-row lp-row-display">
                 {view.board.display.map((c, i) => (
                     <div key={i} className={`lp-slot${i < range ? " in" : ""}`} style={{ "--who": playerColor(seat) } as React.CSSProperties}>

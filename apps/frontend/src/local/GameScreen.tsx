@@ -2,8 +2,9 @@
 //   顶上导览牌
 //   左边大栏：公共的（展示区、协会板和保护项目、公共信息）在上，某个人的动物园（地图、手牌、打出的牌）在下，
 //             最下面"能做的"（万能按钮，还没搬到桌面上的操作先在这里点）
-//   右边窄栏：分数、每个人的概况（点了看他的动物园）、日志
-import { seatsToAct, toPlayerView, type Seat } from "@ark/engine";
+//   右边窄栏：每个人的概况（点了看他的动物园，分数在卡片上）、日志（M2-6 去掉了单独的分数栏）
+//   做行动时的面板（这次多强、按钮、取消）在顶上那条里（M2-6）
+import { BREAK_TRACK_LENGTH, seatsToAct, toPlayerView, type Seat } from "@ark/engine";
 import { useEffect, useMemo, useState } from "react";
 
 import { playerColor } from "./colors";
@@ -15,13 +16,10 @@ import { SignBar } from "./SignBar";
 import { CardZoom } from "./TablePanels";
 import { PlayerMini, Tableau } from "./table/Pieces";
 import { PublicBoard } from "./table/PublicBoard";
-import { Scores } from "./table/ScoreRace";
 import { TABLE_DECISIONS } from "./table/actMode";
-import { ActPanel, useActingFor } from "./table/ActPanel";
 import { HandDock } from "./table/HandDock";
 import { useKeepDock } from "./table/keepDock";
 import { usePicks } from "./table/picks";
-import { PlacePanel, usePlacingFor } from "./table/PlacePanel";
 import { ZooTable } from "./table/ZooTable";
 import "./table/table.css";
 
@@ -42,8 +40,6 @@ export function GameScreen() {
     useEffect(() => setFocus(null), [actor, viewer]);
     const seat = focus ?? (viewer !== "all" ? viewer : (actor ?? state.turn ?? state.turnOrder[0]));
     const me = view.players[seat];
-    const placing = usePlacingFor(seat, actor);
-    const doing = useActingFor(seat, actor);
     // 展示区、手牌里能点的牌（只看真实局面：视图里别人的手牌是背面）
     const picks = usePicks(state, seat, actor);
     const keep = useKeepDock(state, seat, actor);
@@ -78,62 +74,44 @@ export function GameScreen() {
                         <div className="da-zoo">
                             <h2 className="lp-h">
                                 <span style={{ color }}>{names[seat]}</span>的动物园
-                                {seat !== actor && actor !== null && <small>现在是{names[actor]}操作；点右边的名字换着看</small>}
                             </h2>
                             <ZooTable state={state} view={view} seat={seat} actor={actor} color={color} />
                         </div>
                         <div className="da-side">
-                            {placing ? (
-                                <PlacePanel state={state} seat={seat} />
-                            ) : (
-                                <>
-                                    {doing && <ActPanel state={state} />}
-                                    <Tableau p={me} scale={0.22} />
-                                </>
-                            )}
+                            <Tableau p={me} />
                         </div>
                     </section>
 
                     <details className="da-dev" key={needList ? "need" : "free"} open={needList}>
-                        <summary>全部走法（试规则用；平常都在桌面上点，不用打开）</summary>
+                        <summary>全部走法（试规则用）</summary>
                         <MovesPanel state={state} actor={actor} names={names} />
                     </details>
                 </div>
 
                 <aside className="da-aside">
                     <section className="lp-panel">
-                        <h2 className="lp-h">
-                            分数<small>到 100 触发结束</small>
-                        </h2>
-                        <Scores view={view} names={names} />
-                    </section>
-                    <section className="lp-panel">
                         <PlayerMini view={view} names={names} focus={seat} onPick={setFocus} />
-                        {acting.length > 0 && (
-                            <p className="lp-hint da-acting">
-                                要操作的：
-                                {viewer === "all" && acting.length > 1
-                                    ? acting.map((s) => (
-                                          <button
-                                              key={s}
-                                              className={`lp-pill${s === actor ? " on" : ""}`}
-                                              style={{ "--who": playerColor(s) } as React.CSSProperties}
-                                              onClick={() => pickActor(s)}
-                                              aria-pressed={s === actor}
-                                              title={`替${names[s]}操作`}
-                                          >
-                                              {names[s]}
-                                          </button>
-                                      ))
-                                    : acting.map((s) => names[s]).join("、")}
-                                {viewer === "all" && acting.length > 1 && <small>大家同时做的，点名字换人</small>}
+                        {viewer === "all" && acting.length > 1 && (
+                            <p className="da-acting" aria-label="替谁操作">
+                                {acting.map((s) => (
+                                    <button
+                                        key={s}
+                                        className={`lp-pill${s === actor ? " on" : ""}`}
+                                        style={{ "--who": playerColor(s) } as React.CSSProperties}
+                                        onClick={() => pickActor(s)}
+                                        aria-pressed={s === actor}
+                                        title={`替${names[s]}操作（大家同时做的）`}
+                                    >
+                                        {names[s]}
+                                    </button>
+                                ))}
                             </p>
                         )}
                     </section>
                     <LogPanel names={names} />
                 </aside>
             </div>
-            <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} finalPick={picks.final} keep={keep} />
+            <HandDock p={me} name={names[seat]} color={color} pick={picks.hand} finalPick={picks.final} keep={keep} breakAt={BREAK_TRACK_LENGTH[view.options.playerCount] - view.board.breakRemaining} breakTotal={BREAK_TRACK_LENGTH[view.options.playerCount]} />
             <CardZoom />
             {ended && showResult && <ResultSheet result={state.result!} names={names} onClose={() => setShowResult(false)} />}
         </>

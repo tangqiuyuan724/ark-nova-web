@@ -9,6 +9,7 @@ import { BREAK_TRACK_LENGTH, REPUTATION_BONUSES, type BonusTile, type GameState,
 import type { Names } from "../describe";
 import { BONUS_TILE_IMG, BONUS_TILE_LABEL, MAP_BONUS_LABEL } from "../labels";
 import type { Hot } from "./AssocBoard";
+import { Ico, type IconName } from "./Icon";
 import { CUBE_SPRITE, CYLINDER_SPRITE, Sprite, SpriteImg } from "./sprites";
 
 // ---------- 声望轨 ----------
@@ -16,13 +17,13 @@ import { CUBE_SPRITE, CYLINDER_SPRITE, Sprite, SpriteImg } from "./sprites";
 /** 每格展示区对着哪几格声望 */
 export const REPUTATION_SEGMENTS: readonly (readonly number[])[] = [[0, 1], [2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15]];
 
-/** 声望奖励的一个字（鼠标停上去看全名） */
-const REP_BONUS_SHORT: Record<string, string> = {
-    upgrade: "升",
-    worker: "工",
-    conservation1: "保",
-    xToken: "X",
-    cardInRange: "牌",
+/** 声望奖励的图标（鼠标停上去看全名） */
+const REP_BONUS_ICON: Record<string, IconName> = {
+    upgrade: "upgrade-card",
+    worker: "add-worker",
+    conservation1: "conservation",
+    xToken: "xtoken",
+    cardInRange: "take-in-range",
 };
 
 /** 展示区第 slot 格上面那一段 */
@@ -34,8 +35,11 @@ export function RepSegment({ view, slot, names }: { view: GameState; slot: numbe
                 const bonus = REPUTATION_BONUSES[r];
                 return (
                     <div key={r} className={`rt-cell${r >= 10 ? " hi" : ""}`} title={bonus ? `声望 ${r}：${MAP_BONUS_LABEL[bonus]}` : `声望 ${r}`}>
-                        <span className="rt-n lp-num">{r}</span>
-                        {bonus && <span className="rt-bonus">{REP_BONUS_SHORT[bonus] ?? "★"}</span>}
+                        {/* 左边一列：数字，下面是奖励；右边：在这一格的人的方块（M2-6） */}
+                        <span className="rt-left">
+                            <span className="rt-n lp-num">{r}</span>
+                            {bonus && REP_BONUS_ICON[bonus] && <Ico name={REP_BONUS_ICON[bonus]} size={13} />}
+                        </span>
                         <span className="rt-cubes">
                             {who.map((s) => (
                                 <SpriteImg key={s} sheet={CUBE_SPRITE} index={s} size={13} title={`${names[s]}：声望 ${r}`} />
@@ -139,7 +143,7 @@ export function BreakTrack({ view, names }: { view: GameState; names: Names }) {
     const called = view.board.breakCalledBy;
     return (
         <div className="bt" aria-label="休息轨">
-            <span className="bt-label">休息轨</span>
+            <Ico name="break" size={22} title="休息轨" />
             <ol className="bt-cells">
                 {Array.from({ length: total + 1 }, (_, i) => (
                     <li key={i} className={`${i < at ? "past" : ""}${i === at ? " now" : ""}${i === total ? " end" : ""}`} title={i === total ? "终点：休息" : `第 ${i} 格`}>
@@ -147,7 +151,9 @@ export function BreakTrack({ view, names }: { view: GameState; names: Names }) {
                     </li>
                 ))}
             </ol>
-            <span className="bt-text">{called !== null ? `到终点了，${names[called]}叫的休息` : `还差 ${view.board.breakRemaining} 格`}</span>
+            <b className="bt-text lp-num" title={called !== null ? `${names[called]}叫的休息` : `还差 ${view.board.breakRemaining} 格`}>
+                {called !== null ? names[called] : view.board.breakRemaining}
+            </b>
         </div>
     );
 }

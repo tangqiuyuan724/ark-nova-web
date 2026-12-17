@@ -23,7 +23,7 @@ export function useKeepDock(state: GameState, seat: Seat, actor: Seat | null): K
     const move = keepMove(m);
     const err = m.picked.length === d.keep ? validateMove(state, actor, move) : null;
     return {
-        title: `开局：从发的 ${d.options.length} 张里留 ${d.keep} 张（选了 ${m.picked.length} / ${d.keep}）`,
+        title: `开局留 ${d.keep} 张：${m.picked.length} / ${d.keep}`,
         ids: d.options,
         pick: (card) => {
             const on = m.picked.includes(card);

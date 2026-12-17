@@ -67,13 +67,6 @@ export const BONUS_TILE_IMG: Record<BonusTile, string> = {
     sponsorMoney: "sponsor-money",
 };
 
-/** 大学的短名字（协会板上放不下长的） */
-export const UNIVERSITY_SHORT: Record<UniversityId, string> = {
-    handLimit: "手牌上限 5\n+1 声望",
-    science2: "2 个科研",
-    science1reputation2: "1 个科研\n+2 声望",
-};
-
 /** 保护项目条件里的图标（项目牌的 tag） */
 export function tagLabel(tag: Tag): string {
     const special: Record<string, string> = {

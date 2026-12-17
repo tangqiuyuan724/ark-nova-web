@@ -27,7 +27,7 @@ export interface CardPick {
     ready: boolean;
     /** 选中了（描深一点、有底色） */
     on?: boolean;
-    /** 角上的小字：多少钱、几级 */
+    /** 点了做什么、多少钱、几级（不贴在牌上，鼠标停上去在提示里看，M2-6） */
     badge?: string;
     onClick?: () => void;
 }
@@ -68,10 +68,8 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
             const pickOf = (from: Pick["from"], card: string): CardPick | null => {
                 const c = choices.find((x) => x.card === card && x.from === from);
                 if (!c) return null;
-                const level = sponsorById(card)!.strength;
                 return {
                     ready: true,
-                    badge: `${level} 级${typeof from === "number" ? `，+${from + 1} 元` : ""}`,
                     onClick: () => {
                         if (c.building) {
                             const decision = m.kind === "playSponsor" ? { id: m.decision, kind: "playSponsor" as const } : undefined;

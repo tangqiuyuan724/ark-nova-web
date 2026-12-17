@@ -7,8 +7,9 @@
 import { CONTINENT_TAGS, DONATION_COSTS, type AssociationTaskType, type ContinentTag, type GameState, type Seat, type UniversityId } from "@ark/engine";
 
 import type { Names } from "../describe";
-import { CONTINENT_LABEL, UNIVERSITY_LABEL, UNIVERSITY_SHORT } from "../labels";
-import { Sprite, WORKER_SPRITE } from "./sprites";
+import { CONTINENT_LABEL, UNIVERSITY_LABEL } from "../labels";
+import { Ico } from "./Icon";
+import { CUBE_SPRITE, Sprite, WORKER_SPRITE } from "./sprites";
 
 const W = 3335;
 const H = 986;
@@ -35,18 +36,11 @@ const ZOO_AT: Record<ContinentTag, [number, number]> = {
     africa: [613 * S, 240 * S],
     australia: [781 * S, 240 * S],
 };
-const ZOO_COLOR: Record<ContinentTag, string> = {
-    americas: "#C9A86A",
-    europe: "#6FB7D9",
-    asia: "#7CC9A6",
-    africa: "#9BCB57",
-    australia: "#A57BC4",
-};
 const ZOO_R = 64 * S;
 const UNI_AT: Record<UniversityId, [number, number]> = {
-    handLimit: [1090 * S, 95 * S],
-    science2: [962 * S, 243 * S],
-    science1reputation2: [1160 * S, 243 * S],
+    handLimit: [1090 * S, 88 * S],
+    science2: [973 * S, 238 * S],
+    science1reputation2: [1163 * S, 238 * S],
 };
 const UNI_R = 62 * S;
 /** 捐赠格：左边一列（2 人局挡住）、右边一列，从上往下；最后一个是 ∞（之后每次 12 元） */
@@ -78,7 +72,7 @@ export interface AssocHot {
     donate?: Hot | null;
 }
 
-export function AssocBoard({ view, names, hot }: { view: GameState; names: Names; hot?: AssocHot }) {
+export function AssocBoard({ view, names, hot, donors }: { view: GameState; names: Names; hot?: AssocHot; donors?: readonly Seat[] }) {
     const b = view.board;
     const n = view.options.playerCount;
     const next = donationCell(n, b.donations);
@@ -90,13 +84,11 @@ export function AssocBoard({ view, names, hot }: { view: GameState; names: Names
             {/* 捐赠：捐过的盖上，下一次的描黄边 */}
             {Array.from({ length: Math.min(b.donations, DONATION_COSTS[n as 2 | 3 | 4].length) }, (_, i) => {
                 const [x, y] = donationCell(n, i);
-                return (
-                    <g key={i} className="ab-donated">
-                        <circle cx={x} cy={y} r={34 * S} />
-                        <text x={x} y={y + 6}>
-                            已捐
-                        </text>
-                    </g>
+                const who = donors?.[i];
+                return who !== undefined ? (
+                    <Sprite key={i} sheet={CUBE_SPRITE} index={who} x={x - 34 * S} y={y - 34 * S} size={68 * S} title={`${names[who]}捐的`} />
+                ) : (
+                    <circle key={i} className="ab-donated" cx={x} cy={y} r={30 * S} />
                 );
             })}
             {b.donations >= DONATION_COSTS[n as 2 | 3 | 4].length && (
@@ -112,15 +104,8 @@ export function AssocBoard({ view, names, hot }: { view: GameState; names: Names
                 const here = b.partnerZoos.includes(c);
                 return (
                     <g key={c}>
-                        {here && (
-                            <g className="ab-tile">
-                                <circle cx={x} cy={y} r={ZOO_R * 0.92} fill={ZOO_COLOR[c]} />
-                                <text x={x} y={y + 14}>
-                                    {CONTINENT_LABEL[c]}
-                                </text>
-                            </g>
-                        )}
-                        <HotCircle cx={x} cy={y} r={ZOO_R} hot={hot?.zoo?.(c)} label={`伙伴动物园：${CONTINENT_LABEL[c]}`} />
+                        {here && <ZooTile c={c} x={x} y={y} />}
+                        <HotShape shape="zoo" x={x} y={y} hot={hot?.zoo?.(c)} label={`伙伴动物园：${CONTINENT_LABEL[c]}`} />
                     </g>
                 );
             })}
@@ -129,20 +114,10 @@ export function AssocBoard({ view, names, hot }: { view: GameState; names: Names
             {(Object.keys(UNI_AT) as UniversityId[]).map((u) => {
                 const [x, y] = UNI_AT[u];
                 const here = b.universities.includes(u);
-                const lines = UNIVERSITY_SHORT[u].split("\n");
                 return (
                     <g key={u}>
-                        {here && (
-                            <g className="ab-tile ab-uni">
-                                <circle cx={x} cy={y} r={UNI_R * 0.92} />
-                                {lines.map((l, i) => (
-                                    <text key={i} x={x} y={y + 12 + (i - (lines.length - 1) / 2) * 52}>
-                                        {l}
-                                    </text>
-                                ))}
-                            </g>
-                        )}
-                        <HotCircle cx={x} cy={y} r={UNI_R} hot={hot?.uni?.(u)} label={UNIVERSITY_LABEL[u]} />
+                        {here && <UniTile u={u} x={x} y={y} />}
+                        <HotShape shape="uni" x={x} y={y} hot={hot?.uni?.(u)} label={UNIVERSITY_LABEL[u]} />
                     </g>
                 );
             })}
@@ -201,6 +176,38 @@ function HotCircle({ cx, cy, r, hot, label, className = "" }: { cx: number; cy: 
     );
 }
 
+/** 能拿的伙伴动物园、大学：照板块的外形描边（M2-6，原来是圆圈） */
+function HotShape({ shape, x, y, hot, label }: { shape: "zoo" | "uni"; x: number; y: number; hot?: Hot | null; label: string }) {
+    if (!hot) return null;
+    const common = {
+        className: `ab-hot ab-hot-shape${hot.on ? " on" : ""}`,
+        role: "button",
+        tabIndex: 0,
+        "aria-pressed": hot.on,
+        "aria-label": hot.title ?? label,
+        onClick: hot.onClick,
+        onKeyDown: (e: React.KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), hot.onClick()),
+    };
+    if (shape === "zoo") {
+        const w = ZOO_TILE_W;
+        const h = w * 0.8;
+        return (
+            <svg x={x - w / 2} y={y - h / 2} width={w} height={h} viewBox="-3 -3 106 86" overflow="visible">
+                <polygon points={ZOO_SHAPE} {...common}>
+                    <title>{hot.title ?? label}</title>
+                </polygon>
+            </svg>
+        );
+    }
+    const w = UNI_TILE_W;
+    const h = UNI_TILE_H;
+    return (
+        <polygon points={housePoints(w, h, 0)} transform={`translate(${x - w / 2} ${y - h / 2})`} {...common}>
+            <title>{hot.title ?? label}</title>
+        </polygon>
+    );
+}
+
 /** 一项任务下面的工人：谁放了几个画几个，挤不下就叠着 */
 function Workers({ view, task, names }: { view: GameState; task: AssociationTaskType; names: Names }) {
     const box = WORKER_BOX[task];
@@ -214,6 +221,93 @@ function Workers({ view, task, names }: { view: GameState; task: AssociationTask
             {list.map((s, i) => (
                 <Sprite key={i} sheet={WORKER_SPRITE} index={s} x={x0 + i * step} y={box.y + box.h - size} size={size} title={`${names[s]}的工人`} />
             ))}
+        </g>
+    );
+}
+
+// ---------- 板块（M2-6 重画：都用 SVG 画，形状照实物，大小可以贴合协会板、地图上的阴影框） ----------
+
+/** 伙伴动物园板块的外形：从图集里亚洲那块的轮廓描下来的（宽 100、高 80，上面两只"耳朵"、下面 U 形） */
+const ZOO_SHAPE =
+    "25.6,0 0,25.6 0,26.7 13.9,41.1 15.6,44.4 17.2,55.6 20,62.2 23.9,67.8 29.4,72.8 36.1,76.7 43.3,78.9 56.1,79.4 62.8,77.8 69.4,74.4 77.2,67.2 79.4,63.9 82.8,56.1 83.9,48.3 85.6,43.3 87.8,40 96.7,31.1 99.4,25.6 73.9,0.6 60,13.3 57.8,12.2 52.2,12.2 51.7,11.7 38.3,12.8";
+
+/** 板块颜色：照协会板上印的（和卡上大洲图标的颜色一样） */
+const ZOO_COLOR: Record<ContinentTag, string> = {
+    americas: "#f39a3c",
+    europe: "#79c3ea",
+    asia: "#9fd89a",
+    africa: "#f1d548",
+    australia: "#ee4b5b",
+};
+const BADGE: Record<ContinentTag, string> = { africa: "Africa", americas: "Americas", asia: "Asia", australia: "Australia", europe: "Europe" };
+
+const ZOO_TILE_W = ZOO_R * 2.6;
+const UNI_TILE_W = UNI_R * 2.65;
+const UNI_TILE_H = UNI_R * 1.78;
+
+/** 大学板块的房子外形：屋顶占三成多；inset 是描边往里缩的量 */
+const housePoints = (w: number, h: number, inset: number, roofK = 0.36) => {
+    const roof = h * roofK;
+    return `${w / 2},${inset} ${w - inset},${roof} ${w - inset},${h - inset} ${inset},${h - inset} ${inset},${roof}`;
+};
+
+export function ZooTile({ c, x, y, w = ZOO_TILE_W }: { c: ContinentTag; x: number; y: number; w?: number }) {
+    const h = w * 0.8;
+    return (
+        <svg x={x - w / 2} y={y - h / 2} width={w} height={h} viewBox="-3 -3 106 86" className="ab-zoo" overflow="visible">
+            <title>伙伴动物园：{CONTINENT_LABEL[c]}</title>
+            <polygon points={ZOO_SHAPE} fill={ZOO_COLOR[c]} stroke="#1f2d36" strokeWidth={2.6} strokeLinejoin="round" />
+            <circle cx={50} cy={43} r={25} fill="#fff" />
+            <foreignObject x={29} y={22} width={42} height={42}>
+                <span className="badge-icon ab-zoo-badge" data-type={BADGE[c]} />
+            </foreignObject>
+        </svg>
+    );
+}
+
+/**
+ * 大学板块：房子形状（屋顶占三成多），淡蓝底、深蓝边，里面照板上印的：
+ * 手牌上限 5 + 1 声望；2 个科研；1 个科研 + 2 声望。w、h 给多大就画多大（协会板上扁一点，地图上方一点）
+ */
+export function UniTile({ u, x, y, w = UNI_TILE_W, h = UNI_TILE_H, roofK = 0.36 }: { u: UniversityId; x: number; y: number; w?: number; h?: number; roofK?: number }) {
+    const roof = h * roofK;
+    const sw = Math.max(6, w * 0.025);
+    const pts = housePoints(w, h, sw, roofK);
+    const icon = Math.min(h * 0.44, w * 0.34);
+    const science = <span className="badge-icon" data-type="Science" style={{ width: icon, height: icon, borderRadius: "50%" }} />;
+    return (
+        <g transform={`translate(${x - w / 2} ${y - h / 2})`} className="ab-uni-tile">
+            <title>{UNIVERSITY_LABEL[u]}</title>
+            <defs>
+                <linearGradient id="uni-g" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#f4faff" />
+                    <stop offset="1" stopColor="#c6e0f2" />
+                </linearGradient>
+            </defs>
+            <polygon points={pts} fill="url(#uni-g)" stroke="#24364f" strokeWidth={sw} strokeLinejoin="round" />
+            <polyline points={`${sw * 3},${roof + sw} ${w / 2},${sw * 3.2} ${w - sw * 3},${roof + sw}`} fill="none" stroke="#24364f" strokeOpacity={0.25} strokeWidth={sw * 0.6} />
+            <foreignObject x={0} y={roof} width={w} height={h - roof - sw}>
+                <div className="ab-uni-in">
+                    {u === "handLimit" && (
+                        <>
+                            <Ico name="hand" size={icon} n={5} />
+                            <Ico name="reputation" size={icon} n={1} />
+                        </>
+                    )}
+                    {u === "science2" && (
+                        <>
+                            {science}
+                            {science}
+                        </>
+                    )}
+                    {u === "science1reputation2" && (
+                        <>
+                            {science}
+                            <Ico name="reputation" size={icon} n={2} />
+                        </>
+                    )}
+                </div>
+            </foreignObject>
         </g>
     );
 }

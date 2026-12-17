@@ -19,8 +19,11 @@ import {
 } from "@ark/engine";
 import { create } from "zustand";
 
+import { takePreX } from "./actMode";
+
 export type PlaceMode =
-    | { kind: "build"; seat: Seat; x: number; planned: BuildSpec[]; type: BuildingType | null; rot: number }
+    /** anchors：每个"这次造的"放在哪格、哪个方向（确定前还能再转，M2-6） */
+    | { kind: "build"; seat: Seat; x: number; planned: BuildSpec[]; anchors: { at: HexId; rot: number }[]; type: BuildingType | null; rot: number }
     | { kind: "free"; seat: Seat; decision: string; type: BuildingType; rot: number }
     /**
      * 打一张带独特建筑的赞助商牌，接着放它的建筑。从赞助商行动来的带 x；从决定来的（再打一张、奖励板块付钱打）带 decision
@@ -45,7 +48,7 @@ const setMode = (mode: PlaceMode | null) => usePlace.setState({ mode });
 export const clearPlace = () => usePlace.setState({ mode: null, hover: null });
 
 export function startBuild(seat: Seat) {
-    setMode({ kind: "build", seat, x: 0, planned: [], type: null, rot: 0 });
+    setMode({ kind: "build", seat, x: takePreX(), planned: [], anchors: [], type: null, rot: 0 });
 }
 
 export function startFree(seat: Seat, decision: string, size: number) {
@@ -80,14 +83,42 @@ export function rotate(step = 1) {
 
 export function unplan(i: number) {
     const m = usePlace.getState().mode;
-    if (m?.kind === "build") setMode({ ...m, planned: m.planned.filter((_, j) => j !== i) });
+    if (m?.kind === "build") setMode({ ...m, planned: m.planned.filter((_, j) => j !== i), anchors: m.anchors.filter((_, j) => j !== i) });
 }
 
-export function plan(spec: BuildSpec, buildII: boolean) {
+export function plan(spec: BuildSpec, buildII: boolean, at: HexId, rot: number) {
     const m = usePlace.getState().mode;
     if (m?.kind !== "build") return;
     // I 面只能造一个：新选的替掉原来的；II 面接着加，加完回到"选建筑"
-    setMode({ ...m, planned: buildII ? [...m.planned, spec] : [spec], type: buildII ? null : m.type });
+    const anchor = { at, rot };
+    setMode({
+        ...m,
+        planned: buildII ? [...m.planned, spec] : [spec],
+        anchors: buildII ? [...m.anchors, anchor] : [anchor],
+        type: buildII ? null : m.type,
+    });
+}
+
+/**
+ * 已经放上去、还没确定的第 i 个建筑转一下：锚点那格不动，换到下一个能放的方向（整条建造指令问引擎）。
+ * 哪个方向都放不下就不动，返回 false
+ */
+export function rotatePlanned(state: GameState, i: number): boolean {
+    const m = usePlace.getState().mode;
+    if (m?.kind !== "build" || !m.planned[i]) return false;
+    const { at, rot } = m.anchors[i];
+    const type = m.planned[i].building;
+    const n = shapesOf(type).length;
+    for (let k = 1; k < n; k++) {
+        const r = (rot + k) % n;
+        const hexes = hexesAt(type, r, at);
+        const planned = m.planned.map((b, j) => (j === i ? { building: type, hexes } : b));
+        if (validateMove(state, m.seat, { t: "build", x: m.x, builds: planned }) === null) {
+            setMode({ ...m, planned, anchors: m.anchors.map((a, j) => (j === i ? { at, rot: r } : a)) });
+            return true;
+        }
+    }
+    return false;
 }
 
 // ---------- 形状和位置 ----------

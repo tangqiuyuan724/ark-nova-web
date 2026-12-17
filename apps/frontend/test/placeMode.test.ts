@@ -3,7 +3,7 @@ import { BUILDABLE_TYPES, BUILDINGS, candidatePlacements, createGame, isKeepDeci
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { hexCenter } from "../src/local/table/geometry";
-import { clearPlace, hexAtPixel, hexesAt, legalSpots, plan, rotate, shapesOf, startBuild, startFree, usePlace } from "../src/local/table/placeMode";
+import { clearPlace, hexAtPixel, hexesAt, legalSpots, plan, rotate, rotatePlanned, shapesOf, startBuild, startFree, usePlace } from "../src/local/table/placeMode";
 
 function started(): GameState {
     let s = createGame({ playerCount: 2 }, "place");
@@ -72,15 +72,45 @@ describe("能放的地方", () => {
         s.players[seat].money = 50;
         startBuild(seat);
         const first = legalSpots(s, { ...usePlace.getState().mode!, type: "enclosure1", rot: 0 } as never)[0];
-        plan({ building: "enclosure1", hexes: first }, true);
+        plan({ building: "enclosure1", hexes: first }, true, first[0], 0);
         const m = usePlace.getState().mode!;
         expect(m.kind === "build" && m.planned).toHaveLength(1);
         expect(m.type).toBeNull(); // II 面放完一个回到"选建筑"
         const next = legalSpots(s, { ...m, type: "kiosk", rot: 0 } as never);
         expect(next.every((h) => !h.includes(first[0]))).toBe(true);
-        plan({ building: "kiosk", hexes: next[0] }, false); // I 面：换掉
+        plan({ building: "kiosk", hexes: next[0] }, false, next[0]?.[0] ?? "0,0", 0); // I 面：换掉
         const m2 = usePlace.getState().mode!;
         expect(m2.kind === "build" && m2.planned.map((b) => b.building)).toEqual(["kiosk"]);
+    });
+
+    it("放好还没确定的建筑能转：锚点不动，换到下一个能放的方向（M2-6）", () => {
+        const s = started();
+        const seat = s.turn!;
+        s.players[seat].money = 50;
+        s.players[seat].actionSlots.find((c) => c.type === "build")!.upgraded = true;
+        startBuild(seat);
+        const m0 = { ...usePlace.getState().mode!, type: "enclosure2" as const, rot: 0 };
+        // 找一个至少两个方向都能放的锚点
+        const n = shapesOf("enclosure2").length;
+        let at: string | null = null;
+        for (const spot of legalSpots(s, m0 as never)) {
+            const a = spot.find((h) => hexesAt("enclosure2", 0, h).join() === spot.join())!;
+            const ok = Array.from({ length: n }, (_, r) => r).filter(
+                (r) => validateMove(s, seat, { t: "build", x: 0, builds: [{ building: "enclosure2", hexes: hexesAt("enclosure2", r, a) }] }) === null,
+            );
+            if (ok.length >= 2 && ok[0] === 0) {
+                at = a;
+                break;
+            }
+        }
+        expect(at).not.toBeNull();
+        plan({ building: "enclosure2", hexes: hexesAt("enclosure2", 0, at!) }, true, at!, 0);
+        expect(rotatePlanned(s, 0)).toBe(true);
+        const m = usePlace.getState().mode!;
+        if (m.kind !== "build") throw new Error();
+        expect(m.anchors[0].rot).not.toBe(0);
+        expect(m.planned[0].hexes).toContain(at);
+        expect(validateMove(s, seat, { t: "build", x: 0, builds: m.planned })).toBeNull();
     });
 
     it("免费饲养区：建筑固定是那个格数的饲养区，指令是回答那个决定", () => {

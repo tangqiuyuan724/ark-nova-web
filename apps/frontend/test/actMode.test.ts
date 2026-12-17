@@ -10,6 +10,7 @@ import {
     clearAct,
     modeForDecision,
     setAct,
+    setPreX,
     snapSlots,
     sponsorChoices,
     startAction,
@@ -133,6 +134,13 @@ describe("指令的样子", () => {
         expect((useAct.getState().mode as { cards: string[] }).cards).toEqual(["a", "b"]);
         toggleDiscard("a");
         expect((useAct.getState().mode as { cards: string[] }).cards).toEqual(["b"]);
+    });
+
+    it("顶上先调好的 X 标记带进行动，然后归零（M2-6）", () => {
+        setPreX(2);
+        startAction(0, "sponsors");
+        expect(useAct.getState().mode).toMatchObject({ kind: "sponsors", x: 2 });
+        expect(useAct.getState().preX).toBe(0);
     });
 
     it("点行动卡开始：动物、卡牌、赞助商各进自己的模式，X 从 0 开始", () => {

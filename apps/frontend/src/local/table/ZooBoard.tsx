@@ -5,14 +5,28 @@ import { BUILDINGS, zooMap, type ActionType, type PlacedBuilding, type PlayerSta
 import { forwardRef, type ReactNode, type SVGProps } from "react";
 
 import { ACTION_LABEL, buildingLabel } from "../labels";
-import type { Hot } from "./AssocBoard";
+import { UniTile, ZooTile, type Hot } from "./AssocBoard";
+import { Ico } from "./Icon";
+import { CUBE_SPRITE, Sprite, SpriteImg, WORKER_SPRITE } from "./sprites";
 import { ATLAS, artFor, atlasCenter } from "./buildingArt";
 import { ACTION_SLOT_TOP, ACTION_SLOT_W, ACTION_SLOT_X, hexCenter, hexPoints, LEFT_SPACES, MAP_H, MAP_W } from "./geometry";
+
+/** 右边橙色那一栏三个工人格的中心（地图 A 的原图像素；下标 0 是最下面那格，先拿走的） */
+const WORKER_SPACE_X = 3786;
+const WORKER_SPACES = [1740, 1450, 1150];
+/** 伙伴动物园那一栏 4 格、大学那一栏 3 格的中心（地图 A；下标 0 是最下面那格） */
+const PARTNER_ZOO_X = 2945;
+const PARTNER_ZOO_Y = [1530, 1220, 790, 475];
+// 大学空位（房子形阴影框）的中心，从地图图片上量的：宽 ~375、高 ~262、屋顶占 ~0.27
+const UNIVERSITY_X = 3427;
+const UNIVERSITY_Y = [1755, 1466, 1176];
 
 const CARD_W = 700;
 const CARD_H = (CARD_W * 410) / 295;
 /** 行动卡露出来的高度：整张都露（你 12-17 说的，下半截写着这张卡怎么用） */
 const CARD_SHOW = CARD_H;
+/** 行动卡下面写强度的那一条有多高 */
+const STR_ROW = 230;
 
 function kindOf(b: PlacedBuilding): string {
     const info = BUILDINGS[b.type];
@@ -36,6 +50,10 @@ export interface ZooBoardProps {
     onCard?: (type: ActionType) => void;
     /** 正在用哪张行动卡（描边） */
     cardOn?: ActionType | null;
+    /** 行动卡下面写的强度（算上 X 标记）；不给就写卡的位置（1~5） */
+    cardStrength?: (type: ActionType) => number;
+    /** 强度里算上了 X 标记：数字换太阳黄 */
+    cardBoosted?: (type: ActionType) => boolean;
     /** 正在做 X 标记行动：能点的卡换一种颜色描边 */
     xMode?: boolean;
     /** 支持保护项目时，地图左边哪个标记能点（拿哪个） */
@@ -43,9 +61,10 @@ export interface ZooBoardProps {
     svgProps?: SVGProps<SVGSVGElement>;
 }
 
-export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoard({ p, color, cards = true, title, overlay, cardReady, onCard, cardOn, xMode, tokenHot, svgProps }, ref) {
+export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoard({ p, color, cards = true, title, overlay, cardReady, onCard, cardOn, xMode, tokenHot, cardStrength, cardBoosted, svgProps }, ref) {
     const map = zooMap(p.map);
-    const height = cards ? ACTION_SLOT_TOP + CARD_SHOW : MAP_H;
+    // 行动卡下面再留一条写强度（M2-6）
+    const height = cards ? ACTION_SLOT_TOP + CARD_SHOW + STR_ROW : MAP_H;
     return (
         <svg
             ref={ref}
@@ -62,6 +81,19 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                 <Building key={i} id={`zb-${p.seat}-${i}`} b={b} map={map} />
             ))}
 
+            {/* 特殊饲养区里住的动物：照实物，每占一格放一个自己颜色的方块（动物多大就放几个，M2-6） */}
+            {p.buildings
+                .filter((b) => BUILDINGS[b.type].special)
+                .flatMap((b) => {
+                    const n = p.animals.filter((a) => a.housing === b.type).reduce((sum, a) => sum + a.tokens, 0);
+                    return b.hexes.slice(0, n).map((h) => {
+                        const c = hexCenter(map, h);
+                        return (
+                            <Sprite key={`${b.type}-${h}`} sheet={CUBE_SPRITE} index={p.seat} x={c.x - 55} y={c.y - 55} size={110} title={`${buildingLabel(b.type)}里的动物`} />
+                        );
+                    });
+                })}
+
             {overlay}
 
             {/* 左边还没拿走的玩家标记（拿走一个 = 支持过一次保护项目） */}
@@ -70,7 +102,7 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                 const h = tokenHot?.(i);
                 return (
                     <g key={i}>
-                        <circle className="zb-token" cx={s.x + 40} cy={s.y} r={58} />
+                        <Sprite sheet={CUBE_SPRITE} index={p.seat} x={s.x - 8 - 62} y={s.y - 62} size={124} title="玩家标记（支持保护项目时拿走一个）" />
                         {h && (
                             <circle
                                 className={`ab-hot${h.on ? " on" : ""}`}
@@ -91,24 +123,40 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                 );
             })}
 
+            {/* 右边橙色那一栏：还躺着（不能用）的工人。从最下面那格开始拿走，所以躺着的占上面几格 */}
+            {WORKER_SPACES.map((y, i) =>
+                i + 1 > WORKER_SPACES.length - p.workers.lying ? (
+                    <Sprite key={i} sheet={WORKER_SPRITE} index={p.seat} x={WORKER_SPACE_X - 95} y={y - 105} size={190} title="还没唤醒的工人" />
+                ) : null,
+            )}
+
+            {/* 拿到的伙伴动物园、大学：放在地图右边那两栏，从最下面那格往上放（M2-6） */}
+            {p.partnerZoos.map((c, i) => (
+                <ZooTile key={c} c={c} x={PARTNER_ZOO_X} y={PARTNER_ZOO_Y[i]} w={370} />
+            ))}
+            {p.universities.map((u, i) => (
+                <UniTile key={u} u={u} x={UNIVERSITY_X} y={UNIVERSITY_Y[i]} w={372} h={262} roofK={0.27} />
+            ))}
+
             {/* 右上角笔记本：手边的东西 */}
-            <g className="zb-note">
-                <text x={3290} y={440}>
-                    钱 {p.money}
-                </text>
-                <text x={3290} y={590}>
-                    X 标记 {p.xTokens}
-                </text>
-                <text x={3290} y={740}>
-                    工人 {p.workers.active}
-                    <tspan className="zb-note-dim"> / {p.workers.active + p.workers.lying}</tspan>
-                </text>
-            </g>
+            {/* 右上角笔记本：钱、X 标记、工人，数字压在图标上（M2-6） */}
+            <foreignObject x={3270} y={270} width={600} height={570} className="zb-note">
+                <div className="zb-note-box">
+                    <Ico name="money" size={185} n={p.money} title="钱" />
+                    <Ico name="xtoken" size={175} n={p.xTokens} title="X 标记（最多 5 个）" />
+                    <span className="zb-note-worker" title={`能用的工人 ${p.workers.active}`}>
+                        <SpriteImg sheet={WORKER_SPRITE} index={p.seat} size={210} />
+                        <b>{p.workers.active}</b>
+                    </span>
+                </div>
+            </foreignObject>
 
             {cards &&
                 p.actionSlots.map((c, i) => {
                     const x = ACTION_SLOT_X[i] - CARD_W / 2;
                     const ready = cardReady?.(c.type) ?? false;
+                    const n = cardStrength?.(c.type) ?? i + 1;
+                    const boost = cardBoosted?.(c.type) ?? false;
                     return (
                         <g
                             key={c.type}
@@ -133,9 +181,10 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                                 <title>{`${ACTION_LABEL[c.type]}，强度 ${i + 1}${c.upgraded ? "，II 面" : ""}`}</title>
                             </image>
                             <rect x={x} y={ACTION_SLOT_TOP} width={CARD_W} height={CARD_SHOW} rx={40} className="zb-card-ring" />
-                            <circle cx={x + CARD_W - 90} cy={ACTION_SLOT_TOP + 90} r={70} className="zb-str" />
-                            <text x={x + CARD_W - 90} y={ACTION_SLOT_TOP + 92} className="zb-str-n">
-                                {i + 1}
+                            {/* 强度写在卡的正下方，加减 X 标记跟着变（M2-6） */}
+                            <circle cx={x + CARD_W / 2} cy={ACTION_SLOT_TOP + CARD_SHOW + STR_ROW / 2} r={STR_ROW * 0.42} className={`zb-str${boost ? " boost" : ""}`} />
+                            <text x={x + CARD_W / 2} y={ACTION_SLOT_TOP + CARD_SHOW + STR_ROW / 2 + 4} className={`zb-str-n${boost ? " boost" : ""}`}>
+                                {n}
                             </text>
                             {c.multipliers ? (
                                 <text x={x + CARD_W - 90} y={ACTION_SLOT_TOP + 250} className="zb-mult">
