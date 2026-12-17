@@ -67,7 +67,12 @@ step "在服务器上装依赖，切换到新版本，重启游戏服务器"
 remote "set -e
     cd $ARK_ROOT/releases/$release
     ln -sfn $ARK_ROOT/data apps/backend/data          # 存档放在 releases 外面，换版本不会丢
-    npm ci --workspace apps/backend --include-workspace-root --no-audit --no-fund --loglevel=error
+    # 服务器上 npm 用的是国内镜像（npmmirror），新版本的包镜像有时还没同步（12-17 18:35 就缺过 @colyseus/monitor 0.18.8）：
+    # 装不上就改从 npm 官方源再装一次，慢一点但不会缺
+    if ! npm ci --workspace apps/backend --include-workspace-root --no-audit --no-fund --loglevel=error; then
+        echo '国内镜像上缺包，改从 npm 官方源装'
+        npm ci --workspace apps/backend --include-workspace-root --no-audit --no-fund --loglevel=error --registry=https://registry.npmjs.org
+    fi
     chmod -R a+rX $ARK_ROOT/releases/$release         # 跑游戏服务器的普通用户 ark、Caddy 都要能读
     ln -sfn $ARK_ROOT/releases/$release $ARK_ROOT/current
     pm2 startOrReload $ARK_ROOT/current/tools/deploy/ecosystem.config.cjs --update-env
