@@ -1990,3 +1990,26 @@
   min-height: 360px;
   max-height: max(360px, calc(100vh - var(--dock-h) - 80px));
 }
+
+/* 地图上的确认（对勾）：绿底白勾；点不了时灰的（12-17 18:21） */
+.zt-tool.ok circle {
+  fill: var(--leaf);
+  stroke: var(--leaf-deep);
+}
+.zt-tool.ok .zt-tool-ico {
+  stroke: #fff;
+  stroke-width: 14;
+  stroke-linejoin: round;
+}
+.zt-tool.ok:hover circle,
+.zt-tool.ok:focus-visible circle {
+  fill: var(--leaf-deep);
+}
+.zt-tool.off {
+  cursor: not-allowed;
+}
+.zt-tool.off circle,
+.zt-tool.off:hover circle {
+  fill: #c9d3cf;
+  stroke: #9aa8a2;
+}

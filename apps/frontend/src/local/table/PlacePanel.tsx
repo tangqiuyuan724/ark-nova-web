@@ -19,7 +19,7 @@ import { buildingLabel, cardName, RULE_ERROR_TEXT } from "../labels";
 import { send } from "../localGame";
 import { FloatWindow } from "./FloatWindow";
 import { ACTION_ICON, Ico } from "./Icon";
-import { clearPlace, pickType, placeableType, rotate, usePlace, workingRots, type PlaceMode } from "./placeMode";
+import { clearPlace, confirmBuild, pickType, placeableType, rotate, usePlace, workingRots, type PlaceMode } from "./placeMode";
 
 /** 现在是不是在给 seat 放建筑 */
 export function usePlacingFor(seat: Seat, actor: Seat | null): boolean {
@@ -134,7 +134,7 @@ function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<Plac
                     className="lp-btn lp-btn-main"
                     disabled={mode.planned.length === 0 || err !== null}
                     title={err ? RULE_ERROR_TEXT[err] : undefined}
-                    onClick={() => send(mode.seat, move) && clearPlace()}
+                    onClick={() => confirmBuild(mode)}
                 >
                     {mode.planned.length === 0 ? "建造" : `建造（${cost} 元）`}
                 </button>

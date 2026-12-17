@@ -20,6 +20,7 @@ import {
 } from "@ark/engine";
 import { create } from "zustand";
 
+import { send } from "../localGame";
 import { takePreX } from "./actMode";
 
 export type PlaceMode =
@@ -93,6 +94,17 @@ export function rotate(step = 1, state?: GameState) {
         if (ok === null || ok.size === 0 || ok.has(r)) break;
     }
     setMode({ ...m, rot: r });
+}
+
+/** 这次造的整条建造指令 */
+export const buildMove = (m: Extract<PlaceMode, { kind: "build" }>): Move => ({ t: "build", x: m.x, builds: m.planned });
+
+/** 确认建造（小窗的"建造"按钮、地图上的对勾都是这个）：发出去，成了就退出放建筑 */
+export function confirmBuild(m: Extract<PlaceMode, { kind: "build" }>): boolean {
+    if (m.planned.length === 0) return false;
+    const ok = send(m.seat, buildMove(m));
+    if (ok) clearPlace();
+    return ok;
 }
 
 export function unplan(i: number) {

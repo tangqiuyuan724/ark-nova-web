@@ -2,10 +2,10 @@
 //  - 轮到你、还没做主行动：五张行动卡描绿边，点一张开始那个行动（cardControls.ts，顶上那一排也能点）
 //  - 放建筑（建造、免费饲养区、赞助商的独特建筑）：虚影跟着鼠标，R 键或小窗上的"转向"按钮转向，能放的位置描叶绿边
 //    （以前滚轮也能转，12-17 13:36 你说去掉：滚轮只用来滚页面）。
-//    虚影、放上去的建筑，最左上那格画绿色小十字：转的时候这格不动。放上去的建筑旁边有转向、取消两个小图标（12-17 18:07）
+//    虚影、放上去的建筑，最左上那格画绿色小十字：转的时候这格不动。放上去的建筑旁边有转向、取消两个小图标（12-17 18:07），最后放的那个旁边还有确认（12-17 18:21）
 //  - 打动物：挑好一张动物以后，能住的饲养区亮起来，点一个就打出去
 //  - 放建筑的面板是能拖的小窗（PlacePanel.tsx），别的行动面板在底部悬浮框的行动栏（ActPanel）
-import { validateMainAction, zooMap, type GameState, type HexId, type Seat, type ZooMapData } from "@ark/engine";
+import { validateMainAction, validateMove, zooMap, type GameState, type HexId, type Seat, type ZooMapData } from "@ark/engine";
 import { useEffect, useMemo, useRef } from "react";
 
 import { send } from "../localGame";
@@ -14,8 +14,8 @@ import { useCardControls } from "./cardControls";
 import { MAP_BONUS_LABEL } from "../labels";
 import { setDraft } from "./assocMode";
 import { hexCenter, hexPoints, MAP_H, MAP_W } from "./geometry";
-import { buildingLabel } from "../labels";
-import { checkAt, clearPlace, hexAtPixel, hexesAt, legalSpots, moveFor, nextPlannedRot, plan, rotate, rotatePlanned, startFree, unplan, usePlace } from "./placeMode";
+import { buildingLabel, RULE_ERROR_TEXT } from "../labels";
+import { buildMove, checkAt, clearPlace, confirmBuild, hexAtPixel, hexesAt, legalSpots, moveFor, nextPlannedRot, plan, rotate, rotatePlanned, startFree, unplan, usePlace } from "./placeMode";
 import { Building, ZooBoard } from "./ZooBoard";
 
 export function ZooTable({ state, view, seat, actor, color }: { state: GameState; view: GameState; seat: Seat; actor: Seat | null; color: string }) {
@@ -162,19 +162,40 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                 active.planned.map((b, i) => {
                     const name = buildingLabel(b.building);
                     const canTurn = nextPlannedRot(state, active, i) !== null;
+                    // 确认（12-17 18:21）：只放在最后放上去的那个建筑旁边，点了就和小窗里的"建造"一样
+                    const last = i === active.planned.length - 1;
                     const at = toolSpot(map, b.hexes);
                     const r = map.layout.size * 0.5;
+                    const tools: React.ReactNode[] = [];
+                    if (last) {
+                        const why = validateMove(state, seat, buildMove(active));
+                        tools.push(
+                            <MapTool key="ok" r={r} label={why ? RULE_ERROR_TEXT[why] : "确认建造"} onClick={() => confirmBuild(active)} ok off={why !== null}>
+                                <path className="zt-tool-ico" d={`M ${-r * 0.4} ${r * 0.02} L ${-r * 0.12} ${r * 0.32} L ${r * 0.42} ${-r * 0.3}`} />
+                            </MapTool>,
+                        );
+                    }
+                    if (canTurn)
+                        tools.push(
+                            <MapTool key="turn" r={r} label={`把${name}转一下`} onClick={() => rotatePlanned(state, i)}>
+                                <path className="zt-tool-ico" d={`M ${-r * 0.42} ${-r * 0.18} A ${r * 0.45} ${r * 0.45} 0 1 1 ${-r * 0.3} ${r * 0.34}`} />
+                                <path className="zt-tool-tip" d={`M ${-r * 0.7} ${-r * 0.42} L ${-r * 0.42} ${-r * 0.06} L ${-r * 0.08} ${-r * 0.32} Z`} />
+                            </MapTool>,
+                        );
+                    tools.push(
+                        <MapTool key="no" r={r} label={`不造${name}了`} onClick={() => unplan(i)} danger>
+                            <path className="zt-tool-ico" d={`M ${-r * 0.36} ${-r * 0.36} L ${r * 0.36} ${r * 0.36} M ${r * 0.36} ${-r * 0.36} L ${-r * 0.36} ${r * 0.36}`} />
+                        </MapTool>,
+                    );
+                    // 竖着排成一列，整列的中间对着建筑的中间
+                    const step = r * 2.3;
                     return (
                         <g key={`t${i}`}>
-                            {canTurn && (
-                                <MapTool x={at.x} y={at.y - r * 1.15} r={r} label={`把${name}转一下`} onClick={() => rotatePlanned(state, i)}>
-                                    <path className="zt-tool-ico" d={`M ${-r * 0.42} ${-r * 0.18} A ${r * 0.45} ${r * 0.45} 0 1 1 ${-r * 0.3} ${r * 0.34}`} />
-                                    <path className="zt-tool-tip" d={`M ${-r * 0.7} ${-r * 0.42} L ${-r * 0.42} ${-r * 0.06} L ${-r * 0.08} ${-r * 0.32} Z`} />
-                                </MapTool>
-                            )}
-                            <MapTool x={at.x} y={canTurn ? at.y + r * 1.15 : at.y} r={r} label={`不造${name}了`} onClick={() => unplan(i)} danger>
-                                <path className="zt-tool-ico" d={`M ${-r * 0.36} ${-r * 0.36} L ${r * 0.36} ${r * 0.36} M ${r * 0.36} ${-r * 0.36} L ${-r * 0.36} ${r * 0.36}`} />
-                            </MapTool>
+                            {tools.map((t, k) => (
+                                <g key={k} transform={`translate(${at.x} ${at.y + (k - (tools.length - 1) / 2) * step})`}>
+                                    {t}
+                                </g>
+                            ))}
                         </g>
                     );
                 })}
@@ -257,19 +278,40 @@ function toolSpot(map: ZooMapData, hexes: readonly HexId[]): { x: number; y: num
     return { x, y };
 }
 
-function MapTool({ x, y, r, label, onClick, danger, children }: { x: number; y: number; r: number; label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }) {
+function MapTool({
+    r,
+    label,
+    onClick,
+    danger,
+    ok,
+    off,
+    children,
+}: {
+    r: number;
+    label: string;
+    onClick: () => void;
+    danger?: boolean;
+    /** 确认：绿底白勾 */
+    ok?: boolean;
+    /** 点不了（比如钱不够）：灰的，鼠标停上去看原因 */
+    off?: boolean;
+    children: React.ReactNode;
+}) {
+    const go = () => {
+        if (!off) onClick();
+    };
     return (
         <g
-            className={`zt-tool${danger ? " danger" : ""}`}
-            transform={`translate(${x} ${y})`}
+            className={`zt-tool${danger ? " danger" : ""}${ok ? " ok" : ""}${off ? " off" : ""}`}
             role="button"
             tabIndex={0}
             aria-label={label}
+            aria-disabled={off || undefined}
             onClick={(e) => {
                 e.stopPropagation();
-                onClick();
+                go();
             }}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onClick())}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go())}
         >
             <title>{label}</title>
             <circle r={r} />

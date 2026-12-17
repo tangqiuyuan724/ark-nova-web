@@ -2,8 +2,10 @@
 import { BUILDABLE_TYPES, BUILDINGS, candidatePlacements, createGame, isKeepDecision, applyMove, validateMove, zooMap, type GameState } from "@ark/engine";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { leaveGame, newGame, setStorage, useLocalGame } from "../src/local/localGame";
+
 import { hexCenter } from "../src/local/table/geometry";
-import { checkAt, clearPlace, hexAtPixel, hexesAt, legalSpots, nextPlannedRot, pickType, placeableType, plan, rotate, rotatePlanned, shapesOf, startBuild, startFree, usePlace, workingRots } from "../src/local/table/placeMode";
+import { checkAt, clearPlace, confirmBuild, hexAtPixel, hexesAt, legalSpots, nextPlannedRot, pickType, placeableType, plan, rotate, rotatePlanned, shapesOf, startBuild, startFree, usePlace, workingRots } from "../src/local/table/placeMode";
 
 function started(): GameState {
     let s = createGame({ playerCount: 2 }, "place");
@@ -192,6 +194,36 @@ describe("12-17 18:07：最左上那格是锚点，只列放得下的", () => {
             expect(nextPlannedRot(s, m, 0)).toBeNull(); // 1 格的只有一个方向
             expect(rotatePlanned(s, 0)).toBe(false);
         }
+    });
+});
+
+describe("地图上的对勾（12-17 18:21）", () => {
+    it("放好以后点对勾：发出建造指令，退出放建筑；没放东西时点了什么都不做", () => {
+        setStorage(null);
+        leaveGame();
+        newGame({ playerCount: 2, names: ["甲", "乙"], seed: "place-ok" });
+        let st = useLocalGame.getState().state!;
+        while (st.phase === "setup") {
+            const d = st.pending.filter(isKeepDecision)[0];
+            st = applyMove(st, d.seat, { t: "keepCards", keep: d.options.slice(0, 4) }).state;
+        }
+        const seat = st.turn!;
+        st.players[seat].money = 50;
+        useLocalGame.setState({ state: st, steps: [] });
+        startBuild(seat);
+        const empty = usePlace.getState().mode!;
+        if (empty.kind !== "build") throw new Error();
+        expect(confirmBuild(empty)).toBe(false);
+        pickType("enclosure1", st);
+        const spot = legalSpots(st, usePlace.getState().mode!)[0];
+        plan({ building: "enclosure1", hexes: spot }, false, spot[0], 0);
+        const m = usePlace.getState().mode!;
+        if (m.kind !== "build") throw new Error();
+        expect(confirmBuild(m)).toBe(true);
+        expect(usePlace.getState().mode).toBeNull();
+        const after = useLocalGame.getState().state!;
+        expect(after.players[seat].buildings.some((b) => b.type === "enclosure1" && b.hexes.join() === spot.join())).toBe(true);
+        leaveGame();
     });
 });
 
