@@ -25,7 +25,7 @@ import {
     type PlayerCount,
     type SponsorPlay,
 } from "../src/ark/index.js";
-import { give, putCard, seeded, started, toDisplay } from "./helpers.js";
+import { give, putCard, seeded, started, toDisplay, walkSeeds } from "./helpers.js";
 
 /** 赞助商卡放在强度 strength 的位置，钱多给一点 */
 function sponsorsAt(strength: number, upgraded = false, n: PlayerCount = 2): GameState {
@@ -331,7 +331,7 @@ describe("手动结算", () => {
 describe("随机走（加上赞助商行动）", () => {
     it.each([2, 3, 4] as PlayerCount[])("%i 人局：随机电脑走 600 步，每步都过不变量，打出过赞助商", (n) => {
         let played = 0;
-        for (const seed of [1, 2]) {
+        for (const seed of walkSeeds([1, 2])) {
             const random = seeded(seed * 53 + n);
             let s = createGame({ playerCount: n }, `sponsor-walk-${n}-${seed}`);
             for (let step = 0; step < 600; step++) {

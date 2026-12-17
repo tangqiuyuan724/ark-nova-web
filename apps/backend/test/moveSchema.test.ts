@@ -13,7 +13,9 @@ function seeded(seed: number) {
 }
 
 describe("指令格式", () => {
-    for (const [n, seed] of [[2, "fmt-a"], [3, "fmt-b"], [4, "fmt-c"]] as [PlayerCount, string][]) {
+    // 平时只打一局 3 人局；ARK_LONG_TESTS=1（npm run test:long）时 2、3、4 人各一局
+    const games = [[2, "fmt-a"], [3, "fmt-b"], [4, "fmt-c"]] as [PlayerCount, string][];
+    for (const [n, seed] of process.env.ARK_LONG_TESTS === "1" ? games : games.slice(1, 2)) {
         it(`${n} 人局随机打完：每一步所有合法走法都能过格式`, () => {
             const random = seeded(n * 31);
             let s = createGame({ playerCount: n, promo: true }, seed);

@@ -311,7 +311,7 @@ describe("GameRoom", () => {
         expect(reply.steps[0].move).toEqual({ t: "keepCards", keep: [HIDDEN, HIDDEN, HIDDEN, HIDDEN] }); // Alice 留了哪几张，Bob 看不到
     }, 20_000);
 
-    it("打到一半服务器重启（房间被关掉）：凭存档建回来，电脑接着走，打完的成绩和存档重放的一样（M3-2）", async () => {
+    it("打到一半服务器重启（房间被关掉）：凭存档建回来，电脑接着走，再走一阵和存档重放的一样（M3-2）", async () => {
         const { room, clients: [alice] } = await roomWith("Za");
         await alice.request("addBot", {});
         await alice.request("start", {});
@@ -353,12 +353,11 @@ describe("GameRoom", () => {
         expect(reply.state!.version).toBe(before);
         expect(reply.steps).toHaveLength(before);
         rr.latest.snap = { state: reply.state!, step: null, you: reply.you };
-        // 接着打完
-        await playSome(back as unknown as typeof alice, rr, rebuilt, () => rebuilt.state.phase === "ended");
-        await tick(20);
-        expect(replay(store.load(code)!).state.result).toEqual(fullOf(rebuilt).result);
-        expect(fullOf(rebuilt).result).not.toBeNull();
+        // 接着走 60 步（以前是打完整局，太慢；打完整局的在下面那个测试里）：局面和存档重放出来的一样
+        await playSome(back as unknown as typeof alice, rr, rebuilt, () => rebuilt.state.version >= before + 60 || rebuilt.state.phase === "ended");
         await back.leave();
+        await tick(20);
+        expect(replay(store.load(code)!).state).toEqual(fullOf(rebuilt));
     }, 180_000);
 
     it("正在进行的对局：开了局、有人在线的才列；关了旁观的只有座位上的人、管理员看得到（M3-2）", async () => {
@@ -388,7 +387,9 @@ describe("GameRoom", () => {
         await expect(colyseus.sdk.create("game", { resume: code, ...join("Ya") })).rejects.toThrow();
     });
 
-    it("随机打完整局（2 个人 + 2 个电脑 + 1 个旁观）：每个人收到的消息里没有他不该知道的牌；存档重放出一样的结果", async () => {
+    // 平时打 200 步就停（12-17 你说测试太慢）；ARK_LONG_TESTS=1（npm run test:long）时打完整局，连终局翻开的牌一起查
+    const LONG = process.env.ARK_LONG_TESTS === "1";
+    it(`随机打${LONG ? "完整局" : " 200 步"}（2 个人 + 2 个电脑 + 1 个旁观）：每个人收到的消息里没有他不该知道的牌；存档重放出一样的结果`, async () => {
         const { room, clients: humans } = await roomWith("Ga", "Gb");
         await humans[0].request("addBot", {});
         await humans[0].request("addBot", {});
@@ -401,7 +402,8 @@ describe("GameRoom", () => {
         // 两个人只照着自己收到的局面走（和网页一样）：在自己的视图上列走法、随机挑一条
         const random = randomFrom(42);
         const deadline = Date.now() + 120_000;
-        while (room.state.phase !== "ended") {
+        const done = () => room.state.phase === "ended" || (!LONG && room.state.version >= 200);
+        while (!done()) {
             if (Date.now() > deadline) throw new Error(`打不完：第 ${room.state.version} 步`);
             let acted = false;
             for (let i = 0; i < humans.length; i++) {
@@ -420,12 +422,13 @@ describe("GameRoom", () => {
             }
             if (!acted) await tick(1);
         }
-        await tick(20);
-        expect(fullOf(room).phase).toBe("ended");
+        // 停下来：人不走了，电脑也会停在轮到人的时候
+        await tick(50);
+        if (LONG) expect(fullOf(room).phase).toBe("ended");
 
-        // 存档重放出一样的结果
+        // 存档重放出一样的局面
         const saved = store.load(room.roomId)!;
-        expect(replay(saved).state.result).toEqual(fullOf(room).result);
+        expect(replay(saved).state).toEqual(fullOf(room));
 
         // 每个人最后再要一次全部日志，也算进去查
         for (let i = 0; i < all.length; i++) recs[i].log.push({ kind: "sync", body: await all[i].request("sync") });

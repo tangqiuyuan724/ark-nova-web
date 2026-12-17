@@ -4,16 +4,15 @@
 //   右边：上面一行是打出来的保护项目（盾牌开头，至少留 2 个空位）；中间协会板；
 //         下面一行是基础保护项目。项目牌缩成一条：左边大图标、右边三档（要求、标记位、奖励）
 // 牌的大小跟着板子的宽度算（量板子有多宽，6 格 / 3 张平分），所以窗口宽窄都铺满。
-import { reputationRange, type GameState, type Seat } from "@ark/engine";
+import { HIDDEN, reputationRange, type GameState, type Seat } from "@ark/engine";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { playerColor } from "../colors";
 import type { Names } from "../describe";
-import { send, useLocalGame } from "../localGame";
+import { useLocalGame } from "../localGame";
 import { CardThumb } from "../TablePanels";
 import { AssocBoard } from "./AssocBoard";
-import { boardPickDecision } from "./assocMode";
-import { boardPickSkip, useBoardHot } from "./boardHot";
+import { useBoardHot } from "./boardHot";
 import { Ico } from "./Icon";
 import type { CardPick } from "./picks";
 import { CUBE_SPRITE, SpriteImg } from "./sprites";
@@ -54,8 +53,6 @@ export function PublicBoard({
     const steps = useLocalGame((s) => s.steps);
     const donors = useMemo(() => steps.flatMap((st) => st.events.flatMap((e) => (e.type === "donated" ? [e.seat] : []))), [steps]);
     const b = view.board;
-    const pick = boardPickDecision(state, actor);
-    const skip = boardPickSkip(state, actor);
     const range = reputationRange(view, seat);
 
     // 牌的缩放：展示区 6 格平分左板的宽；项目 3 张（加一个盾牌）平分右板的宽
@@ -74,7 +71,8 @@ export function PublicBoard({
                     {b.display.map((c, i) => (
                         <div key={i} className={`lp-slot${i < range ? " in" : ""}`} style={{ "--who": playerColor(seat) } as React.CSSProperties}>
                             <span className="lp-slot-no">{i + 1}</span>
-                            {c === null ? <div className="lp-card-empty pbx-empty">空</div> : <CardThumb id={c} pick={displayPick(i)} />}
+                            {/* 开局大家留牌的时候展示区还没翻开（视图里是背面）：先什么都不放，留完牌翻开了再显示 */}
+                            {c === null ? <div className="lp-card-empty pbx-empty">空</div> : c === HIDDEN ? null : <CardThumb id={c} pick={displayPick(i)} />}
                             <RepSegment view={view} slot={i} names={names} />
                         </div>
                     ))}
@@ -84,13 +82,6 @@ export function PublicBoard({
             <div className="lp-panel pbx-board pbx-right" ref={rightRef} style={{ "--arkNovaZooCardScale": projScale } as React.CSSProperties}>
                 <ProjectRow kind="played" projects={b.projects} names={names} hot={hot.project} />
                 <AssocBoard view={view} names={names} hot={hot.assoc} donors={donors} />
-                {pick && skip && (
-                    <p className="pb-ask">
-                        <button className="lp-btn" onClick={() => actor !== null && send(actor, skip.move)}>
-                            {skip.label}
-                        </button>
-                    </p>
-                )}
                 <ProjectRow kind="base" projects={b.baseProjects} names={names} hot={hot.project} />
             </div>
         </section>

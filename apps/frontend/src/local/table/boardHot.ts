@@ -10,7 +10,7 @@ import { CONTINENT_LABEL, UNIVERSITY_LABEL } from "../labels";
 import { send } from "../localGame";
 import { useAct } from "./actMode";
 import type { AssocHot, Hot } from "./AssocBoard";
-import { assocUpgraded, boardPickDecision, pickProject, projectCardCheck, setDonate, takeUniMove, takeZooMove, taskState, toggleTask } from "./assocMode";
+import { answerDonate, askingDonate, boardPickDecision, doTask, pickProject, projectCardCheck, takeUniMove, takeZooMove, taskState } from "./assocMode";
 import type { CardPick } from "./picks";
 import type { ConservationHot } from "./Tracks";
 
@@ -29,16 +29,15 @@ export function useBoardHot(state: GameState, actor: Seat | null): BoardHot {
         if (actor === null) return NONE;
         const m = act && act.seat === actor ? act : null;
 
-        // 做协会行动
+        // 做协会行动：点了就做（12-17）。II 面接着做的时候只亮还能做的；都做不了了，亮捐赠格问捐不捐
         if (m?.kind === "association") {
+            const asking = askingDonate(state, m);
             const hotOf = (t: Parameters<typeof taskState>[2], title: string): Hot | null => {
+                if (m.askDonate) return null;
                 const st = taskState(state, m, t);
-                if (!st.on && st.err !== null) return null;
-                return { on: st.on, title: st.on ? `${title}（再点取消）` : title, onClick: () => toggleTask(state, t) };
+                if (st.err !== null) return null;
+                return { on: false, title, onClick: () => doTask(state, t) };
             };
-            const upgraded = assocUpgraded(state, actor);
-            // 捐不捐：II 面、钱够（这次至少要做 1 项任务，确定时再查）
-            const donateOk = upgraded && (m.donate || state.players[actor].money >= donationCost(state));
             return {
                 assoc: {
                     section: (t) =>
@@ -47,9 +46,7 @@ export function useBoardHot(state: GameState, actor: Seat | null): BoardHot {
                             : null /* 保护项目点项目牌，不点这一栏 */,
                     zoo: (c) => hotOf({ task: "partnerZoo", continent: c }, `伙伴动物园：${CONTINENT_LABEL[c]}（任务强度 3）`),
                     uni: (u) => hotOf({ task: "university", university: u }, `${UNIVERSITY_LABEL[u]}（任务强度 4）`),
-                    donate: donateOk
-                        ? { on: m.donate, title: m.donate ? "这次捐 1 次（再点取消）" : `捐 1 次：${donationCost(state)} 元，+1 保护点`, onClick: () => setDonate(!m.donate) }
-                        : null,
+                    donate: asking ? { on: false, title: `捐 1 次：${donationCost(state)} 元，+1 保护点`, onClick: () => answerDonate(true) } : null,
                 },
                 cons: {},
                 project: (card) => {

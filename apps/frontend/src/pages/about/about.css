@@ -1,0 +1,36 @@
+/* 关于页：一张白面板，正文宽度不超过一行 40 来个字 */
+.about {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 36px 32px;
+  line-height: 1.75;
+}
+.about h1 {
+  margin-bottom: 12px;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--leaf-deep);
+}
+.about h2 {
+  margin: 24px 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.about-credits {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: 10px 16px;
+}
+.about-credits dt {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .about-credits {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .about-credits dd {
+    margin-bottom: 10px;
+  }
+}

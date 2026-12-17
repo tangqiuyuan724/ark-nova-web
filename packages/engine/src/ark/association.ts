@@ -4,7 +4,10 @@
 //    新的保护项目可以从声望范围内的展示区打（多付格子号的钱）；第 3、4 个伙伴动物园要 II 面
 //  - 工人：这项任务上还没有自己的工人放 1 个；已经有 1 个要放 2 个；有 3 个就做不了。休息时收回（breakTrack.ts）
 //  - 任务：声望（2）+2 声望；伙伴动物园（3）；大学（4）；保护项目（5）
+//  - II 面一项一项做（12-17）：指令里先做一项（以前一次带好几项、带捐赠的写法也还认），做完排一个 moreAssociation 决定：
+//    接着做别的任务、捐 1 次、或者不做了。还有能做的任务、或者还能捐，才排这个决定
 import { CONTINENT_TAGS } from "./icons.js";
+import { projectById } from "./content/index.js";
 import { takeMapBonus } from "./bonuses.js";
 import { clone } from "./clone.js";
 import { DONATION_AFTER, DONATION_COSTS, MAX_PARTNER_ZOOS, PARTNER_ZOO_NEEDS_II_FROM, REPUTATION_TASK, TASK_STRENGTH } from "./constants.js";
@@ -13,7 +16,7 @@ import type { ContinentTag } from "./content/index.js";
 import { supportProject, validateSupport } from "./projects.js";
 import { gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
-import type { AssociationTask, AssociationTaskType, GameEvent, GameState, RuleError, Seat, UniversityId } from "./types.js";
+import type { AssociationTask, AssociationTaskType, Decision, DecisionChoice, GameEvent, GameState, ProjectSupport, RuleError, Seat, UniversityId } from "./types.js";
 
 export const ALL_UNIVERSITIES: readonly UniversityId[] = ["handLimit", "science2", "science1reputation2"];
 
@@ -47,11 +50,75 @@ export function validateAssociation(state: GameState, seat: Seat, x: number, tas
 export function applyAssociation(state: GameState, seat: Seat, x: number, tasks: AssociationTask[], donate?: boolean): GameEvent[] {
     const events: GameEvent[] = [];
     const upgraded = isUpgraded(state, seat, "association");
+    const strength = strengthOf(state, seat, "association", x);
     beginMainAction(state, seat, "association", x, events);
     const err = runAssociation(state, seat, upgraded, tasks, donate === true, events);
     if (err !== null) throw new Error(`协会行动做不了：${err}`);
+    if (upgraded) {
+        const used = tasks.reduce((s, t) => s + TASK_STRENGTH[t.task], 0);
+        queueMoreAssociation(state, seat, strength - used, tasks.map((t) => t.task), donate === true);
+    }
     endMainAction(state, seat, "association");
     return events;
+}
+
+// ---------- 协会 II 接着做（moreAssociation 决定） ----------
+
+type MoreDecision = Extract<Decision, { kind: "moreAssociation" }>;
+type MoreChoice = Extract<DecisionChoice, { kind: "moreAssociation" }>;
+
+/** 协会板上、手牌里（II 面还有展示区）现在能做的每一项任务的候选（还没查强度、工人） */
+export function associationTaskCandidates(state: GameState, seat: Seat, upgraded: boolean): AssociationTask[] {
+    const tasks: AssociationTask[] = [{ task: "reputation" }];
+    for (const continent of state.board.partnerZoos) tasks.push({ task: "partnerZoo", continent });
+    for (const university of state.board.universities) tasks.push({ task: "university", university });
+    for (const support of projectSupportOptions(state, seat, upgraded)) tasks.push({ task: "project", support });
+    return tasks;
+}
+
+/** 接着做的这一项行不行：没做过这种、强度够、工人够、任务本身能做 */
+export function validateMoreTask(state: GameState, seat: Seat, d: MoreDecision, t: AssociationTask): RuleError | null {
+    if (d.done.includes(t.task)) return "same-task-twice";
+    if (TASK_STRENGTH[t.task] > d.remaining) return "task-too-strong";
+    const copy = clone(state);
+    return runAssociation(copy, seat, true, [t], false, []);
+}
+
+/** 接着做还能做哪几项（具体到哪个伙伴动物园、哪张项目牌哪一档） */
+export function moreAssociationTasks(state: GameState, seat: Seat, d: Pick<MoreDecision, "remaining" | "done">): AssociationTask[] {
+    const full = { ...d, id: "", seat, kind: "moreAssociation" as const, donated: true };
+    return associationTaskCandidates(state, seat, true).filter(
+        (t) => !d.done.includes(t.task) && TASK_STRENGTH[t.task] <= d.remaining && validateMoreTask(state, seat, full, t) === null,
+    );
+}
+
+/** 还有能做的任务、或者还能捐，排一个"接着做"的决定 */
+function queueMoreAssociation(state: GameState, seat: Seat, remaining: number, done: AssociationTaskType[], donated: boolean) {
+    const canDonate = !donated && state.players[seat].money >= donationCost(state);
+    if (!canDonate && moreAssociationTasks(state, seat, { remaining, done }).length === 0) return;
+    state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "moreAssociation", remaining, done: [...done], donated });
+}
+
+export function validateMoreAssociation(state: GameState, seat: Seat, d: MoreDecision, choice: MoreChoice): RuleError | null {
+    if (choice.task !== null && choice.task !== undefined) {
+        if (choice.donate === true) return "wrong-choice"; // 捐赠单独回答
+        return validateMoreTask(state, seat, d, choice.task);
+    }
+    if (choice.donate === true) {
+        if (d.donated) return "wrong-choice";
+        return state.players[seat].money >= donationCost(state) ? null : "not-enough-money";
+    }
+    return null;
+}
+
+export function applyMoreAssociation(state: GameState, seat: Seat, d: MoreDecision, choice: MoreChoice, events: GameEvent[]) {
+    if (choice.task !== null && choice.task !== undefined) {
+        const err = runAssociation(state, seat, true, [choice.task], false, events);
+        if (err !== null) throw new Error(`协会行动做不了：${err}`);
+        queueMoreAssociation(state, seat, d.remaining - TASK_STRENGTH[choice.task.task], [...d.done, choice.task.task], d.donated);
+        return;
+    }
+    if (choice.donate === true) runAssociation(state, seat, true, [], true, events);
 }
 
 function runAssociation(state: GameState, seat: Seat, upgraded: boolean, tasks: AssociationTask[], donate: boolean, events: GameEvent[]): RuleError | null {
@@ -123,6 +190,35 @@ export function checkUniversity(state: GameState, seat: Seat, university: Univer
     if (p.universities.includes(university)) return "already-have";
     if (!state.board.universities.includes(university)) return "not-available";
     return null;
+}
+
+/** 支持保护项目的候选（左边的标记只列最上面那个还在的，再加一个最下面那个，免得太多） */
+export function projectSupportOptions(state: GameState, seat: Seat, upgraded: boolean): ProjectSupport[] {
+    const p = state.players[seat];
+    const left = zooMap(p.map).leftSide.map((_, i) => i).filter((i) => !p.leftTaken.includes(i));
+    if (left.length === 0) return [];
+    const tokens = [...new Set([left[0], left[left.length - 1]])];
+    const sources: { card: string; from: ProjectSupport["from"] }[] = [
+        ...state.board.baseProjects.map((x) => ({ card: x.card, from: "board" as const })),
+        ...state.board.projects.map((x) => ({ card: x.card, from: "board" as const })),
+        ...p.hand.filter((c) => projectById(c) !== undefined).map((card) => ({ card, from: "hand" as const })),
+    ];
+    if (upgraded) {
+        state.board.display.forEach((c, i) => {
+            if (c !== null && projectById(c) !== undefined) sources.push({ card: c, from: i });
+        });
+    }
+    const out: ProjectSupport[] = [];
+    for (const src of sources) {
+        const card = projectById(src.card)!;
+        const releases = card.type === "Release" ? p.animals.map((a) => a.card) : [undefined];
+        for (let slot = 0; slot < card.slots.length; slot++) {
+            for (const token of tokens) {
+                for (const release of releases) out.push({ ...src, slot, token, ...(release ? { release } : {}) });
+            }
+        }
+    }
+    return out;
 }
 
 /** 拿一个伙伴动物园：板上拿走，放到地图右边最下面的空格，那格印着奖励就拿 */

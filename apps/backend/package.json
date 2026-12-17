@@ -12,6 +12,7 @@
     "account": "tsx scripts/account.ts",
     "export-game": "tsx scripts/exportGame.ts",
     "test": "vitest run",
+    "test:long": "ARK_LONG_TESTS=1 vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },

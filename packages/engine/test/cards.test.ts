@@ -21,6 +21,7 @@ import {
     type Move,
     type PlayerCount,
 } from "../src/ark/index.js";
+import { walkSeeds } from "./helpers.js";
 
 function seeded(seed: number) {
     let s = seed;
@@ -350,7 +351,7 @@ describe("看得到什么", () => {
 
 describe("随机走（加上卡牌行动）", () => {
     it.each([2, 3, 4] as PlayerCount[])("%i 人局：随机电脑走 800 步，每步都有路走、过不变量，休息过好几次", (n) => {
-        for (const seed of [1, 2, 3]) {
+        for (const seed of walkSeeds([1, 2, 3])) {
             const random = seeded(seed * 1000 + n);
             let s = createGame({ playerCount: n }, `cards-walk-${n}-${seed}`);
             let breaks = 0;

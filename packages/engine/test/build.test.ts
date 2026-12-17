@@ -25,6 +25,7 @@ import {
     type Move,
     type PlayerCount,
 } from "../src/ark/index.js";
+import { walkSeeds } from "./helpers.js";
 
 function seeded(seed: number) {
     let s = seed;
@@ -238,7 +239,7 @@ describe("建造行动", () => {
         expect(r.state.players[seat].xTokens).toBe(1);
         expect(r.state.players[seat].reputation).toBe(3);
 
-        // 拿 1 张：排成待决定，做完才能结束回合；声望 1 只能拿第 1 格
+        // 抽 1 张（牌库，或者声望范围内的展示区）：排成待决定，做完才能结束回合；声望 1 只能拿第 1 格
         const t = started(2, "take");
         const tseat = t.turn!;
         putCard(t, tseat, "build", 4, true);
@@ -246,12 +247,19 @@ describe("建造行动", () => {
         expect(MAP.hexes.find((h) => h.q === 2 && h.r === 1)?.bonus).toBe("cardInRange");
         const r2 = applyMove(t, tseat, build(0, { building: "enclosure1", hexes: ["2,1"] }));
         const d = r2.state.pending[0];
-        expect(d).toMatchObject({ kind: "takeFromDisplay", seat: tseat, range: 1 });
+        expect(d).toMatchObject({ kind: "drawCards", seat: tseat, remaining: 1, range: 1, thenDiscard: 0 });
         expect(validateMove(r2.state, tseat, { t: "endTurn" })).toBe("decision-pending");
-        expect(validateMove(r2.state, tseat, { t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot: 1 } })).toBe("out-of-range");
-        expect(validateMove(r2.state, tseat, { t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot: null } })).toBe("wrong-choice");
+        const pick = (deck: number, slots: number[]) => ({ t: "decide" as const, id: d.id, choice: { kind: "drawCards" as const, deck, slots } });
+        expect(validateMove(r2.state, tseat, pick(0, [1]))).toBe("out-of-range");
+        expect(validateMove(r2.state, tseat, pick(1, [0]))).toBe("wrong-draw-count");
+        expect(validateMove(r2.state, tseat, pick(0, []))).toBe("wrong-draw-count");
+        // 也可以从牌库抽
+        const top = r2.state.board.deck[0];
+        const fromDeck = applyMove(r2.state, tseat, pick(1, []));
+        expect(fromDeck.state.players[tseat].hand).toContain(top);
+        expect(fromDeck.state.pending).toEqual([]);
         const first = r2.state.board.display[0];
-        const r3 = applyMove(r2.state, tseat, { t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot: 0 } });
+        const r3 = applyMove(r2.state, tseat, pick(0, [0]));
         expect(r3.state.players[tseat].hand).toContain(first);
         expect(r3.state.board.display[0]).toBeNull();
         // 回合结束补展示区：后面的往前挪，最后一格从牌库补
@@ -307,7 +315,7 @@ describe("X 标记行动（规则书第 18 页）", () => {
 describe("随机走", () => {
     // M1-3 有了卡牌行动，任何时候都有路可走（M1-2 时钱花光、X 标记攒满会卡住）
     it.each([2, 3, 4] as PlayerCount[])("%i 人局：随机电脑走 300 步，每一步都有路可走、都过不变量", (n) => {
-        for (const seed of [1, 2, 3]) {
+        for (const seed of walkSeeds([1, 2, 3])) {
             const random = seeded(seed * 100 + n);
             let s = createGame({ playerCount: n }, `random-${n}-${seed}`);
             for (let step = 0; step < 300; step++) {

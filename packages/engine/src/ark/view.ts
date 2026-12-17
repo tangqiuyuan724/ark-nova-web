@@ -48,6 +48,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "upgradeAction":
         case "freeEnclosure":
         case "playSponsor":
+        case "moreAssociation":
         case "manual":
         case "conservation2":
         case "conservationTile":

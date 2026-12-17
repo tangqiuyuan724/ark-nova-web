@@ -102,7 +102,9 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
         }
 
         if (m && ((m.kind === "cards" && cardsInfo(state, m).upgraded) || m.kind === "drawCards")) {
-            const range = reputationRange(state, actor);
+            // 排出来的决定（接着抽、地图奖励"抽 1 张"）按决定里记的范围（拿奖励那一刻的声望），卡牌行动按现在的声望
+            const d = m.kind === "drawCards" ? state.pending.find((x) => x.id === m.decision) : undefined;
+            const range = d?.kind === "drawCards" ? d.range : reputationRange(state, actor);
             return {
                 display: (i) => (i < range && state.board.display[i] ? { ready: true, on: m.slots.includes(i), onClick: () => toggleSlot(i) } : null),
                 hand: () => null,

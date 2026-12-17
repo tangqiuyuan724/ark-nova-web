@@ -14,7 +14,7 @@ import {
     type PlayerCount,
     type ProjectSupport,
 } from "../src/ark/index.js";
-import { addAnimal, addBuilding, give, putCard, seeded, settle, started, takeOut, toDisplay } from "./helpers.js";
+import { addAnimal, addBuilding, give, putCard, seeded, settle, started, takeOut, toDisplay, walkSeeds } from "./helpers.js";
 
 /** 协会卡放在强度 strength 的位置，钱多给一点，4 个工人都能用 */
 function assocAt(strength: number, upgraded = false, n: PlayerCount = 2): GameState {
@@ -137,7 +137,7 @@ describe("伙伴动物园（规则书第 14 页、地图右边）", () => {
         r = applyMove(r.state, seat, { t: "decide", id: d.id, choice: { kind: "upgradeAction", card: "build" } });
         expect(r.state.players[seat].actionSlots.find((c) => c.type === "build")!.upgraded).toBe(true);
 
-        let t = r.state;
+        let t = settle(r.state); // 协会 II 还剩 2 级：接着做的决定，答"不做了"
         nextAction(t, 5, true, true);
         r = go(t, assoc([{ task: "partnerZoo", continent: "europe" }]));
         // 第 3 个伙伴动物园唤醒了一个工人；这正好是最后一个躺着的，露出工人格第 3 格的 +2 保护点
@@ -200,6 +200,70 @@ describe("大学（协会板图、地图右边）", () => {
         t.acted = false;
         putCard(t, seat, "animals", 2);
         expect(err(t, panda)).toBeNull();
+    });
+});
+
+describe("协会 II 一项一项做（12-17）", () => {
+    const more = (s: GameState) => s.pending.find((d) => d.kind === "moreAssociation");
+    const answer = (s: GameState, choice: { task: AssociationTask | null; donate?: boolean }) => {
+        const d = more(s)!;
+        return go(s, { t: "decide", id: d.id, choice: { kind: "moreAssociation", ...choice } });
+    };
+
+    it("I 面做完 1 项就结束，不排接着做的决定", () => {
+        const r = go(assocAt(5), assoc([rep]));
+        expect(more(r.state)).toBeUndefined();
+    });
+
+    it("II 面：做完一项排\"接着做\"，还剩几级、做过哪种；接着做别的、不能重复同一种、强度不能超", () => {
+        const s = assocAt(5, true);
+        s.board.partnerZoos = ["asia"];
+        const r = go(s, assoc([rep]));
+        expect(more(r.state)).toMatchObject({ remaining: 3, done: ["reputation"], donated: false });
+        expect(validateMove(r.state, r.state.turn!, { t: "endTurn" })).toBe("decision-pending");
+        const id = more(r.state)!.id;
+        const tryIt = (task: AssociationTask) => validateMove(r.state, r.state.turn!, { t: "decide", id, choice: { kind: "moreAssociation", task } });
+        expect(tryIt(rep)).toBe("same-task-twice");
+        expect(tryIt({ task: "university", university: "science2" })).toBe("task-too-strong");
+        expect(tryIt({ task: "partnerZoo", continent: "asia" })).toBeNull();
+        // 接着拿伙伴动物园：强度用完了，只剩捐赠能做，所以还排着（只能捐或者不做了）
+        const r2 = answer(r.state, { task: { task: "partnerZoo", continent: "asia" } });
+        expect(me(r2.state).partnerZoos).toContain("asia");
+        expect(more(r2.state)).toMatchObject({ remaining: 0, done: ["reputation", "partnerZoo"], donated: false });
+        const legal = getLegalMoves(r2.state, r2.state.turn!).filter((m) => m.t === "decide" && m.choice.kind === "moreAssociation");
+        expect(legal).toHaveLength(2); // 捐 1 次、不做了
+        expect(checkInvariants(r2.state)).toEqual([]);
+    });
+
+    it("捐 1 次：付钱 +1 保护点，捐完就结束；钱不够不能捐", () => {
+        const s = assocAt(5, true);
+        const r = go(s, assoc([rep]));
+        const money = me(r.state).money;
+        const cons = me(r.state).conservation;
+        const r2 = answer(r.state, { task: null, donate: true });
+        expect(me(r2.state).money).toBeLessThan(money);
+        expect(me(r2.state).conservation).toBe(cons + 1);
+        expect(r2.state.board.donations).toBe(1);
+        expect(more(r2.state)).toBeUndefined();
+
+        const poor = go(assocAt(5, true), assoc([rep]));
+        me(poor.state).money = 0;
+        const id = more(poor.state)!.id;
+        expect(validateMove(poor.state, poor.state.turn!, { t: "decide", id, choice: { kind: "moreAssociation", task: null, donate: true } })).toBe("not-enough-money");
+    });
+
+    it("没有能接着做的任务、钱也不够捐：不排决定", () => {
+        const s = assocAt(2, true);
+        me(s).money = 0;
+        const r = go(s, assoc([rep]));
+        expect(more(r.state)).toBeUndefined();
+    });
+
+    it("不做了：决定拿掉，能结束回合", () => {
+        const r = go(assocAt(5, true), assoc([rep]));
+        const r2 = answer(r.state, { task: null });
+        expect(more(r2.state)).toBeUndefined();
+        expect(validateMove(r2.state, r2.state.turn!, { t: "endTurn" })).toBeNull();
     });
 });
 
@@ -423,7 +487,7 @@ describe("随机走（加上协会行动）", () => {
     it.each([2, 3, 4] as PlayerCount[])("%i 人局：随机电脑走 600 步，每步都过不变量，做过协会任务", (n) => {
         let tasks = 0;
         let supports = 0;
-        for (const seed of [1, 2]) {
+        for (const seed of walkSeeds([1, 2])) {
             const random = seeded(seed * 31 + n);
             let s = createGame({ playerCount: n }, `assoc-walk-${n}-${seed}`);
             for (let step = 0; step < 600; step++) {

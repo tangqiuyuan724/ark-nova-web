@@ -115,6 +115,8 @@ function choice(c: DecisionChoice): string {
             return c.play === null ? "不打了" : `打${sponsorPlay(c.play)}`;
         case "manualDone":
             return "结算完了";
+        case "moreAssociation":
+            return c.task !== null ? `协会接着做：${task(c.task)}` : c.donate ? "协会：捐 1 次" : "协会：不做了";
         case "conservation2":
             return c.upgrade ? `升级${ACTION_LABEL[c.upgrade]}卡` : "唤醒一个工人";
         case "conservationTile":

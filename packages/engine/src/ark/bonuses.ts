@@ -11,7 +11,13 @@ import type { GameEvent, GameState, Seat } from "./types.js";
 
 /** 拿一个地图奖励。要选的（拿哪张牌、升级哪张卡、饲养区放哪）排成决定 */
 export function takeMapBonus(state: GameState, seat: Seat, bonus: MapBonus, why: string, events: GameEvent[]) {
-    const decide = (d: { kind: "takeFromDisplay"; range: number } | { kind: "upgradeAction" } | { kind: "freeEnclosure"; size: number }) =>
+    const decide = (
+        d:
+            | { kind: "takeFromDisplay"; range: number }
+            | { kind: "drawCards"; remaining: number; range: number; thenDiscard: number }
+            | { kind: "upgradeAction" }
+            | { kind: "freeEnclosure"; size: number },
+    ) =>
         state.pending.push({ id: `d${state.decisionSeq++}`, seat, ...d });
     switch (bonus) {
         case "money5":
@@ -36,8 +42,10 @@ export function takeMapBonus(state: GameState, seat: Seat, bonus: MapBonus, why:
             if (state.players[seat].actionSlots.every((c) => c.upgraded)) return;
             return void decide({ kind: "upgradeAction" });
         case "cardInRange":
+            // 这个图标（12-17 你说的）：从牌库抽 1 张，或者从声望范围内的展示区拿 1 张。
+            // 和奖励板块"抽 3 张"一样用 drawCards（牌库几张 + 展示区哪几格），这里只抽 1 张。
             // 规则书说奖励马上拿，所以范围按拿奖励这一刻的声望算
-            return void decide({ kind: "takeFromDisplay", range: reputationRange(state, seat) });
+            return void decide({ kind: "drawCards", remaining: 1, range: reputationRange(state, seat), thenDiscard: 0 });
         case "displayCard":
             return void decide({ kind: "takeFromDisplay", range: DISPLAY_SIZE });
         case "enclosure2":

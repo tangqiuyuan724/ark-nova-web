@@ -97,7 +97,7 @@ export const MAP_BONUS_LABEL: Record<MapBonus, string> = {
     conservation2: "+2 保护点",
     worker: "唤醒一个工人",
     upgrade: "升级一张行动卡",
-    cardInRange: "从声望范围内拿 1 张",
+    cardInRange: "抽 1 张（牌库，或声望范围内的展示区）",
     displayCard: "从展示区任意拿 1 张",
     enclosure2: "免费 2 格饲养区",
 };
@@ -152,12 +152,13 @@ export function finalScoringName(id: string): string {
 export const DECISION_LABEL: Record<Decision["kind"], string> = {
     keepCards: "从发的 8 张里留 4 张",
     takeFromDisplay: "从展示区拿 1 张",
-    drawCards: "接着抽牌",
+    drawCards: "抽牌（牌库或声望范围内）",
     discardCards: "弃牌",
     playAnimal: "再打一只动物",
     upgradeAction: "升级一张行动卡",
     freeEnclosure: "放一个免费的饲养区",
     playSponsor: "再打一张赞助商牌",
+    moreAssociation: "接着做协会",
     conservation2: "保护点 2 格：升级行动卡或者唤醒工人",
     conservationTile: "保护点奖励：5 元或者一块奖励板块",
     placeMultiplier: "把倍数标记放在一张行动卡上",

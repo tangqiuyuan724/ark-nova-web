@@ -74,6 +74,7 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("freeEnclosure"), hexes: Hexes.nullable() }),
     z.strictObject({ kind: z.literal("playSponsor"), play: SponsorPlay.nullable() }),
     z.strictObject({ kind: z.literal("manualDone") }),
+    z.strictObject({ kind: z.literal("moreAssociation"), task: AssociationTask.nullable(), donate: z.boolean().optional() }),
     z.strictObject({ kind: z.literal("conservation2"), upgrade: Action.optional() }),
     z.strictObject({ kind: z.literal("conservationTile"), tile: Small(0, 1).nullable() }),
     z.strictObject({ kind: z.literal("placeMultiplier"), card: Action }),

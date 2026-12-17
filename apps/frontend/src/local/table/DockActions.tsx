@@ -1,0 +1,79 @@
+// 底部悬浮框的行动栏（12-17 13:18）：所有做决定的按钮都在这里，旁边是行动卡、X 标记（ActionStrip）。
+//   - 正在做行动、放建筑：行动面板（图标和强度、选项、确定、取消）
+//   - 开局留牌："留下这 4 张"
+//   - 协会板上没有能拿的大学、伙伴动物园：跳过
+//   - 主行动做完、决定都答完了："结束回合"（手动结算还能先点，所以不自动结束）
+//   - 撤销（12-17 13:25 从右边那栏挪过来）：一直在；撤不了时是灰的，鼠标停上去看原因。旁观的人没有。
+//     有行动卡那一排时放在工具箱右边（12-17 13:36），没有时（开局留牌、等别人）放在这些按钮里
+// 原来这些在页面顶上那条里（导览牌的位置），顶上那条挪到右边那栏以后都搬到这里。
+import { validateMove, type GameState, type Seat } from "@ark/engine";
+import type { ReactNode } from "react";
+
+import { playerColor } from "../colors";
+import { send, undo, undoBlocked, useLocalGame } from "../localGame";
+import { ActionStrip } from "./ActionStrip";
+import { ActPanel, useActingFor } from "./ActPanel";
+import { useAct } from "./actMode";
+import { boardPickSkip } from "./boardHot";
+import { PlacePanel, usePlacingFor } from "./PlacePanel";
+
+export interface DockActions {
+    /** 行动栏里的东西；什么都没有是 null（悬浮框就不留这一栏） */
+    node: ReactNode | null;
+    /** 有要现在做的决定：悬浮框收着的话自己展开 */
+    urgent: boolean;
+}
+
+export function useDockActions(state: GameState, actor: Seat | null, keepAction: ReactNode | null): DockActions {
+    const auto = useLocalGame((s) => s.auto !== null);
+    const undoWhy = useLocalGame(undoBlocked);
+    const watching = useLocalGame((s) => s.online !== null && s.online.you === null);
+    const me = actor ?? (-1 as Seat);
+    const placing = usePlacingFor(me, actor);
+    // 工具箱（手动结算）在单独的小窗里（ActPanel 的 ToolWindow），不放这里
+    const toolkit = useAct((s) => s.mode?.kind === "toolkit");
+    const doing = useActingFor(me, actor) && !toolkit;
+    const skip = boardPickSkip(state, actor);
+    const canEnd = actor !== null && !auto && validateMove(state, actor, { t: "endTurn" }) === null;
+    const strip = actor !== null && state.phase === "actions";
+
+    const panel = placing || doing;
+    const undoButton = watching ? null : (
+        <button className="lp-btn hd-undo" onClick={undo} disabled={undoWhy !== null} title={undoWhy ?? "撤销刚走的一步"}>
+            撤销
+        </button>
+    );
+    const buttons = keepAction !== null || skip !== null || canEnd || (!strip && undoButton !== null);
+    if (!panel && !buttons && !strip) return { node: null, urgent: false };
+
+    const color = actor !== null ? playerColor(actor) : undefined;
+    return {
+        urgent: panel || keepAction !== null || skip !== null,
+        node: (
+            <>
+                {(panel || buttons) && (
+                    <div className="hd-decide" style={color ? ({ "--who": color } as React.CSSProperties) : undefined}>
+                        {panel && <div className="lp-act">{placing ? <PlacePanel state={state} seat={actor!} /> : <ActPanel state={state} />}</div>}
+                        {buttons && (
+                            <div className="hd-decide-btns">
+                                {keepAction}
+                                {skip !== null && actor !== null && (
+                                    <button className="lp-btn" onClick={() => send(actor, skip.move)}>
+                                        {skip.label}
+                                    </button>
+                                )}
+                                {canEnd && actor !== null && (
+                                    <button className="lp-btn lp-btn-main" onClick={() => send(actor, { t: "endTurn" })}>
+                                        结束回合
+                                    </button>
+                                )}
+                                {!strip && undoButton}
+                            </div>
+                        )}
+                    </div>
+                )}
+                {strip && <ActionStrip state={state} actor={actor} extra={undoButton} />}
+            </>
+        ),
+    };
+}

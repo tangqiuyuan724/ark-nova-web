@@ -18,7 +18,7 @@ import {
     type Move,
     type PlayerCount,
 } from "../src/ark/index.js";
-import { seeded, started } from "./helpers.js";
+import { LONG_TESTS, seeded, started } from "./helpers.js";
 
 const pendingOf = (s: GameState, kind: string) => s.pending.filter((d) => d.kind === kind);
 const decide = (s: GameState, seat: number, id: string, choice: object) => applyMove(s, seat, { t: "decide", id, choice } as unknown as Move);
@@ -305,8 +305,9 @@ describe("视图", () => {
  * 随机电脑打完整局（CI 里每种人数打几局；1000 局的版本用 npm run sim，结果写在《改动说明-M1-8》里）
  */
 describe("随机电脑打完整局", () => {
-    it.each([2, 3, 4] as PlayerCount[])("%i 人局：打 4 局，每局都打到出成绩，每步都过不变量、别人的牌漏不出去", (n) => {
-        for (let game = 0; game < 4; game++) {
+    // 平时每种人数打 1 局；ARK_LONG_TESTS=1 时打 4 局（helpers.ts 的 LONG_TESTS）
+    it.each([2, 3, 4] as PlayerCount[])("%i 人局：打几局，每局都打到出成绩，每步都过不变量、别人的牌漏不出去", (n) => {
+        for (let game = 0; game < (LONG_TESTS ? 4 : 1); game++) {
             const random = seeded(1000 * n + game);
             let s = createGame({ playerCount: n }, `full-${n}-${game}`);
             let step = 0;

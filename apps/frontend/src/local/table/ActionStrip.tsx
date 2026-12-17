@@ -1,0 +1,60 @@
+// 操作的人的五张行动卡（图标 + 强度，能点的叶绿边、正在用的黄边、II 面紫色底）、X 标记 − n +、X 标记行动、工具箱。
+// 原来在顶上那条里（M2-6），12-17 13:10 你说挪到底部悬浮框：放在名字那一栏的左边，单独一栏。
+import { type ActionType, type GameState, type Seat } from "@ark/engine";
+import type { ReactNode } from "react";
+
+import { playerColor } from "../colors";
+import { ACTION_LABEL } from "../labels";
+import { useCardControls } from "./cardControls";
+import { ACTION_ICON, Ico } from "./Icon";
+
+/** 操作的人的五张行动卡、X 标记、X 标记行动、工具箱 */
+/** extra：跟在工具箱右边的（撤销，12-17 13:36） */
+export function ActionStrip({ state, actor, extra }: { state: GameState; actor: Seat | null; extra?: ReactNode }) {
+    const c = useCardControls(state, actor, actor);
+    if (c === null || actor === null || state.phase !== "actions") return null;
+    const slots = state.players[actor].actionSlots;
+    return (
+        <nav className="as" aria-label="行动卡" style={{ "--who": playerColor(actor) } as React.CSSProperties}>
+            {slots.map((s) => {
+                const t: ActionType = s.type;
+                const ready = c.ready(t);
+                return (
+                    <button
+                        key={t}
+                        className={`as-card${s.upgraded ? " up" : ""}${ready ? " ready" : ""}${ready && c.xMode ? " x" : ""}${c.on === t ? " on" : ""}`}
+                        disabled={!ready}
+                        onClick={() => c.click(t)}
+                        title={`${ACTION_LABEL[t]}${s.upgraded ? " II" : " I"}，强度 ${c.strength(t)}`}
+                        aria-pressed={c.on === t}
+                    >
+                        <Ico name={ACTION_ICON[t]} size={24} />
+                        <b className={`lp-num${c.boosted(t) ? " as-boost" : ""}`}>{c.strength(t)}</b>
+                        {s.multipliers ? <i className="as-mult">×{s.multipliers + 1}</i> : null}
+                    </button>
+                );
+            })}
+            <span className={`as-x${c.canSetX ? "" : " off"}`} title="这次花几个 X 标记（加在用的那张卡的强度上）">
+                <button className="lp-btn" onClick={() => c.setX(c.x - 1)} disabled={!c.canSetX || c.x === 0} aria-label="少花一个 X 标记">
+                    −
+                </button>
+                <Ico name="xtoken" size={22} title={`花 ${c.x} 个，手上 ${c.maxX} 个`} />
+                <b className="as-xn lp-num">{c.x}</b>
+                <button className="lp-btn" onClick={() => c.setX(c.x + 1)} disabled={!c.canSetX || c.x >= c.maxX} aria-label="多花一个 X 标记">
+                    +
+                </button>
+                <small className="as-have">/{c.maxX}</small>
+            </span>
+            <button className={`lp-btn as-xact${c.xMode ? " lp-btn-on" : ""}`} onClick={c.toggleX} disabled={!c.canX && !c.xMode} title="X 标记行动：一张卡挪到 1 号位，拿 1 个 X 标记">
+                <Ico name="xtoken" size={18} />
+                +1
+            </button>
+            {c.canTool && (
+                <button className="lp-btn" onClick={c.openTool} title="手动结算工具箱">
+                    工具箱
+                </button>
+            )}
+            {extra}
+        </nav>
+    );
+}

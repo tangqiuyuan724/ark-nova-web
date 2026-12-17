@@ -1,6 +1,7 @@
 // 自己的动物园（能点的版本）：地图 + 在地图上做的事。
 //  - 轮到你、还没做主行动：五张行动卡描绿边，点一张开始那个行动（cardControls.ts，顶上那一排也能点）
-//  - 放建筑（建造、免费饲养区、赞助商的独特建筑）：虚影跟着鼠标，R 键或滚轮转向，能放的位置描叶绿边
+//  - 放建筑（建造、免费饲养区、赞助商的独特建筑）：虚影跟着鼠标，R 键或面板上的"转向"按钮转向，能放的位置描叶绿边
+//    （以前滚轮也能转，12-17 13:36 你说去掉：滚轮只用来滚页面）
 //  - 打动物：挑好一张动物以后，能住的饲养区亮起来，点一个就打出去
 //  - 面板放在地图右边那栏（PlacePanel、ActPanel），不放地图上面：放上面会把地图往下挤
 import { validateMainAction, zooMap, type GameState, type HexId, type Seat } from "@ark/engine";
@@ -57,7 +58,9 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         if (p !== null && (p.seat !== actor || (p.kind === "build" && validateMainAction(state, p.seat, 0) !== null))) clearPlace();
         const a = useAct.getState().mode;
         if (a !== null && a.seat !== actor) clearAct();
-        if (a !== null && !("decision" in a) && validateMainAction(state, a.seat, 0) !== null) clearAct();
+        // 主行动的模式（协会刚开始时 decision 是 null，也算）：主行动做过了就退出
+        const mainMode = a !== null && (!("decision" in a) || (a.kind === "association" && a.decision === null));
+        if (mainMode && validateMainAction(state, a!.seat, 0) !== null) clearAct();
     }, [actor, state]);
 
     // ---------- 放建筑 ----------
@@ -76,17 +79,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
             }
         };
         window.addEventListener("keydown", onKey);
-        const el = svg.current;
-        const onWheel = (e: WheelEvent) => {
-            if (!usePlace.getState().mode?.type) return;
-            e.preventDefault();
-            rotate(e.deltaY > 0 ? 1 : -1);
-        };
-        if (active) el?.addEventListener("wheel", onWheel, { passive: false });
-        return () => {
-            window.removeEventListener("keydown", onKey);
-            el?.removeEventListener("wheel", onWheel);
-        };
+        return () => window.removeEventListener("keydown", onKey);
     }, [active, acting]);
 
     const toHex = (e: React.PointerEvent | React.MouseEvent): HexId | null => {

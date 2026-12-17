@@ -12,6 +12,7 @@
     "dev:server": "npm start -w apps/backend",
     "build": "npm run build --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
+    "test:long": "ARK_LONG_TESTS=1 npm test",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "data:convert": "tsx --tsconfig tools/data/tsconfig.json tools/data/convert-ender.ts",
     "sim": "tsx tools/sim/simulate.ts"

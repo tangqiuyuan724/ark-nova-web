@@ -19,7 +19,7 @@ import {
     type PlayerCount,
     type Seat,
 } from "../src/ark/index.js";
-import { seeded, started } from "./helpers.js";
+import { LONG_TESTS, seeded, started } from "./helpers.js";
 
 describe("撤销的规矩", () => {
     it("还没走过、游戏结束了、最后一步是别人走的：都不能撤销", () => {
@@ -74,11 +74,13 @@ function randomGame(n: PlayerCount, seed: string, check: (s: GameState, seat: Se
 
 describe("前端只有自己的视图时，算出来的和完整局面一样", () => {
     // 每个能做事的人：他所有的合法走法，在视图上也合法；视图上列出来的走法和完整局面上的一样
-    const games: [PlayerCount, string][] = [
+    // 平时只打一局 3 人局；ARK_LONG_TESTS=1 时 2、3、4 人各一局
+    const all: [PlayerCount, string][] = [
         [2, "view-a"],
         [3, "view-b"],
         [4, "view-c"],
     ];
+    const games = LONG_TESTS ? all : all.slice(1, 2);
     for (const [n, seed] of games) {
         it(`${n} 人局随机打完一局，每一步都对得上`, () => {
             let checked = 0;

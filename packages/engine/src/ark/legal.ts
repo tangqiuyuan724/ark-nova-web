@@ -14,7 +14,7 @@
 //  - 终局计分：只列"终局计分卡给 0~4×张数个保护点、别的牌不给分"
 //  - 主行动做完：结束回合
 import { animalPlayOptions, animalsCount } from "./animals.js";
-import { donationCost, validateAssociation } from "./association.js";
+import { associationTaskCandidates, donationCost, moreAssociationTasks, validateAssociation } from "./association.js";
 import { BUILD_COST_PER_HEX, BUILDABLE_TYPES, BUILDINGS, UNIQUE_BUILDING_OF } from "./buildings.js";
 import { cardsTable } from "./cardsAction.js";
 import { clone } from "./clone.js";
@@ -86,6 +86,12 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                     }));
                 case "manual":
                     return [{ t: "decide", id: d.id, choice: { kind: "manualDone" } }];
+                case "moreAssociation": {
+                    const out: Move[] = moreAssociationTasks(state, seat, d).map((task) => ({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task } }));
+                    if (!d.donated && state.players[seat].money >= donationCost(state)) out.push({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task: null, donate: true } });
+                    out.push({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task: null } });
+                    return out;
+                }
                 case "conservation2": {
                     const p = state.players[seat];
                     const out: Move[] = p.actionSlots.filter((c) => !c.upgraded).map((c) => ({ t: "decide", id: d.id, choice: { kind: "conservation2", upgrade: c.type } }));
@@ -210,10 +216,7 @@ function animalMoves(state: GameState, seat: Seat): Move[] {
 function associationMoves(state: GameState, seat: Seat): Move[] {
     const p = state.players[seat];
     const upgraded = isUpgraded(state, seat, "association");
-    const tasks: AssociationTask[] = [{ task: "reputation" }];
-    for (const continent of state.board.partnerZoos) tasks.push({ task: "partnerZoo", continent });
-    for (const university of state.board.universities) tasks.push({ task: "university", university });
-    for (const support of projectSupportOptions(state, seat, upgraded)) tasks.push({ task: "project", support });
+    const tasks: AssociationTask[] = associationTaskCandidates(state, seat, upgraded);
     const out: Move[] = [];
     for (const t of tasks) {
         const move: Move = { t: "association", x: 0, tasks: [t] };
@@ -221,35 +224,6 @@ function associationMoves(state: GameState, seat: Seat): Move[] {
         out.push(move);
         if (upgraded && p.money >= donationCost(state) && validateAssociation(state, seat, 0, [t], true) === null) {
             out.push({ ...move, donate: true });
-        }
-    }
-    return out;
-}
-
-/** 支持保护项目的候选（左边的标记只列最上面那个还在的，再加一个最下面那个，免得太多） */
-function projectSupportOptions(state: GameState, seat: Seat, upgraded: boolean): ProjectSupport[] {
-    const p = state.players[seat];
-    const left = zooMap(p.map).leftSide.map((_, i) => i).filter((i) => !p.leftTaken.includes(i));
-    if (left.length === 0) return [];
-    const tokens = [...new Set([left[0], left[left.length - 1]])];
-    const sources: { card: string; from: ProjectSupport["from"] }[] = [
-        ...state.board.baseProjects.map((x) => ({ card: x.card, from: "board" as const })),
-        ...state.board.projects.map((x) => ({ card: x.card, from: "board" as const })),
-        ...p.hand.filter((c) => projectById(c) !== undefined).map((card) => ({ card, from: "hand" as const })),
-    ];
-    if (upgraded) {
-        state.board.display.forEach((c, i) => {
-            if (c !== null && projectById(c) !== undefined) sources.push({ card: c, from: i });
-        });
-    }
-    const out: ProjectSupport[] = [];
-    for (const src of sources) {
-        const card = projectById(src.card)!;
-        const releases = card.type === "Release" ? p.animals.map((a) => a.card) : [undefined];
-        for (let slot = 0; slot < card.slots.length; slot++) {
-            for (const token of tokens) {
-                for (const release of releases) out.push({ ...src, slot, token, ...(release ? { release } : {}) });
-            }
         }
     }
     return out;
