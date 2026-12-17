@@ -33,7 +33,7 @@ step "1/5 看看够不够"
 missing=""
 for cmd in node npm pm2 caddy sqlite3 curl; do command -v "$cmd" >/dev/null || missing="$missing $cmd"; done
 if [ -n "$missing" ]; then
-    echo "缺这些：$missing。这台服务器应该是大创准备过的，大创的 setup-server.sh 会装好它们。没动"
+    echo "缺这些：${missing}。这台服务器应该是大创准备过的，大创的 setup-server.sh 会装好它们。没动"
     exit 1
 fi
 node_major=$(node -p 'process.versions.node.split(".")[0]')
@@ -41,7 +41,7 @@ avail_mb=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
 total_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 swap_mb=$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)
 disk_mb=$(df -Pm /srv 2>/dev/null | awk 'NR==2 {print $4}' || df -Pm / | awk 'NR==2 {print $4}')
-echo "Node：$(node -v)（要 $NODE_MAJOR）"
+echo "Node：$(node -v)（要 ${NODE_MAJOR}）"
 echo "内存：一共 ${total_mb}MB，现在能用 ${avail_mb}MB（要 ${NEED_FREE_MB}MB），交换空间 ${swap_mb}MB"
 echo "磁盘：/srv 还剩 ${disk_mb}MB（要 ${NEED_DISK_MB}MB）"
 echo "pm2 里现在跑着的："
@@ -51,8 +51,8 @@ pm2 jlist 2>/dev/null | node -e '
     });' || true
 problem=""
 [ "$node_major" = "$NODE_MAJOR" ] || problem="Node 是 $(node -v)，要 $NODE_MAJOR"
-[ "$avail_mb" -ge "$NEED_FREE_MB" ] || problem="${problem:+$problem；}能用的内存只有 ${avail_mb}MB，不够再跑一个游戏服务器"
-[ "$disk_mb" -ge "$NEED_DISK_MB" ] || problem="${problem:+$problem；}磁盘只剩 ${disk_mb}MB"
+[ "$avail_mb" -ge "$NEED_FREE_MB" ] || problem="${problem:+${problem}；}能用的内存只有 ${avail_mb}MB，不够再跑一个游戏服务器"
+[ "$disk_mb" -ge "$NEED_DISK_MB" ] || problem="${problem:+${problem}；}磁盘只剩 ${disk_mb}MB"
 if [ -n "$problem" ]; then
     echo
     echo "不够：$problem"
@@ -61,7 +61,7 @@ if [ -n "$problem" ]; then
 fi
 echo "够"
 
-step "2/5 建普通用户 $SVC（跑方舟的游戏服务器，不能登录、没有 sudo）"
+step "2/5 建普通用户 ${SVC}（跑方舟的游戏服务器，不能登录、没有 sudo）"
 if id "$SVC" >/dev/null 2>&1; then
     echo "已经有了：$(id "$SVC")"
 else
@@ -113,7 +113,7 @@ else
     done
     if [ -n "$ok" ]; then
         rm -f "$ARK_ROOT/ossutil.err"
-        echo "连上 OSS 了：oss://$OSS_BUCKET/$OSS_PREFIX/（$ok）"
+        echo "连上 OSS 了：oss://$OSS_BUCKET/$OSS_PREFIX/（${ok}）"
     else
         echo "连不上 OSS，报错是："
         cat "$ARK_ROOT/ossutil.err"
@@ -122,7 +122,7 @@ else
     fi
 fi
 
-step "5/5 定时备份存档（$BACKUP_CRON）"
+step "5/5 定时备份存档（${BACKUP_CRON}）"
 line="$BACKUP_CRON bash $ARK_ROOT/current/tools/deploy/server-backup.sh >> $ARK_ROOT/backups/backup.log 2>&1"
 ( crontab -u "$SSH_USER_NAME" -l 2>/dev/null | grep -v "$ARK_ROOT/current/tools/deploy/server-backup.sh" || true
   echo "$line" ) | crontab -u "$SSH_USER_NAME" -

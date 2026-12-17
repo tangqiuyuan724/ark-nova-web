@@ -75,4 +75,4 @@ if [ "$(head -c 15 "$part")" != "SQLite format 3" ]; then
     exit 1
 fi
 mv "$part" "$out"
-echo "下载好了：backups/$want（$(du -h "$out" | cut -f1 | tr -d ' ')）"
+echo "下载好了：backups/${want}（$(du -h "$out" | cut -f1 | tr -d ' ')）"

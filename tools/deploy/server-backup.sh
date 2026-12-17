@@ -48,7 +48,7 @@ name="ark-$(date +%Y%m%d-%H%M%S).sqlite"
 out="$DIR/$name"
 # 用 sqlite3 自己的 .backup：游戏服务器正在写存档的时候复制也不会坏
 sqlite3 "$DB" ".backup '$out'"
-log "备份好了：$out（$(du -h "$out" | cut -f1)）"
+log "备份好了：${out}（$(du -h "$out" | cut -f1)）"
 
 # 服务器上只留最新的 3 份
 ls -1t "$DIR"/ark-*.sqlite | tail -n +$((KEEP_LOCAL + 1)) | xargs -r rm -f
@@ -66,7 +66,7 @@ bucket=$(cat "$OSS_BUCKET_FILE")
 oss() { ossutil -c "$OSS_CONF" "$@"; }
 
 if ! oss cp "$out" "oss://$bucket/$OSS_PREFIX/$name" -f >/dev/null; then
-    log "传到 OSS 没成功（oss://$bucket/$OSS_PREFIX/$name）。服务器上那份还在：$out"
+    log "传到 OSS 没成功（oss://$bucket/$OSS_PREFIX/${name}）。服务器上那份还在：$out"
     exit 1
 fi
 log "传到 OSS 了：oss://$bucket/$OSS_PREFIX/$name"

@@ -12,7 +12,7 @@ echo "要部署的提交：$(git log -1 --format='%h %s')"
 
 step "检查：服务器准备好了吗"
 if ! remote "[ -d $ARK_ROOT/releases ] && [ -d $ARK_ROOT/data ]"; then
-    echo "服务器上还没有 $ARK_ROOT。先在 Mac 上跑一次：./tools/deploy/setup-server.sh"
+    echo "服务器上还没有 ${ARK_ROOT}。先在 Mac 上跑一次：./tools/deploy/setup-server.sh"
     exit 1
 fi
 echo "好了"
@@ -29,17 +29,22 @@ echo "换好了"
 
 step "检查：$DOMAIN 解析到这台服务器了吗"
 # 没解析好的话 Caddy 申请不到 HTTPS 证书，网站打不开
-resolved=$( (dig +short "$DOMAIN" A 2>/dev/null || getent hosts "$DOMAIN" 2>/dev/null | awk '{print $1}' || true) | grep -E '^[0-9.]+$' | head -1 || true)
+# 先问本机的 DNS；问不到再问阿里云的公共 DNS 223.5.5.5（本机 DNS 可能还记着"没有这个名字"，要过一会儿才忘）
+# 198.18.x.x、198.19.x.x 是代理软件（Clash 之类的"假 IP"模式）编出来的地址，不是真的解析结果，不算
+lookup() { (dig +short "$DOMAIN" A "$@" 2>/dev/null || true) | grep -E '^[0-9.]+$' | grep -vE '^198\.1[89]\.' | head -1 || true; }
+resolved=$(lookup)
+[ -n "$resolved" ] || resolved=$(lookup @223.5.5.5)
+[ -n "$resolved" ] || resolved=$( (getent hosts "$DOMAIN" 2>/dev/null || true) | awk '{print $1}' | head -1)
 case "$DOMAIN" in
     *://*) echo "本地测试，不查" ;;
     *)
         if [ "$resolved" = "$SERVER_IP" ]; then
             echo "解析到了 $resolved"
         elif [ -z "$resolved" ]; then
-            echo "$DOMAIN 还解析不到。先在阿里云 DNS 加一条：主机记录 ark-nova，类型 A，记录值 $SERVER_IP（几分钟生效），再部署"
+            echo "$DOMAIN 还解析不到。先在阿里云 DNS 加一条：主机记录 ark-nova，类型 A，记录值 ${SERVER_IP}（几分钟生效），再部署"
             exit 1
         else
-            echo "$DOMAIN 解析到了 $resolved，不是这台服务器 $SERVER_IP。先改 DNS，再部署"
+            echo "$DOMAIN 解析到了 ${resolved}，不是这台服务器 ${SERVER_IP}。先改 DNS，再部署"
             exit 1
         fi
         ;;
@@ -80,7 +85,7 @@ remote "for i in \$(seq 1 30); do
             echo \"游戏服务器在跑（账号：\${who:-不知道}）\"
             want=\$(cat $ARK_ROOT/service-user 2>/dev/null || true)
             if [ -n \"\$want\" ] && [ -n \"\$who\" ] && [ \"\$who\" != \"\$want\" ]; then
-                echo \"注意：它应该用 \$want 跑，现在是 \$who。把这段输出发给 Claude 看\"
+                echo \"注意：它应该用 \$want 跑，现在是 \${who}。把这段输出发给 Claude 看\"
             fi
             exit 0
         fi
