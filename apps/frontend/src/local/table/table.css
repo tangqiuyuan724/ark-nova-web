@@ -2024,23 +2024,24 @@
   color: var(--ink);
 }
 
-/* 育儿袋压着牌的动物（M4-2）：叠着的牌只露出上面一条，压了几张的数字贴在那一条里、费用右边（右边是图标，不挡） */
+/* 育儿袋压着牌的动物（M4-2）：叠着的牌只露出上面一条，压了几张的数字贴在那一条正中间（12-17 22:13） */
 .tb-stack .lp-thumb figcaption {
   position: absolute;
   top: 4px;
-  left: 26%;
+  left: 50%;
+  transform: translateX(-50%);
   min-width: 18px;
   text-align: center;
   padding: 0 5px;
   border-radius: 999px;
-  /* 澳洲图标的红（12-17 21:49） */
-  background: #f03c59;
+  /* 白底澳洲红字（12-17 22:13） */
+  background: #fff;
   border: 1px solid #f03c59;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
-  color: #fff;
+  color: #f03c59;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
 }
 

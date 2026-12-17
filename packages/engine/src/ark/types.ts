@@ -797,4 +797,6 @@ export type RuleError =
     // 撤销（M3-1，validateUndo）
     | "nothing-to-undo"
     | "not-your-step"
-    | "reveals-info";
+    | "reveals-info"
+    /** 弃了终局计分卡，不能反悔（12-17 22:13） */
+    | "irreversible";

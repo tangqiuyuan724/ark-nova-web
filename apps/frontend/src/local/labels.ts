@@ -248,4 +248,5 @@ export const RULE_ERROR_TEXT: Record<RuleError, string> = {
     "nothing-to-undo": "还没有能撤销的",
     "not-your-step": "最后一步不是你走的，撤销不了",
     "reveals-info": "这一步翻出了新的牌（抽牌、补展示区），撤销不了",
+    irreversible: "弃了终局计分卡，撤销不了",
 };

@@ -27,6 +27,18 @@ export function findDecision(state: GameState, seat: Seat, id: string): Decision
 /** seat 还有动物能力的决定没做（M4-2） */
 export const abilityPending = (state: GameState, seat: Seat): boolean => state.pending.some((d) => d.seat === seat && isAbilityDecision(d));
 
+/** 这个决定为什么现在还不能答（要先答别的）；能答是 null。同一个人的别的决定先后随便挑 */
+export type DecisionWait = "finalDiscard" | "ability" | "associationEffects";
+export function decisionWait(state: GameState, d: Decision): DecisionWait | null {
+    // 终局计分：自己弃完终局计分卡才能填分（12-17 22:13 起别的决定不用等弃牌；大家都弃完才能结束回合，turn.ts）
+    if (d.kind === "finalScore" && state.pending.some((x) => x.kind === "discardFinalScoring" && x.seat === d.seat)) return "finalDiscard";
+    // 上一只动物的能力（狩猎留哪张、日光浴卖哪几张……）做完才打下一只（M4-2）
+    if (d.kind === "playAnimal" && abilityPending(state, d.seat)) return "ability";
+    // 协会 II 接着做：这次任务带出来的决定（保护点奖励、地图左边标记的免费饲养区、拿大学……）都答完才能接着做（12-17 22:02）
+    if (d.kind === "moreAssociation" && state.pending.some((x) => x.seat === d.seat && x.id !== d.id)) return "associationEffects";
+    return null;
+}
+
 /** 展示区里在范围内、有牌的格子（0 起） */
 export function takeableSlots(state: GameState, range: number): number[] {
     return state.board.display.slice(0, range).flatMap((c, i) => (c === null ? [] : [i]));
@@ -36,6 +48,7 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
     if (state.phase === "ended") return "game-over";
     const d = findDecision(state, seat, id);
     if (d === undefined) return "no-such-decision";
+    if (decisionWait(state, d) !== null) return "decision-pending";
     if (isAbilityDecision(d)) return validateAbilityDecision(state, seat, d, choice);
     const p = state.players[seat];
     switch (d.kind) {
@@ -92,8 +105,6 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return validateDiscardCards(state, seat, choice.cards, d.count);
         case "playAnimal":
             if (choice.kind !== "playAnimal") return "wrong-choice";
-            // 上一只动物的能力（狩猎留哪张、日光浴卖哪几张……）做完才打下一只（M4-2）
-            if (abilityPending(state, seat)) return "decision-pending";
             if (choice.play === null) return null;
             return validateAnimalPlay(state, seat, choice.play, isUpgraded(state, seat, "animals"));
         case "upgradeAction": {

@@ -40,6 +40,9 @@ export function promptOf(state: GameState, actor: Seat | null, names: Names): Pr
 
     // 行动阶段
     const last = state.endGame !== null ? "最后一回合" : undefined;
+    // 轮到的人做完了，等别人弃终局计分卡（12-17 22:13）
+    const discarding = [...new Set(state.pending.filter((d) => d.kind === "discardFinalScoring").map((d) => d.seat))];
+    if (actor === null && state.acted && discarding.length > 0) return { who: null, text: `等${list(discarding, names)}弃终局计分卡`, detail: last };
     if (actor === null) return { who: state.turn, text: "的回合，等 TA 操作", detail: last };
     if (decision) {
         const more = mine.length > 1 ? `（还有 ${mine.length - 1} 个决定，先做哪个都行）` : "";

@@ -259,6 +259,29 @@ describe("协会 II 一项一项做（12-17）", () => {
         expect(more(r.state)).toBeUndefined();
     });
 
+    it("这次任务带出来的决定答完之前不能接着做（12-17 22:02）：接着做在合法走法里没有，答了报还有没做完的决定；答完就能接着做", () => {
+        const r = go(assocAt(5, true), assoc([rep]));
+        const seat = r.state.turn!;
+        const id = more(r.state)!.id;
+        // 假装这一项任务带出来一个"保护点奖励"（比如支持项目到了保护点 5 格）
+        r.state.pending.unshift({ id: "dx", seat, kind: "conservationTile", space: 5 });
+        const stop: Move = { t: "decide", id, choice: { kind: "moreAssociation", task: null } };
+        expect(validateMove(r.state, seat, stop)).toBe("decision-pending");
+        expect(getLegalMoves(r.state, seat).some((m) => m.t === "decide" && m.id === id)).toBe(false);
+        expect(getLegalMoves(r.state, seat).some((m) => m.t === "decide" && m.id === "dx")).toBe(true);
+        const r2 = go(r.state, { t: "decide", id: "dx", choice: { kind: "conservationTile", tile: null } });
+        expect(validateMove(r2.state, seat, stop)).toBeNull();
+        expect(getLegalMoves(r2.state, seat).some((m) => m.t === "decide" && m.id === id)).toBe(true);
+    });
+
+    it("一条指令里带捐赠（以前的写法）：捐完就结束，不排接着做（12-17 22:02）", () => {
+        const s = assocAt(5, true);
+        s.board.partnerZoos = ["asia"];
+        const r = go(s, assoc([rep], 0, true));
+        expect(r.state.board.donations).toBe(1);
+        expect(more(r.state)).toBeUndefined();
+    });
+
     it("不做了：决定拿掉，能结束回合", () => {
         const r = go(assocAt(5, true), assoc([rep]));
         const r2 = answer(r.state, { task: null });

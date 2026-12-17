@@ -273,6 +273,8 @@ export function undoBlocked(s: Pick<LocalGame, "state" | "steps" | "auto" | "onl
     if (lastEvents.some((e) => e.type === "drewCards")) return "这一步从牌库抽了牌，撤销不了";
     // 动物能力翻开、抽出了牌（狩猎、洞察力、食腐、抵抗，M4-2）
     if (lastEvents.some((e) => e.type === "lookedAtCards")) return "这一步翻开、抽出了牌，撤销不了";
+    // 弃终局计分卡（12-17 22:13）
+    if (lastEvents.some((e) => e.type === "finalScoringDiscarded")) return "弃了终局计分卡，撤销不了";
     return null;
 }
 

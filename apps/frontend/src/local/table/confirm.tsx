@@ -1,4 +1,5 @@
 // 从牌库盲抽之前先问一句（12-17 13:46）：抽出来的牌大家都没见过，抽了就撤销不了。
+// 弃终局计分卡之前也问一句（12-17 22:13）：弃了不能撤销。
 // 卡牌行动抽牌、接着抽、地图奖励"抽 1 张"、工具箱里抽牌（刨挖也是在工具箱里弃 1 张再抽 1 张）都走这里。
 //
 // 怎么知道一条指令会不会从牌库抽：在现在的局面上试着走一下，看引擎报的事件里有没有"抽了牌"。
@@ -10,7 +11,10 @@ import { create } from "zustand";
 import { send } from "../localGame";
 
 interface Ask {
-    n: number;
+    /** 框里写的那句 */
+    text: React.ReactNode;
+    /** 确认按钮上的字 */
+    ok: string;
     run: () => void;
 }
 
@@ -40,13 +44,23 @@ export function sendChecked(state: GameState, seat: Seat, move: Move, after?: ()
     }
     useConfirm.setState({
         ask: {
-            n,
+            text: (
+                <>
+                    从牌库抽 <b className="lp-num">{n}</b> 张，抽了不能撤销
+                </>
+            ),
+            ok: "抽",
             run: () => {
                 if (send(seat, move)) after?.();
             },
         },
     });
     return false;
+}
+
+/** 做了不能反悔的，先问一句（弃终局计分卡，12-17 22:13） */
+export function confirmThen(text: React.ReactNode, ok: string, run: () => void) {
+    useConfirm.setState({ ask: { text, ok, run } });
 }
 
 /** 问的那个框。GameScreen 里放一个 */
@@ -61,12 +75,10 @@ export function ConfirmDraw() {
     }, [ask]);
     const close = () => useConfirm.setState({ ask: null });
     return (
-        <dialog ref={box} className="cf" onCancel={(e) => (e.preventDefault(), close())} aria-label="从牌库抽牌">
+        <dialog ref={box} className="cf" onCancel={(e) => (e.preventDefault(), close())} aria-label="确认">
             {ask && (
                 <>
-                    <p className="cf-text">
-                        从牌库抽 <b className="lp-num">{ask.n}</b> 张，抽了不能撤销
-                    </p>
+                    <p className="cf-text">{ask.text}</p>
                     <div className="cf-btns">
                         <button className="lp-btn lp-btn-ghost" onClick={close}>
                             取消
@@ -80,7 +92,7 @@ export function ConfirmDraw() {
                                 run();
                             }}
                         >
-                            抽
+                            {ask.ok}
                         </button>
                     </div>
                 </>

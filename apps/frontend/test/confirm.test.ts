@@ -57,3 +57,15 @@ describe("盲抽", () => {
         expect(g().steps.length).toBe(before);
     });
 });
+
+describe("弃终局计分卡（12-17 22:13）", () => {
+    it("本地试玩：弃了终局计分卡的那一步撤不了", () => {
+        toActions();
+        const seat = g().state!.turn!;
+        const s = structuredClone(g().state!);
+        s.pending = [{ id: "dz", seat, kind: "discardFinalScoring" }];
+        useLocalGame.setState({ state: s });
+        send(seat, { t: "decide", id: "dz", choice: { kind: "discardFinalScoring", card: s.players[seat].finalScoring[0] } });
+        expect(undoBlocked(g())).toBe("弃了终局计分卡，撤销不了");
+    });
+});

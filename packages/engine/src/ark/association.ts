@@ -5,7 +5,8 @@
 //  - 工人：这项任务上还没有自己的工人放 1 个；已经有 1 个要放 2 个；有 3 个就做不了。休息时收回（breakTrack.ts）
 //  - 任务：声望（2）+2 声望；伙伴动物园（3）；大学（4）；保护项目（5）
 //  - II 面一项一项做（12-17）：指令里先做一项（以前一次带好几项、带捐赠的写法也还认），做完排一个 moreAssociation 决定：
-//    接着做别的任务、捐 1 次、或者不做了。还有能做的任务、或者还能捐，才排这个决定
+//    接着做别的任务、捐 1 次、或者不做了。还有能做的任务、或者还能捐，才排这个决定。
+//    这次任务带出来的决定（保护点奖励、免费饲养区……）都答完才能接着做；捐了就结束（12-17 22:02，decide.ts 的 decisionWait）
 import { CONTINENT_TAGS } from "./icons.js";
 import { projectById } from "./content/index.js";
 import { takeMapBonus } from "./bonuses.js";
@@ -54,9 +55,10 @@ export function applyAssociation(state: GameState, seat: Seat, x: number, tasks:
     beginMainAction(state, seat, "association", x, events);
     const err = runAssociation(state, seat, upgraded, tasks, donate === true, events);
     if (err !== null) throw new Error(`协会行动做不了：${err}`);
-    if (upgraded) {
+    // 捐了就结束，不再接着做（12-17 22:02；以前一条指令里带捐赠的写法捐完还能接着做任务）
+    if (upgraded && donate !== true) {
         const used = tasks.reduce((s, t) => s + TASK_STRENGTH[t.task], 0);
-        queueMoreAssociation(state, seat, strength - used, tasks.map((t) => t.task), donate === true);
+        queueMoreAssociation(state, seat, strength - used, tasks.map((t) => t.task), false);
     }
     endMainAction(state, seat, "association");
     return events;

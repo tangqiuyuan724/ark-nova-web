@@ -13,16 +13,16 @@ import { isKeepDecision, type Applied, type CardId, type GameEvent, type GameSta
 /**
  * 第一次有人到保护点 10、大家要弃终局计分卡时：弃完之前谁都只能弃这张（你 12-17 定的"大家弃完才能继续"）
  */
+/**
+ * 还有人没弃终局计分卡。12-17 22:13 起：弃牌不再挡住别的决定（自己的别的决定可以先做，先不用弃），
+ * 只是大家都弃完才能结束这一回合、往下走；终局计分时自己弃完才能填分（decide.ts 的 decisionWait）
+ */
 export function waitingForFinalDiscards(state: GameState): boolean {
     return state.pending.some((d) => d.kind === "discardFinalScoring");
 }
 
 export function validateMove(state: GameState, seat: Seat, move: Move): RuleError | null {
     if (state.phase === "ended") return "game-over";
-    if (waitingForFinalDiscards(state)) {
-        const d = move.t === "decide" ? state.pending.find((x) => x.id === move.id) : undefined;
-        if (d?.kind !== "discardFinalScoring") return "decision-pending";
-    }
     switch (move.t) {
         case "keepCards":
             return validateKeepCards(state, seat, move.keep);

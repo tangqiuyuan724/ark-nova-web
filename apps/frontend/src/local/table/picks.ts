@@ -24,7 +24,8 @@ import { pickProject, projectCardCheck } from "./assocMode";
 import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMoveIn } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
 import { abilityDecision, abilityMove, togglePick } from "./abilityMode";
-import { sendChecked } from "./confirm";
+import { confirmThen, sendChecked } from "./confirm";
+import { finalScoringName } from "../labels";
 import { useFocused } from "./decisionFocus";
 
 export interface CardPick {
@@ -202,7 +203,10 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                 hand: () => null,
                 final: (card) => {
                     const move = finalDiscardMove(m, card);
-                    return validateMove(state, actor, move) === null ? { ready: true, badge: "弃这张", onClick: () => void send(actor, move) } : null;
+                    // 弃了不能撤销（12-17 22:13）：先问一句
+                    return validateMove(state, actor, move) === null
+                        ? { ready: true, badge: "弃这张", onClick: () => confirmThen(`弃掉「${finalScoringName(card)}」，弃了不能撤销`, "弃", () => void send(actor, move)) }
+                        : null;
                 },
             };
         }

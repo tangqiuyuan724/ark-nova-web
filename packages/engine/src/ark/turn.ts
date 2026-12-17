@@ -79,6 +79,8 @@ export function validateEndTurn(state: GameState, seat: Seat): RuleError | null 
     if (state.turn !== seat) return "not-your-turn";
     if (!state.acted) return "not-acted";
     if (state.pending.some((d) => d.seat === seat)) return "decision-pending";
+    // 有人到了保护点 10：大家都弃完终局计分卡才能往下走（12-17 22:13）
+    if (state.pending.some((d) => d.kind === "discardFinalScoring")) return "decision-pending";
     return null;
 }
 

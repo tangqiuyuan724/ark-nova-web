@@ -5,6 +5,7 @@ import {
     checkInvariants,
     computeResult,
     createGame,
+    decisionWait,
     eventsForViewer,
     getLegalMoves,
     HIDDEN,
@@ -13,6 +14,7 @@ import {
     seatsToAct,
     toPlayerView,
     validateMove,
+    validateUndo,
     type GameEvent,
     type GameState,
     type Move,
@@ -332,5 +334,49 @@ describe("随机电脑打完整局", () => {
             expect(s.result!.winners.length).toBeGreaterThan(0);
             expect(s.endGame!.lastTurns).toEqual([]);
         }
+    });
+});
+
+describe("弃终局计分卡（12-17 22:13）：不挡自己别的决定；大家都弃完才能结束回合；弃了不能撤销；终局计分时弃完才能填分", () => {
+    it("别的决定不用等弃牌；结束回合要等所有人都弃完", () => {
+        let s = started();
+        const seat = s.turn!;
+        const other = ((seat + 1) % 2) as 0 | 1;
+        s.acted = true;
+        s.pending = [
+            { id: "d1", seat, kind: "conservationTile", space: 8 },
+            { id: "d2", seat, kind: "discardFinalScoring" },
+            { id: "d3", seat: other, kind: "discardFinalScoring" },
+        ];
+        expect(decisionWait(s, s.pending[0])).toBeNull();
+        expect(validateMove(s, seat, { t: "decide", id: "d1", choice: { kind: "conservationTile", tile: null } })).toBeNull();
+        expect(getLegalMoves(s, seat).some((m) => m.t === "decide" && m.id === "d1")).toBe(true);
+        s = applyMove(s, seat, { t: "decide", id: "d1", choice: { kind: "conservationTile", tile: null } }).state;
+        s = applyMove(s, seat, { t: "decide", id: "d2", choice: { kind: "discardFinalScoring", card: s.players[seat].finalScoring[0] } }).state;
+        // 自己的都做完了，对手还没弃：不能结束回合
+        expect(validateMove(s, seat, { t: "endTurn" })).toBe("decision-pending");
+        expect(seatsToAct(s)).toContain(other);
+        s = applyMove(s, other, { t: "decide", id: "d3", choice: { kind: "discardFinalScoring", card: s.players[other].finalScoring[0] } }).state;
+        expect(validateMove(s, seat, { t: "endTurn" })).toBeNull();
+    });
+
+    it("弃终局计分卡的那一步不能撤销", () => {
+        const s = started();
+        const seat = s.turn!;
+        s.pending = [{ id: "d2", seat, kind: "discardFinalScoring" }];
+        const r = applyMove(s, seat, { t: "decide", id: "d2", choice: { kind: "discardFinalScoring", card: s.players[seat].finalScoring[0] } });
+        expect(validateUndo(r.state, seat, { seat, events: r.events })).toBe("irreversible");
+    });
+
+    it("终局计分：自己弃完才能填分", () => {
+        const s = started();
+        const seat = s.turn!;
+        s.pending = [
+            { id: "d2", seat, kind: "discardFinalScoring" },
+            { id: "d5", seat, kind: "finalScore" },
+        ];
+        expect(decisionWait(s, s.pending[1])).toBe("finalDiscard");
+        s.pending.splice(0, 1);
+        expect(decisionWait(s, s.pending[0])).toBeNull();
     });
 });

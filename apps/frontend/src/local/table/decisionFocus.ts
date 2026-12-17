@@ -2,8 +2,8 @@
 //  - 没点过（或点的那个做完了）就做排在最前面的
 //  - 桌面上只亮"正在做的那个"：地图上放建筑、行动面板、展示区、协会板、保护点轨都跟着它走
 //  - 每个决定的界面都是按现在的局面算的，先做的那个改了局面（多了饲养区、多了钱……），后做的跟着变
-// 引擎本来就让同一个人的几个决定自己挑先后（只有"再打一只动物"要等动物能力做完）。
-import { abilityLabel, abilityPending, BUILDINGS, type Decision, type GameState, type Seat } from "@ark/engine";
+// 引擎让同一个人的几个决定自己挑先后，只有几种要等（decisionWait：弃终局计分卡、动物能力、协会任务带出来的）。
+import { abilityLabel, BUILDINGS, decisionWait, type Decision, type DecisionWait, type GameState, type Seat } from "@ark/engine";
 import { create } from "zustand";
 
 import { buildingLabel, cardName } from "../labels";
@@ -17,8 +17,22 @@ export function myDecisions(state: GameState, seat: Seat | null): Decision[] {
     return state.pending.filter((d) => d.seat === seat);
 }
 
-/** 这个决定现在还不能做（"再打一只动物"要等动物能力做完） */
-export const decisionBlocked = (state: GameState, d: Decision): boolean => d.kind === "playAnimal" && abilityPending(state, d.seat);
+/**
+ * 这个决定现在还不能做（引擎说的，decisionWait）：
+ * 大家要弃终局计分卡时只能弃；"再打一只动物"要等动物能力做完；协会接着做要等这次任务带出来的决定
+ */
+export const decisionBlocked = (state: GameState, d: Decision): boolean => decisionWait(state, d) !== null;
+
+/** 按钮灰着时，鼠标停上去看为什么 */
+export const WAIT_TEXT: Record<DecisionWait, string> = {
+    finalDiscard: "先弃一张终局计分卡",
+    ability: "动物能力做完才能打",
+    associationEffects: "这次任务带来的先做完",
+};
+export const blockedWhy = (state: GameState, d: Decision): string | undefined => {
+    const w = decisionWait(state, d);
+    return w === null ? undefined : WAIT_TEXT[w];
+};
 
 /** 正在做的那个：点过的还在就是它，不然是排在最前面、现在能做的 */
 export function focusedDecision(state: GameState, seat: Seat | null, id: string | null): Decision | null {

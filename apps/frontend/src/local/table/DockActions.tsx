@@ -17,7 +17,7 @@ import { ActPanel, useActingFor } from "./ActPanel";
 import { useAct } from "./actMode";
 import { boardPickSkip } from "./boardHot";
 import { usePlacingFor } from "./PlacePanel";
-import { decisionBlocked, decisionShort, myDecisions, setFocus, useFocused } from "./decisionFocus";
+import { blockedWhy, decisionShort, myDecisions, setFocus, useFocused } from "./decisionFocus";
 
 export interface DockActions {
     /** 行动栏里的东西；什么都没有是 null（悬浮框就不留这一栏） */
@@ -45,14 +45,14 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
             <div className="hd-pending" role="group" aria-label="先做哪个">
                 {decisions.map((d) => {
                     const on = d.id === focused?.id;
-                    const blocked = decisionBlocked(state, d);
+                    const why = blockedWhy(state, d);
                     return (
                         <button
                             key={d.id}
                             className={`lp-btn${on ? " lp-btn-on" : " lp-btn-ghost"}`}
                             aria-pressed={on}
-                            disabled={blocked}
-                            title={blocked ? "动物能力做完才能打" : undefined}
+                            disabled={why !== undefined}
+                            title={why}
                             onClick={() => setFocus(d.id)}
                         >
                             {decisionShort(d)}

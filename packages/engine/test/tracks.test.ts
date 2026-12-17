@@ -160,9 +160,9 @@ describe("保护点轨的奖励格（版图图、规则书第 18 页）", () => 
         const ds = pendingOf(s, "discardFinalScoring");
         expect(ds.map((d) => d.seat).sort()).toEqual([0, 1, 2]);
         expect(checkInvariants(s)).toEqual([]); // 别人的"弃终局计分卡"可以挂着
-        // 大家弃完才能继续（你 12-17 定的）：轮到的人也不能做主行动、不能用工具箱
+        // 自己没弃之前不能做主行动（有待决定）；12-17 22:13 起弃牌不挡别的：工具箱、别的决定都能先做
         expect(validateMove(s, seat, { t: "xToken", card: "cards" })).toBe("decision-pending");
-        expect(validateMove(s, seat, { t: "manual", op: { op: "money", delta: 1 } })).toBe("decision-pending");
+        expect(validateMove(s, seat, { t: "manual", op: { op: "money", delta: 1 } })).toBeNull();
         const other = (seat + 1) % 3;
         const card = s.players[other].finalScoring[1];
         const d = ds.find((x) => x.seat === other)!;

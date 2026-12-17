@@ -24,14 +24,13 @@ import { combinations } from "./combinations.js";
 import { ACTION_TYPES, ANIMALS_II_REPUTATION_MIN, MAX_X_TOKENS } from "./constants.js";
 import { projectById, sponsorById } from "./content/index.js";
 import { zooMap } from "./content/maps/index.js";
-import { abilityPending, freeEnclosureOptions, moveInBuilding, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
+import { decisionWait, freeEnclosureOptions, moveInBuilding, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
 import { abilityDecisionChoices, isAbilityDecision } from "./effects/abilities/index.js";
 import { reputationRange } from "./display.js";
 import { FINAL_SCORING_MAX_PER_CARD } from "./endGame.js";
 import { gainReputation } from "./resources.js";
 import { validateSponsorPlay } from "./sponsors.js";
-import { waitingForFinalDiscards } from "./move.js";
-import { isUpgraded, strengthOf } from "./turn.js";
+import { isUpgraded, strengthOf, validateEndTurn } from "./turn.js";
 import { isKeepDecision, type AssociationTask, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
 
@@ -43,18 +42,14 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
         if (d === undefined) return [];
         return combinations(d.options, d.keep).map((keep) => ({ t: "keepCards", keep }));
     }
-    // 大家要弃终局计分卡时，弃完之前只能弃这张
-    const waiting = waitingForFinalDiscards(state);
     // 自己有待决定（不管是不是轮到自己：休息里、别人到了保护点 10 时）就先回答
-    const mine = state.pending.filter((d) => d.seat === seat && (!waiting || d.kind === "discardFinalScoring"));
-    if (waiting && mine.length === 0) return [];
+    const mine = state.pending.filter((d) => d.seat === seat);
     if (mine.length === 0 && (state.phase !== "actions" || state.turn !== seat)) return [];
     if (mine.length > 0) {
-        // 动物能力的决定（M4-2）做完才能打下一只动物
-        const blockAnimal = abilityPending(state, seat);
         return mine.flatMap((d): Move[] => {
+            // 要先答别的（动物能力做完才能打下一只动物、协会接着做要等这次任务带出来的决定……，decisionWait）
+            if (decisionWait(state, d) !== null) return [];
             if (isAbilityDecision(d)) return abilityDecisionChoices(state, seat, d).map((choice) => ({ t: "decide", id: d.id, choice }));
-            if (d.kind === "playAnimal" && blockAnimal) return [];
             switch (d.kind) {
                 case "keepCards":
                     return [];
@@ -147,7 +142,8 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
         });
     }
 
-    if (state.acted) return [{ t: "endTurn" }];
+    // 主行动做完了：结束回合（有人还没弃终局计分卡时要等他们，12-17 22:13）
+    if (state.acted) return validateEndTurn(state, seat) === null ? [{ t: "endTurn" }] : [];
 
     const moves: Move[] = [];
     if (state.players[seat].xTokens < MAX_X_TOKENS) {
@@ -185,15 +181,19 @@ export function singleBuildOptions(state: GameState, seat: Seat): BuildSpec[] {
 
 /** 现在有谁能走（开局选牌时是所有还没选的人） */
 /**
- * 现在有谁能走：开局选牌时是还没选的人；休息里是有待决定的人；大家要弃终局计分卡时是还没弃的人；
+ * 现在有谁能走：开局选牌时是还没选的人；休息里是有待决定的人（别人到了保护点 10 要弃终局计分卡也算）；
  * 行动阶段是轮到的人，再加上有待决定的别人（排在前面，随机电脑先替他们答掉）
  */
 export function seatsToAct(state: GameState): Seat[] {
-    if (waitingForFinalDiscards(state)) return [...new Set(state.pending.filter((d) => d.kind === "discardFinalScoring").map((d) => d.seat))];
     const withPending = [...new Set(state.pending.map((d) => d.seat))];
     if (state.phase === "setup") return withPending;
     if (state.phase === "break" || state.phase === "finalScoring") return withPending;
-    if (state.phase === "actions" && state.turn !== null) return [...withPending.filter((s) => s !== state.turn), state.turn];
+    if (state.phase === "actions" && state.turn !== null) {
+        const others = withPending.filter((s) => s !== state.turn);
+        // 轮到的人做完了、只等别人弃终局计分卡：这会儿他没事可做（12-17 22:13）
+        const idle = state.acted && !withPending.includes(state.turn) && validateEndTurn(state, state.turn) !== null;
+        return idle ? others : [...others, state.turn];
+    }
     return [];
 }
 
