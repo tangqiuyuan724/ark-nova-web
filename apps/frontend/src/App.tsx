@@ -1,6 +1,7 @@
-// 路由照大创的 #/ 写法。现在只有图鉴（首页）和开发用的地图标注页；大厅、桌面从 M2、M3 开始加。
+// 路由照大创的 #/ 写法：图鉴（首页）、本地试玩（#/local）、开发用的地图标注页（#/dev/maps）。大厅 M3 再加。
 import { useEffect, useState } from "react";
 
+import { LocalPage } from "./local/LocalPage";
 import { CodexPage } from "./pages/codex/CodexPage";
 import { MapEditorPage } from "./pages/maps/MapEditorPage";
 
@@ -17,5 +18,6 @@ function useHash() {
 export function App() {
     const hash = useHash();
     if (hash.startsWith("#/dev/maps")) return <MapEditorPage />;
+    if (hash.startsWith("#/local")) return <LocalPage />;
     return <CodexPage />;
 }

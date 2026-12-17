@@ -1,0 +1,193 @@
+// 展示区、手牌里哪些牌现在能点、点了做什么（跟着正在做的行动或决定走）。
+//  - 打动物：能打的动物描绿边，角上写多少钱；点了选中，地图上亮出能住的饲养区
+//  - 打赞助商：能打的描绿边，写等级；点了就打（带独特建筑的接着在地图上放）
+//  - 卡牌：精选时展示区能拿的都亮；II 面抽牌时声望范围内的亮，点了选进"这一批"
+//  - 从展示区拿 1 张的决定：范围内的亮，点了就拿
+import {
+    animalById,
+    animalCost,
+    reputationRange,
+    sponsorById,
+    UNIQUE_BUILDING_OF,
+    validateMove,
+    type GameState,
+    type Move,
+    type Seat,
+} from "@ark/engine";
+import { useMemo } from "react";
+
+import { send } from "../localGame";
+import { animalOptions, cardsInfo, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, toggleSlot, useAct, type Pick } from "./actMode";
+import { pickProject, projectCardCheck } from "./assocMode";
+import { finalDiscardMove, manual, sponsorForMoneyChoices } from "./decideMode";
+import { startSponsorPlace, usePlace } from "./placeMode";
+
+export interface CardPick {
+    /** 能点（描绿边） */
+    ready: boolean;
+    /** 选中了（描深一点、有底色） */
+    on?: boolean;
+    /** 点了做什么、多少钱、几级（不贴在牌上，鼠标停上去在提示里看，M2-6） */
+    badge?: string;
+    onClick?: () => void;
+}
+
+export interface Picks {
+    display: (slot: number) => CardPick | null;
+    hand: (card: string) => CardPick | null;
+    /** 终局计分卡（弃一张的时候） */
+    final?: (card: string) => CardPick | null;
+}
+
+const NONE: Picks = { display: () => null, hand: () => null };
+
+/** seat 是桌面上正在看的人；只有他就是操作的人时才有能点的牌 */
+export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Picks {
+    const act = useAct((s) => s.mode);
+    const place = usePlace((s) => s.mode);
+    return useMemo(() => {
+        if (actor === null || seat !== actor || place !== null) return NONE;
+        const p = state.players[actor];
+        const m = act && act.seat === actor ? act : null;
+
+        if (m && (m.kind === "animals" || m.kind === "playAnimal")) {
+            const opts = animalOptions(state, m);
+            const pickOf = (from: Pick["from"], card: string): CardPick | null => {
+                if (!opts.some((o) => o.card === card && o.from === from)) return null;
+                const on = m.pick?.card === card && m.pick.from === from;
+                return { ready: true, on, badge: `${animalCost(p, animalById(card)!, from)} 元`, onClick: () => setPick(on ? null : { card, from }) };
+            };
+            return {
+                display: (i) => (state.board.display[i] ? pickOf(i, state.board.display[i]!) : null),
+                hand: (card) => pickOf("hand", card),
+            };
+        }
+
+        if (m && (m.kind === "sponsors" || m.kind === "playSponsor")) {
+            const choices = sponsorChoices(state, m);
+            const pickOf = (from: Pick["from"], card: string): CardPick | null => {
+                const c = choices.find((x) => x.card === card && x.from === from);
+                if (!c) return null;
+                return {
+                    ready: true,
+                    onClick: () => {
+                        if (c.building) {
+                            const decision = m.kind === "playSponsor" ? { id: m.decision, kind: "playSponsor" as const } : undefined;
+                            startSponsorPlace(actor, card, from, UNIQUE_BUILDING_OF[card], m.kind === "sponsors" ? m.x : 0, decision);
+                        } else if (send(actor, sponsorMove(m, { card, from })) && m.kind === "sponsors") clearAct();
+                    },
+                };
+            };
+            return {
+                display: (i) => (state.board.display[i] ? pickOf(i, state.board.display[i]!) : null),
+                hand: (card) => pickOf("hand", card),
+            };
+        }
+
+        if (m && m.kind === "cards" && m.snap) {
+            const slots = snapSlots(state, m);
+            return {
+                display: (i) =>
+                    slots.includes(i)
+                        ? {
+                              ready: true,
+                              badge: "精选",
+                              onClick: () => {
+                                  if (send(actor, { t: "cards", x: m.x, snap: i })) clearAct();
+                              },
+                          }
+                        : null,
+                hand: () => null,
+            };
+        }
+
+        if (m && ((m.kind === "cards" && cardsInfo(state, m).upgraded) || m.kind === "drawCards")) {
+            const range = reputationRange(state, actor);
+            return {
+                display: (i) => (i < range && state.board.display[i] ? { ready: true, on: m.slots.includes(i), onClick: () => toggleSlot(i) } : null),
+                hand: () => null,
+            };
+        }
+
+        // 协会：手牌里的项目牌、II 面声望范围内展示区的项目牌，能支持的描绿边（新打出来的项目牌）
+        if (m && m.kind === "association") {
+            const pickOf = (card: string, from: "hand" | number): CardPick | null => {
+                const on = m.draft?.card === card && m.draft.from === from;
+                if (!on && projectCardCheck(state, m, card, from) !== null) return null;
+                return { ready: true, on, badge: typeof from === "number" ? `打出 +${from + 1} 元` : "打出", onClick: () => pickProject(state, card, from) };
+            };
+            return {
+                display: (i) => (state.board.display[i] ? pickOf(state.board.display[i]!, i) : null),
+                hand: (card) => pickOf(card, "hand"),
+            };
+        }
+
+        // 工具箱：从展示区拿、弃手牌
+        if (m && m.kind === "toolkit" && (m.sub === "take" || m.sub === "discard")) {
+            const tryPick = (move: Move, badge: string): CardPick | null =>
+                validateMove(state, actor, move) === null ? { ready: true, badge, onClick: () => void (send(actor, move) && setSub(null)) } : null;
+            return m.sub === "take"
+                ? { display: (i) => (state.board.display[i] ? tryPick(manual({ op: "takeDisplay", slot: i }), "拿") : null), hand: () => null }
+                : { display: () => null, hand: (card) => tryPick(manual({ op: "discard", card }), "弃") };
+        }
+
+        // 付钱打赞助商（奖励板块）：手牌里能打的
+        if (m && m.kind === "decide" && m.dkind === "sponsorForMoney") {
+            const choices = sponsorForMoneyChoices(state, m);
+            return {
+                display: () => null,
+                hand: (card) => {
+                    const c = choices.find((x) => x.card === card);
+                    if (!c) return null;
+                    const level = sponsorById(card)!.strength;
+                    return {
+                        ready: true,
+                        badge: `付 ${level} 元`,
+                        onClick: () => {
+                            if (c.building) startSponsorPlace(actor, card, "hand", UNIQUE_BUILDING_OF[card], 0, { id: m.decision, kind: "sponsorForMoney" });
+                            else send(actor, { t: "decide", id: m.decision, choice: { kind: "sponsorForMoney", play: { card, from: "hand" } } });
+                        },
+                    };
+                },
+            };
+        }
+
+        // 有人到了保护点 10：弃一张终局计分卡
+        if (m && m.kind === "decide" && m.dkind === "discardFinalScoring") {
+            return {
+                display: () => null,
+                hand: () => null,
+                final: (card) => {
+                    const move = finalDiscardMove(m, card);
+                    return validateMove(state, actor, move) === null ? { ready: true, badge: "弃这张", onClick: () => void send(actor, move) } : null;
+                },
+            };
+        }
+
+        if (m && m.kind === "discard") {
+            return {
+                display: () => null,
+                hand: (card) => {
+                    const on = m.cards.includes(card);
+                    return on || m.cards.length < m.count ? { ready: true, on, badge: on ? "弃" : undefined, onClick: () => toggleDiscard(card) } : { ready: false };
+                },
+            };
+        }
+
+        // 从展示区拿 1 张的决定（建造盖到的奖励、声望 13 格……）
+        const take = state.pending.find((d) => d.seat === actor && d.kind === "takeFromDisplay");
+        // （回答别的决定、开着工具箱的时候也能点：这几样不占展示区）
+        if ((!m || m.kind === "decide" || (m.kind === "toolkit" && m.sub === null)) && take?.kind === "takeFromDisplay") {
+            return {
+                display: (i) => {
+                    const move = { t: "decide" as const, id: take.id, choice: { kind: "takeFromDisplay" as const, slot: i } };
+                    return i < take.range && state.board.display[i] && validateMove(state, actor, move) === null
+                        ? { ready: true, badge: "拿这张", onClick: () => void send(actor, move) }
+                        : null;
+                },
+                hand: () => null,
+            };
+        }
+        return NONE;
+    }, [state, seat, actor, act, place]);
+}

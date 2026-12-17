@@ -1,0 +1,1562 @@
+/* 桌面上的几块（地图、分数、玩家、协会板）和桌面的摆法（布局 A）。颜色变量在 local.css 的 .lp 上 */
+
+/* ---------- 动物园地图 ---------- */
+
+.zb {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: #e9f2ec;
+}
+.zb-edge {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 5;
+  pointer-events: none;
+}
+.zb-b polygon {
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-linejoin: round;
+}
+.zb-empty polygon {
+  fill: rgb(31 157 107 / 0.42);
+}
+.zb-full polygon {
+  fill: rgb(20 116 79 / 0.82);
+}
+.zb-kiosk polygon {
+  fill: rgb(255 201 74 / 0.9);
+}
+.zb-pavilion polygon {
+  fill: rgb(232 96 79 / 0.75);
+}
+.zb-special polygon {
+  fill: rgb(45 143 203 / 0.8);
+}
+.zb-unique polygon {
+  fill: rgb(138 111 216 / 0.8);
+}
+.zb-label {
+  fill: #fff;
+  font-size: 78px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgb(24 58 48 / 0.55);
+  stroke-width: 12px;
+  pointer-events: none;
+}
+.zb-kiosk .zb-label {
+  fill: #5c3d00;
+  stroke: rgb(255 255 255 / 0.6);
+}
+.zb-token {
+  fill: var(--who);
+  stroke: #fff;
+  stroke-width: 14;
+}
+.zb-note-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  height: 100%;
+}
+.zb-note-workers {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.zb-note-worker {
+  position: relative;
+  display: inline-block;
+}
+.zb-note-worker b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  text-align: center;
+  font: 700 80px/1 Espera, sans-serif;
+  color: #fff;
+  text-shadow: 0 0 6px rgb(0 0 0 / 0.7);
+}
+.zb-note-workers small {
+  font: 70px/1 Espera, sans-serif;
+  color: #8a95b3;
+}
+.zb-str {
+  fill: #fff;
+  stroke: var(--who);
+  stroke-width: 14;
+}
+.zb-str-n {
+  fill: var(--ink);
+  font-family: Espera, sans-serif;
+  font-size: 120px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.zb-mult {
+  fill: var(--coral);
+  font-family: Espera, sans-serif;
+  font-size: 120px;
+  text-anchor: middle;
+}
+
+/* ---------- 玩家（紧凑） ---------- */
+
+.pm {
+  display: grid;
+  gap: 6px;
+}
+.pm-row {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.pm-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: var(--who);
+}
+.pm-row.on {
+  border-color: var(--who);
+  background: color-mix(in srgb, var(--who) 7%, #fff);
+}
+.pm-row.turn {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--who) 45%, transparent);
+}
+.pm-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--who);
+}
+.pm-score {
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--who);
+  color: #fff;
+  font-size: 16px;
+  line-height: 22px;
+  text-align: center;
+}
+.pm-res {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+.pm-inc {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: #b07c00;
+}
+.pm-inc b {
+  font-size: 14px;
+}
+.pm-workers {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+}
+.pm-workers b {
+  margin-left: 1px;
+  font: 700 14px/1 Espera, sans-serif;
+  color: var(--ink);
+}
+.pm-workers small {
+  color: var(--ink-2);
+  font-size: 10px;
+}
+.pm-tags {
+  display: flex;
+  gap: 4px 6px;
+  flex-wrap: wrap;
+}
+
+/* ---------- 牌、打出的牌、协会板 ---------- */
+
+.tb-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tb-h3,
+.tb-tableau h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.tb-h3 small,
+.tb-tableau h3 small {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+.tb-tableau {
+  display: grid;
+  gap: 4px;
+}
+.tb-assoc {
+  display: grid;
+  gap: 6px;
+}
+.tb-assoc-img {
+  width: 100%;
+  border-radius: 10px;
+}
+.tb-assoc-facts {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.tb-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tb-project {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+}
+
+/* ---------- 桌面（布局 A：全摆开） ---------- */
+
+.da {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  padding: 12px 20px 30px;
+  align-items: start;
+}
+.da-main {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.da-public {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.da-display .lp-panel {
+  border: 0;
+  padding: 0;
+}
+.da-display .lp-row-display {
+  --arkNovaZooCardScale: 0.26;
+}
+.da-display .lp-row-display .lp-card-empty {
+  width: calc(0.26 * 375px);
+  height: calc(0.26 * 522px);
+}
+.da-assoc {
+  min-width: 0;
+  max-width: 560px;
+}
+.da-mine {
+  display: grid;
+  /* 地图占大头，右边只放两列叠着的打出的牌（M2-6） */
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+}
+.da-zoo,
+.da-side {
+  min-width: 0;
+}
+.da-aside {
+  display: grid;
+  gap: 14px;
+  position: sticky;
+  top: 72px;
+}
+
+@media (max-width: 1359px) {
+  .da {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .da-aside {
+    position: static;
+  }
+}
+
+/* ---------- 分数：一个数字 ---------- */
+
+.sc {
+  display: grid;
+  gap: 6px;
+}
+.sc li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  padding: 6px 12px 6px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--who) 8%, #fff);
+  border-left: 5px solid var(--who);
+}
+.sc-name {
+  font-weight: 700;
+  color: var(--who);
+}
+.sc-n {
+  grid-row: span 2;
+  align-self: center;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--ink);
+}
+.sc-bar {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--who) 15%, #fff);
+  overflow: hidden;
+}
+.sc-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--who);
+}
+
+/* ---------- 桌面 A 里的几处 ---------- */
+
+.da-public {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.da-facts {
+  grid-column: 1 / -1;
+}
+.da-facts .lp-panel {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.da-aside .lp-log {
+  position: static;
+  max-height: 46vh;
+}
+.da-acting {
+  margin-top: 8px;
+}
+.da-dev {
+  border: 1px dashed var(--line);
+  border-radius: var(--r-panel);
+  background: rgb(255 255 255 / 0.6);
+}
+.da-dev > summary {
+  padding: 10px 16px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.da-dev > .lp-panel {
+  border: 0;
+  background: transparent;
+}
+
+/* ---------- 地图上能点的东西 ---------- */
+
+.zb-card-ring {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+}
+.zb-card.ready {
+  cursor: pointer;
+}
+.zb-card.ready .zb-card-ring {
+  stroke: var(--leaf);
+}
+.zb-card.ready:hover .zb-card-ring,
+.zb-card.ready:focus-visible .zb-card-ring {
+  stroke: var(--leaf-deep);
+  stroke-width: 34;
+}
+.zb-card.on .zb-card-ring {
+  stroke: var(--sun);
+  stroke-width: 34;
+}
+.zb-card:focus-visible {
+  outline: none;
+}
+.zt-legal {
+  fill: rgb(226 244 235 / 0.35);
+  stroke: var(--leaf);
+  stroke-width: 10;
+  pointer-events: none;
+}
+.zt-ghost {
+  pointer-events: none;
+}
+.zt-ghost.ok {
+  opacity: 0.88;
+}
+.zt-ghost-edge {
+  fill: none;
+  stroke-width: 16;
+}
+.zt-ghost.ok .zt-ghost-edge {
+  stroke: var(--leaf-deep);
+}
+.zt-ghost.bad .zt-ghost-edge {
+  fill: rgb(224 83 63 / 0.25);
+  stroke: var(--coral);
+  stroke-dasharray: 30 18;
+}
+.zt-planned {
+  opacity: 0.9;
+}
+.zt-planned .zb-edge {
+  stroke: var(--sun);
+  stroke-width: 14;
+}
+
+/* ---------- 地图上面那一条（建造、放免费饲养区） ---------- */
+
+.zt {
+  display: grid;
+  gap: 10px;
+}
+.zt-bar {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--leaf);
+  border-radius: 14px;
+  background: var(--leaf-soft);
+}
+.zt-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--leaf-deep);
+}
+.zt-title small {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+.zt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.zt-x {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.zt-x .lp-btn {
+  padding: 2px 10px;
+}
+.zt-x b {
+  min-width: 1.2em;
+  text-align: center;
+  font-size: 18px;
+}
+.zt-x small,
+.zt-err {
+  color: var(--ink-2);
+}
+.zt-err {
+  color: var(--coral);
+}
+.zt-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.zt-pick {
+  display: grid;
+  padding: 5px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-btn);
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.zt-pick b {
+  font-size: 14px;
+}
+.zt-pick small {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.zt-pick:hover:not(:disabled) {
+  border-color: var(--leaf);
+}
+.zt-pick.on {
+  border-color: var(--leaf-deep);
+  background: var(--leaf);
+  color: #fff;
+}
+.zt-pick.on small {
+  color: rgb(255 255 255 / 0.85);
+}
+.zt-pick:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.zt-where {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.zt-planned-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.zt-planned-list .lp-chip button {
+  margin-left: 4px;
+  color: var(--coral);
+}
+
+/* 建造面板放在地图右边那栏：建筑按钮排两列 */
+.da-side .zt-palette {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.da-side .zt-bar {
+  position: sticky;
+  top: 80px;
+}
+
+/* ---------- M2-3：行动 ---------- */
+
+/* X 标记行动：能挪的卡用太阳黄描 */
+.zb-card.ready.x .zb-card-ring {
+  stroke: var(--sun);
+}
+.zb-card.ready.x:hover .zb-card-ring,
+.zb-card.ready.x:focus-visible .zb-card-ring {
+  stroke: #e0a800;
+}
+
+/* 打动物时能住的饲养区 */
+.zt-home {
+  cursor: pointer;
+}
+.zt-home polygon {
+  fill: rgb(255 201 74 / 0.28);
+  stroke: var(--sun);
+  stroke-width: 14;
+}
+.zt-home:hover polygon,
+.zt-home:focus-visible polygon {
+  fill: rgb(255 201 74 / 0.5);
+  stroke: #e0a800;
+  stroke-width: 22;
+}
+.zt-home:focus-visible {
+  outline: none;
+}
+
+.zt-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.zt-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.zt-check input {
+  accent-color: var(--leaf);
+  width: 16px;
+  height: 16px;
+}
+.zt-seg {
+  display: inline-flex;
+  justify-self: start;
+  border: 1.5px solid var(--leaf);
+  border-radius: var(--r-btn);
+  overflow: hidden;
+}
+.zt-seg button {
+  padding: 4px 16px;
+  background: #fff;
+  color: var(--leaf-deep);
+  font-size: 14px;
+  cursor: pointer;
+}
+.zt-seg button + button {
+  border-left: 1.5px solid var(--leaf);
+}
+.zt-seg button.on {
+  background: var(--leaf);
+  color: #fff;
+}
+.zt-seg button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.da-side .zt-bar + .tb-h3 {
+  margin-top: 4px;
+}
+.zb-art { pointer-events: none; }
+
+/* ---------- 底部悬浮框：手牌、终局计分卡 ---------- */
+
+.lp {
+  --dock-h: 0px;
+}
+.da {
+  padding-bottom: calc(var(--dock-h) + 24px);
+}
+.da-aside .lp-log {
+  max-height: calc(100vh - 340px - var(--dock-h));
+  min-height: 160px;
+}
+.hd {
+  position: fixed;
+  z-index: 30;
+  left: 20px;
+  right: 20px;
+  bottom: 0;
+  display: grid;
+  border: 1.5px solid var(--line);
+  border-bottom: 0;
+  border-top: 4px solid var(--who);
+  border-radius: 16px 16px 0 0;
+  /* 半透明：后面的桌面隐约看得到（M2-6） */
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 -6px 24px rgb(24 58 48 / 0.12);
+}
+.hd-grip {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 120px;
+  height: 16px;
+  margin-left: -60px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.hd-grip::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 30px;
+  right: 30px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--who);
+  opacity: 0.6;
+}
+.hd-grip:hover::after {
+  opacity: 1;
+}
+.hd-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 16px;
+  color: var(--ink-2);
+}
+.hd-head b {
+  color: var(--ink);
+  font-size: 16px;
+}
+.hd-who {
+  font-weight: 700;
+  color: var(--who);
+}
+.hd-tip {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+.hd-toggle {
+  margin-left: auto;
+  padding: 2px 12px;
+}
+.hd-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  padding: 4px 16px 6px;
+  overflow: auto;
+  align-items: start;
+}
+.hd-body .tb-cards {
+  padding-top: 8px; /* 角上的小牌子往上探 8px */
+}
+.hd-final {
+  padding-left: 20px;
+  border-left: 1.5px dashed var(--line);
+}
+
+/* ---------- M2-4：公共的一块 ---------- */
+
+.pb {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 14px 22px;
+  align-items: start;
+}
+.pb-left,
+.pb-right {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.pb .lp-panel {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.pb .lp-row-display {
+  --arkNovaZooCardScale: 0.31;
+  gap: 6px;
+}
+.pb .lp-row-display .lp-card-empty {
+  width: calc(0.31 * 375px);
+  height: calc(0.31 * 522px);
+}
+.pb .lp-slot {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+}
+.pb .lp-slot-no {
+  top: 40px;
+}
+.pb-right .ab {
+  display: block;
+  width: 100%;
+  max-width: 470px;
+  height: auto;
+  border-radius: 10px;
+}
+.pb-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 6px;
+  --arkNovaZooCardScale: 0.3;
+}
+.pb-project {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.pb-project figcaption {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.pb-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+  font-weight: 700;
+}
+.pb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+}
+.pb-pile {
+  color: var(--ink-2);
+}
+.pb-pile b {
+  color: var(--ink);
+  font-size: 16px;
+}
+.pb-cons .ct {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  border-radius: 8px;
+}
+
+/* 声望轨：每格展示区上面一段 */
+.rt-seg {
+  display: flex;
+  gap: 2px;
+  height: 34px;
+}
+.rt-cell {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  border-radius: 6px;
+  background: #d7eee9;
+  color: #2f6d63;
+}
+.rt-cell.hi {
+  background: #f3dde3;
+  color: #8c3f58;
+}
+.rt-n {
+  justify-self: start;
+  padding-left: 3px;
+  font-size: 11px;
+  line-height: 14px;
+}
+.rt-cell .rt-bonus {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+}
+.rt-cubes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+}
+.sprite-img {
+  display: inline-block;
+  background-repeat: no-repeat;
+}
+
+/* 保护点轨上超过 10 的数 */
+.ct-over {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 8;
+  paint-order: stroke;
+  font: 700 56px Espera, sans-serif;
+  text-anchor: middle;
+}
+
+/* 休息轨 */
+.bt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bt-label {
+  color: var(--ink-2);
+}
+.bt-cells {
+  display: flex;
+  gap: 3px;
+}
+.bt-cells li {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--line);
+  font-size: 10px;
+}
+.bt-cells li.past {
+  background: #a9cfbf;
+}
+.bt-cells li.now {
+  background: var(--sun);
+  box-shadow: 0 0 0 2px #e0a800;
+}
+.bt-cells li.end {
+  width: 22px;
+  background: var(--coral-soft);
+  color: var(--coral);
+  font-weight: 700;
+}
+.bt-text {
+  font-weight: 700;
+}
+
+/* 协会板上叠的东西 */
+.ab-tile circle {
+  stroke: #fff;
+  stroke-width: 10;
+}
+.ab-tile text {
+  fill: #183a30;
+  font: 700 52px "PingFang SC", sans-serif;
+  text-anchor: middle;
+}
+.ab-uni circle {
+  fill: #fff;
+  fill-opacity: 0.92;
+  stroke: #6aa9cc;
+}
+.ab-uni text {
+  font-size: 42px;
+}
+.ab-donated circle {
+  fill: rgb(24 58 48 / 0.72);
+}
+.ab-donated text {
+  fill: #fff;
+  font: 700 30px "PingFang SC", sans-serif;
+  text-anchor: middle;
+}
+.ab-more {
+  fill: #183a30;
+  font: 700 34px "PingFang SC", sans-serif;
+}
+.ab-next {
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 12;
+}
+.ab-hot {
+  fill: rgb(226 244 235 / 0.25);
+  stroke: var(--leaf);
+  stroke-width: 14;
+  cursor: pointer;
+}
+.ab-hot:hover,
+.ab-hot:focus-visible {
+  fill: rgb(226 244 235 / 0.45);
+  stroke: var(--leaf-deep);
+  stroke-width: 22;
+  outline: none;
+}
+.ab-hot.on {
+  fill: rgb(255 201 74 / 0.3);
+  stroke: #e0a800;
+  stroke-width: 22;
+}
+.sprite {
+  overflow: hidden;
+}
+
+/* 协会面板里挑项目 */
+.zt-sub {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1.5px dashed var(--leaf);
+}
+.zt-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 笔记本上展示区缩小一点，协会板留在右边 */
+@media (max-width: 1600px) {
+  .pb {
+    gap: 12px 16px;
+  }
+  .pb .lp-row-display {
+    --arkNovaZooCardScale: 0.25;
+    gap: 3px;
+  }
+  .pb .lp-row-display .lp-card-empty {
+    width: calc(0.25 * 375px);
+    height: calc(0.25 * 522px);
+  }
+  .pb-right .ab {
+    max-width: 400px;
+  }
+  .pb .lp-slot {
+    padding: 3px;
+  }
+  .pb-projects {
+    --arkNovaZooCardScale: 0.25;
+  }
+}
+@media (max-width: 1359px) {
+  .pb {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- M2-5：决定、工具箱 ---------- */
+
+.zt-hint-do {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--leaf-soft);
+  color: var(--leaf-deep);
+  font-weight: 700;
+}
+.zt-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  --arkNovaZooCardScale: 0.22;
+}
+.zt-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.zt-step > span:first-child {
+  display: grid;
+}
+.zt-step small {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.zt-tools {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+}
+.zt-tools .zt-step b {
+  font-size: 16px;
+}
+.zt-tool-card {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  --arkNovaZooCardScale: 0.26;
+  color: var(--ink-2);
+}
+.lp-btn.lp-btn-on {
+  border-color: var(--leaf-deep);
+  background: var(--leaf);
+  color: #fff;
+}
+.zt-sub-hint {
+  color: var(--leaf-deep);
+  font-weight: 700;
+}
+.zt-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-2);
+}
+.zt-others small {
+  font-size: 12px;
+}
+.da-acting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.da-acting small {
+  width: 100%;
+  font-size: 12px;
+}
+.hd-keep {
+  font-weight: 700;
+  color: var(--ink);
+}
+.zt-tools .zt-step > span:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.zt-tools .zt-x .lp-btn {
+  min-width: 40px;
+}
+
+/* ---------- M2-6：图标上压数字 ---------- */
+
+.ico {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.ico > .arknova-icon {
+  position: absolute;
+  inset: 0;
+}
+.ico-n {
+  position: relative;
+  color: #fff;
+  font-family: Espera, sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0 0 2px rgb(0 0 0 / 0.85),
+    0 1px 2px rgb(0 0 0 / 0.6);
+}
+.ico-n.dark {
+  color: #183a30;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 3px #fff,
+    0 0 4px #fff;
+}
+.ico-n.low {
+  transform: translateY(28%);
+}
+.tagb {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.tagb .badge-icon {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.tagb.zero {
+  opacity: 0.22;
+  filter: grayscale(1);
+}
+.tagb b {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+  font: 700 11px/15px Espera, sans-serif;
+  text-align: center;
+}
+
+.pb-project.base .lp-thumb {
+  outline: 2px dashed var(--line);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.zt-have {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.zt-pickline {
+  font-weight: 700;
+  color: var(--leaf-deep);
+}
+.zt-step-l {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.zt-pick-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bt-text {
+  font-size: 16px;
+}
+.tb-tableau h3 b {
+  font-weight: 400;
+}
+/* 悬浮框里的牌排一行，多了横着滚 */
+.hd-body {
+  overflow: hidden;
+}
+.hd-body .tb-cards {
+  flex-wrap: nowrap;
+}
+.hd-hand,
+.hd-final {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+/* 悬浮框：名字、手牌上限、收起放到右边一栏（M2-6） */
+.hd-body {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.hd-side,
+.hd-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 1.5px solid var(--line);
+  align-self: stretch;
+}
+.hd-mini {
+  flex-direction: row;
+  padding: 4px 6px 4px 14px;
+  border-left: 0;
+}
+.hd:not(.open) {
+  left: auto;
+}
+.hd-count {
+  display: inline-flex;
+  align-items: flex-end;
+}
+.hd-count small {
+  font: 12px Espera, sans-serif;
+  color: var(--ink-2);
+}
+.hd-count.over small,
+.hd-count.over .ico-n {
+  color: var(--coral);
+}
+.hd-side .hd-keep {
+  max-width: 110px;
+  text-align: center;
+  font-size: 13px;
+}
+.hd-count b {
+  font-size: 15px;
+  margin-left: 2px;
+}
+
+/* 协会板上的实物板块（M2-6） */
+.ab-zoo-tile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.ab-zoo-tile > .arknova-icon {
+  position: absolute;
+  inset: 0;
+}
+.ab-zoo-tile > .badge-icon {
+  position: relative;
+  top: 4%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 10px rgb(255 255 255 / 0.85);
+}
+.ab-uni-tile polygon {
+  fill: #d4e8f6;
+  stroke: #24364f;
+  stroke-width: 12;
+  stroke-linejoin: round;
+}
+.ab-uni-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+}
+.ab-uni-in .badge-icon {
+  border-radius: 50%;
+}
+.ab-donated {
+  fill: rgb(24 58 48 / 0.6);
+}
+.lp-tokens .sprite-img {
+  display: block;
+}
+
+/* 声望轨一格：数字在左上，奖励在数字下面，方块在右边（M2-6） */
+.rt-seg {
+  height: 36px;
+}
+.rt-cell {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 1px;
+  padding: 1px 2px;
+}
+.rt-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.rt-cell .rt-n {
+  justify-self: auto;
+  padding-left: 0;
+}
+.rt-cell .rt-cubes {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 1px;
+}
+/* 伙伴动物园板块：大洲图标正好盖在板块中间那个圆里（不另外加白圈） */
+.ab-zoo-tile > .badge-icon {
+  position: absolute;
+  left: 50%;
+  top: 52.5%;
+  transform: translate(-50%, -50%);
+  box-shadow: none;
+}
+
+/* 伙伴动物园板块中间的大洲图标（M2-6 重画） */
+.ab-zoo-badge {
+  display: block;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+
+/* 能拿的伙伴动物园、大学：照板块外形描边，不画圆圈（M2-6）。描边按屏幕像素算，缩放后粗细不变 */
+.ab-hot.ab-hot-shape {
+  fill: transparent;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.ab-hot.ab-hot-shape:hover,
+.ab-hot.ab-hot-shape:focus-visible {
+  fill: rgb(226 244 235 / 0.35);
+  stroke-width: 4px;
+}
+.ab-hot.ab-hot-shape.on {
+  fill: rgb(255 201 74 / 0.3);
+  stroke-width: 4px;
+}
+
+/* ---------- 打出的牌（M2-6）：动物、赞助商各一列，顶端对齐，往下叠着只露上边一条 ---------- */
+.tb-stacks {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  --arkNovaZooCardScale: 0.42;
+}
+.tb-col {
+  width: calc(var(--arkNovaZooCardScale) * 375px);
+}
+.tb-col h3 {
+  margin-top: 0;
+}
+.tb-stack {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+/* 后一张盖住前一张，前一张只露出最上面一条（费用/等级和图标那一行，约 16%，照 E 神的截图） */
+.tb-stack .lp-thumb + .lp-thumb {
+  margin-top: calc(var(--arkNovaZooCardScale) * -522px * 0.84);
+}
+.tb-stack .lp-thumb {
+  position: relative;
+  border-radius: 8px;
+  box-shadow: 0 -2px 6px rgb(0 0 0 / 0.18);
+}
+@media (max-width: 1600px) {
+  .tb-stacks {
+    --arkNovaZooCardScale: 0.34;
+  }
+}
+
+/* ---------- 公共区（M2-6 照 E 神的摆法排位置，图案不变）：左边展示区 + 两条轨，右边协会板 + 两行保护项目 ---------- */
+.pbx {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 1359px) {
+  .pbx {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pbx-right {
+    max-width: 760px;
+  }
+}
+/* 左右两块：还是原来的面板（lp-panel），只管里面怎么排 */
+.pbx-board {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.pbx-board .ct {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+/* 展示区 6 格平分宽度；每格：牌在上，对着它的那段声望轨在下（格子样子不变） */
+.pbx-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.pbx-slots .lp-slot {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 3px;
+}
+.pbx-slots .rt-seg {
+  width: 100%;
+}
+.pbx-empty {
+  width: calc(var(--arkNovaZooCardScale) * 375px);
+  height: calc(var(--arkNovaZooCardScale) * 522px);
+}
+
+/* 右板：协会板铺满 */
+.pbx-right .ab {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+/* 保护项目一行：盾牌 + 项目牌（缩成一条） */
+.pj-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+.pj-shield {
+  display: grid;
+  place-items: center;
+  width: calc(var(--arkNovaZooCardScale) * 110px);
+  min-height: calc(var(--arkNovaZooCardScale) * 155px);
+  border: 2px solid #263a41;
+  border-radius: 8px;
+  background: linear-gradient(#5aa04f, #3f7d3a);
+}
+.pj-row.played .pj-shield {
+  background: linear-gradient(#f0a24a, #d97b22);
+}
+.pj-tile {
+  position: relative;
+  width: calc(var(--arkNovaZooCardScale) * 375px);
+  height: calc(var(--arkNovaZooCardScale) * 155px);
+}
+.pj-empty {
+  border-radius: 8px;
+  background: #e3d4b3;
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.08);
+}
+/* 三档的标记：叠在每档中间那个图标上（左边大图标占 92/375，右边三档平分） */
+.pj-tokens {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--arkNovaZooCardScale) * 92px);
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  pointer-events: none;
+}
+.pj-tokens li {
+  display: grid;
+  place-items: center;
+}
+.pj-blocked {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background:
+    linear-gradient(45deg, transparent 44%, #fff 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, #fff 44% 56%, transparent 56%),
+    #47535a;
+}
+
+/* 项目牌缩成一条（照 E 神"协会板项目精简"的样式）：只留左上角大图标、三档 */
+.pj-compact .ark-card.zoo-card.project-card {
+  height: calc(var(--arkNovaZooCardScale) * 155px);
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper {
+  height: 155px;
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-top {
+  background: none;
+  height: 100%;
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 110px;
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-top .project-card-top-left-icon {
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 0;
+  border-right: 2px solid #5f714d;
+  box-shadow: none;
+  font-size: 40px;
+  height: 100%;
+  width: 92px;
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-middle {
+  display: none;
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-bottom {
+  height: 146px;
+  justify-content: center;
+  padding: 3px 0 3px 92px;
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-bottom .project-card-description,
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-bottom .zoo-card-bonuses {
+  display: none;
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-bottom .project-card-slot-indicator.breed ~ .project-card-slot-reward {
+  font-size: 33px;
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-bottom .project-card-slot-indicator.release ~ .project-card-slot-reward {
+  font-size: 31px;
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-bottom .project-card-slot .project-card-slot-indicator:empty {
+  margin: 0;
+}
+.pj-compact .ark-card.zoo-card.project-card .ark-card-wrapper .ark-card-bottom .project-card-slots-container.release {
+  padding-right: 0;
+}
+
+/* 展示区的格子编号：放在牌的正上方（M2-6） */
+.pbx-slots .lp-slot {
+  padding-top: 22px;
+}
+.pbx-slots .lp-slot-no {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* 地图下行动卡的强度：算上 X 标记时换太阳黄（和顶上那一排一样，M2-6） */
+.zb-str.boost {
+  stroke: var(--sun);
+  fill: #fff6d8;
+}
+.zb-str-n.boost {
+  fill: #b77d00;
+}

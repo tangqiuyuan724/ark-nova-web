@@ -1,0 +1,133 @@
+// 桌面上的几块：一排牌、打出的牌、别人的概况（紧凑版）。协会板 M2-4 起在 AssocBoard.tsx。
+import { appealIncome, handLimit, iconCount, kioskIncome, type GameState, type PlayerState, type Seat, type Tag } from "@ark/engine";
+
+import { playerColor } from "../colors";
+import type { Names } from "../describe";
+import { tagLabel } from "../labels";
+import { scoreOf } from "../score";
+import { CardThumb } from "../TablePanels";
+import { Ico, TagBadge } from "./Icon";
+import type { CardPick } from "./picks";
+import { SpriteImg, WORKER_SPRITE } from "./sprites";
+
+/** 一排牌，scale 是相对原卡（375×522）的大小 */
+export function CardRow({
+    ids,
+    scale,
+    kind = "zoo",
+    empty,
+    pick,
+}: {
+    ids: readonly string[];
+    scale: number;
+    kind?: "zoo" | "endgame";
+    empty?: string;
+    pick?: (card: string) => CardPick | null;
+}) {
+    return (
+        <div className="tb-cards" style={{ "--arkNovaZooCardScale": scale } as React.CSSProperties}>
+            {ids.length === 0 && empty && <p className="lp-empty">{empty}</p>}
+            {ids.map((id, i) => (
+                <CardThumb key={`${id}-${i}`} id={id} kind={kind} pick={pick?.(id)} />
+            ))}
+        </div>
+    );
+}
+
+/**
+ * 打出的牌（M2-6 照实物摆法）：动物一列、赞助商一列，两列顶端对齐；
+ * 每列往下叠，前面的牌只露出上边一条（等级/饲养区大小、图标），最后一张整张露出来。
+ * 牌和公共区的一样大（缩放在 CSS 的 .tb-stack 里，跟展示区一起变）；鼠标停上去照样放大看。
+ */
+export function Tableau({ p }: { p: PlayerState }) {
+    const cols: { label: string; ids: readonly string[] }[] = [
+        { label: "动物", ids: p.animals.map((a) => a.card) },
+        { label: "赞助商", ids: p.sponsors },
+    ];
+    return (
+        <div className="tb-tableau tb-stacks">
+            {cols.map((c) => (
+                <section key={c.label} className="tb-col">
+                    <h3>
+                        {c.label} <b className="lp-num">{c.ids.length}</b>
+                    </h3>
+                    <div className="tb-cards tb-stack">
+                        {c.ids.map((id, i) => (
+                            <CardThumb key={`${id}-${i}`} id={id} />
+                        ))}
+                    </div>
+                </section>
+            ))}
+        </div>
+    );
+}
+
+/** 动物园里的图标：大洲、动物类别、科研、岩石、水（两行） */
+const TAG_ROWS: readonly (readonly Tag[])[] = [
+    ["africa", "americas", "asia", "australia", "europe", "science", "rock", "water"],
+    ["bird", "predator", "reptile", "herbivore", "primate", "pet", "bear"],
+];
+
+/**
+ * 每个人一张卡（M2-6 你说的：图案做底、上面压数字，不要小字）：
+ *   名字（轮到的人边框发亮）、分数
+ *   钱、收入（休息时拿多少：吸引力那一格的 + 贩售亭）、吸引力、保护点、声望、X 标记、手牌、能用的工人 / 一共几个
+ *   动物园里的图标：每种几个（没有的淡掉）
+ */
+export function PlayerMini({ view, names, focus, onPick }: { view: GameState; names: Names; focus: Seat; onPick?: (s: Seat) => void }) {
+    return (
+        <ol className="pm">
+            {view.turnOrder.map((seat) => {
+                const p = view.players[seat];
+                const on = seat === focus;
+                const turn = view.turn === seat;
+                const income = appealIncome(p.appeal) + kioskIncome(p);
+                return (
+                    <li key={seat}>
+                        <button
+                            className={`pm-row${on ? " on" : ""}${turn ? " turn" : ""}`}
+                            style={{ "--who": playerColor(seat) } as React.CSSProperties}
+                            onClick={() => onPick?.(seat)}
+                            aria-pressed={on}
+                            title={`看${names[seat]}的动物园`}
+                        >
+                            <span className="pm-name">
+                                {names[seat]}
+                                <b className="pm-score lp-num" title="分数">
+                                    {scoreOf(p)}
+                                </b>
+                            </span>
+                            <span className="pm-res">
+                                <Ico name="money" size={24} n={p.money} title="钱" />
+                                <span className="pm-inc" title={`休息时的收入：吸引力 ${appealIncome(p.appeal)} + 贩售亭 ${kioskIncome(p)}`}>
+                                    <Ico name="income" size={16} />
+                                    <b className="lp-num">+{income}</b>
+                                </span>
+                                <Ico name="appeal" size={26} n={p.appeal} title="吸引力" />
+                                <Ico name="conservation" size={26} n={p.conservation} title="保护点" />
+                                <Ico name="reputation" size={24} n={p.reputation} title="声望" />
+                                <Ico name="xtoken" size={22} n={p.xTokens} title="X 标记" />
+                                <span className={`hd-count${p.hand.length > handLimit(p) ? " over" : ""}`} title={`手牌 ${p.hand.length}，上限 ${handLimit(p)}`}>
+                                    <Ico name="hand" size={24} n={p.hand.length} />
+                                    <small>/{handLimit(p)}</small>
+                                </span>
+                                <span className="pm-workers" title={`能用的工人 ${p.workers.active}`}>
+                                    <SpriteImg sheet={WORKER_SPRITE} index={seat} size={26} />
+                                    <b>{p.workers.active}</b>
+                                </span>
+                            </span>
+                            {TAG_ROWS.map((row, r) => (
+                                <span key={r} className="pm-tags">
+                                    {row.map((t) => (
+                                        <TagBadge key={t} tag={t} n={iconCount(p, t)} size={22} title={`${tagLabel(t)}：${iconCount(p, t)}`} />
+                                    ))}
+                                </span>
+                            ))}
+                        </button>
+                    </li>
+                );
+            })}
+        </ol>
+    );
+}
+
