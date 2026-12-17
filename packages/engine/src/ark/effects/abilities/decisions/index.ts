@@ -1,4 +1,4 @@
-// 动物能力排出来的决定：M4-2 六种，M4-3 加免费放建筑
+// 动物能力排出来的决定：M4-2 六种，M4-3 加免费放建筑，M4-4 加挪行动卡
 import type { DecisionChoice, GameEvent, GameState, RuleError, Seat } from "../../../types.js";
 import type { AbilityDecision, AbilityDecisionKind } from "../types.js";
 import { chooseCards } from "./chooseCards.js";
@@ -7,6 +7,9 @@ import { sellCards, tuckCards } from "./handCards.js";
 import { snapCard } from "./snapCard.js";
 import { takeBaseProject } from "./takeBaseProject.js";
 import { placeBuilding } from "./placeBuilding.js";
+import { moveActionCard } from "./moveActionCard.js";
+import { pickPlayer } from "./pickPlayer.js";
+import { hypnosis } from "./hypnosis.js";
 import type { AbilityDecisionHandler } from "./types.js";
 
 export { keepable } from "./chooseCards.js";
@@ -20,6 +23,9 @@ const HANDLERS: { [K in AbilityDecisionKind]: AbilityDecisionHandler<K> } = {
     snapCard,
     takeBaseProject,
     placeBuilding,
+    moveActionCard,
+    pickPlayer,
+    hypnosis,
 };
 
 const handlerOf = (d: AbilityDecision) => HANDLERS[d.kind] as AbilityDecisionHandler;

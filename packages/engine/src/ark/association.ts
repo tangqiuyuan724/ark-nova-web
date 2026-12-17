@@ -34,7 +34,7 @@ export function workersNeeded(state: GameState, seat: Seat, task: AssociationTas
 }
 
 export function validateAssociation(state: GameState, seat: Seat, x: number, tasks: AssociationTask[], donate?: boolean): RuleError | null {
-    const err = validateMainAction(state, seat, x);
+    const err = validateMainAction(state, seat, x, "association");
     if (err !== null) return err;
     if (!Array.isArray(tasks) || tasks.length === 0) return "nothing-to-do";
     const upgraded = isUpgraded(state, seat, "association");

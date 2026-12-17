@@ -20,6 +20,7 @@ import {
     strengthOf,
     UNIQUE_BUILDING_OF,
     validateMove,
+    withBorrowed,
     type AbilityDecisionKind,
     type ActionType,
     type AnimalPlay,
@@ -33,7 +34,7 @@ import {
 } from "@ark/engine";
 import { create } from "zustand";
 
-export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore" | "moveIn";
+export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "finalScore" | "moveIn" | "pilfer";
 export type ToolSub = "take" | "discard" | "upgrade" | null;
 
 /** 正在挑的保护项目 */
@@ -52,12 +53,14 @@ export interface Pick {
 }
 
 export type ActMode =
-    | { kind: "animals"; seat: Seat; x: number; reputation: boolean; pick: Pick | null }
-    | { kind: "playAnimal"; seat: Seat; decision: string; remaining: number; pick: Pick | null }
+    /** hypnosis：回答催眠，用对象的卡（M4-5；动物、卡牌、赞助商、协会四种都有这一项） */
+    | { kind: "animals"; seat: Seat; x: number; reputation: boolean; pick: Pick | null; hypnosis?: boolean; order?: string[] }
+    /** order：挑好的这只几样收入、能力的先后（12-17 22:46），点过的在前 */
+    | { kind: "playAnimal"; seat: Seat; decision: string; remaining: number; pick: Pick | null; order?: string[] }
     /** snap：在"精选"（点展示区任意一张拿走）和"抽牌"之间切 */
-    | { kind: "cards"; seat: Seat; x: number; deck: number; slots: number[]; snap: boolean }
+    | { kind: "cards"; seat: Seat; x: number; deck: number; slots: number[]; snap: boolean; hypnosis?: boolean }
     | { kind: "drawCards"; seat: Seat; decision: string; remaining: number; deck: number; slots: number[] }
-    | { kind: "sponsors"; seat: Seat; x: number }
+    | { kind: "sponsors"; seat: Seat; x: number; hypnosis?: boolean }
     | { kind: "playSponsor"; seat: Seat; decision: string; budget: number }
     | { kind: "xtoken"; seat: Seat }
     /**
@@ -77,6 +80,9 @@ export type ActMode =
           donated: boolean;
           askDonate: boolean;
           draft: SupportDraft | null;
+          hypnosis?: boolean;
+          /** 保护项目：地图左边那个标记的奖励先拿，再拿那一档的奖励（12-17 22:46） */
+          tokenFirst?: boolean;
       }
     /**
      * 其余在桌面上回答的决定（M2-5）：开局留牌、升级行动卡、保护点 2 格、倍数标记、付钱打赞助商、弃终局计分卡、终局填分、
@@ -94,7 +100,9 @@ export type ActMode =
      * 动物能力排出来的决定（M4-2，abilityMode.ts）：从几张里留几张、日光浴卖牌、育儿袋压牌、刨挖、捕捉、执着。
      * picked：留哪几张 / 卖哪几张 / 压哪几张（点牌选上、取消）
      */
-    | { kind: "ability"; seat: Seat; decision: string; dkind: AbilityDecisionKind; picked: string[] };
+    | { kind: "ability"; seat: Seat; decision: string; dkind: AbilityDecisionKind; picked: string[] }
+    /** 再做一个行动（M4-4：倍数标记、行动、果断）：能用的行动卡亮起来，照常点卡做；面板上"不做了" */
+    | { kind: "extra"; seat: Seat; decision: string };
 
 /** preX：还没开始行动时，顶上先调好的 X 标记数（开始行动时带进去，然后归零） */
 export const useAct = create<{ mode: ActMode | null; preX: number }>(() => ({ mode: null, preX: 0 }));
@@ -112,21 +120,45 @@ const patch = (p: Partial<ActMode>) => {
     if (m) setAct({ ...m, ...p } as ActMode);
 };
 
-/** 点了一张行动卡：开始这个行动（建造走 placeMode，不在这里） */
-export function startAction(seat: Seat, card: Exclude<ActionType, "build">) {
+/** 点了一张行动卡：开始这个行动（建造走 placeMode，不在这里）。hypnosis：用催眠对象的卡（M4-5） */
+export function startAction(seat: Seat, card: Exclude<ActionType, "build">, hypnosis = false) {
     const x = takePreX();
-    if (card === "association") setAct({ kind: "association", seat, x, decision: null, remaining: null, done: [], donated: false, askDonate: false, draft: null });
-    if (card === "animals") setAct({ kind: "animals", seat, x, reputation: false, pick: null });
-    if (card === "cards") setAct({ kind: "cards", seat, x, deck: 0, slots: [], snap: false });
-    if (card === "sponsors") setAct({ kind: "sponsors", seat, x });
+    const h = hypnosis ? { hypnosis: true } : {};
+    if (card === "association") setAct({ kind: "association", seat, x, decision: null, remaining: null, done: [], donated: false, askDonate: false, draft: null, ...h });
+    if (card === "animals") setAct({ kind: "animals", seat, x, reputation: false, pick: null, ...h });
+    if (card === "cards") setAct({ kind: "cards", seat, x, deck: 0, slots: [], snap: false, ...h });
+    if (card === "sponsors") setAct({ kind: "sponsors", seat, x, ...h });
+}
+
+/**
+ * 催眠的行动（M4-5）：强度、哪一面按对象的那张卡算。界面上算强度、能打几只这些都包在这里面算；
+ * 发出去的指令带 hypnosis，引擎自己会按对象的卡查
+ */
+export function inHypnosis<T>(state: GameState, m: { seat: Seat; hypnosis?: boolean }, card: ActionType, fn: () => T): T {
+    if (!m.hypnosis) return fn();
+    const d = state.pending.find((x) => x.seat === m.seat && x.kind === "hypnosis");
+    if (d?.kind !== "hypnosis") return fn();
+    return withBorrowed({ actor: m.seat, target: d.target, card, decision: d.id }, fn);
 }
 
 export const startXToken = (seat: Seat) => setAct({ kind: "xtoken", seat });
 /** 自己回合里随手打开工具箱（不是哪张牌的手动结算） */
 export const openToolkit = (seat: Seat) => setAct({ kind: "toolkit", seat, decision: null, sub: null });
 export const setActX = (x: number) => patch({ x: Math.max(0, x) } as Partial<ActMode>);
+/**
+ * 点一样收入、能力：排到下一个（12-17 22:46）。点过的再点就连同它后面点过的一起拿掉
+ */
+export function toggleOrder(item: string) {
+    const m = useAct.getState().mode;
+    if (m?.kind !== "animals" && m?.kind !== "playAnimal") return;
+    const order = m.order ?? [];
+    const i = order.indexOf(item);
+    setAct({ ...m, order: i >= 0 ? order.slice(0, i) : [...order, item] });
+}
+
 export const setReputation = (reputation: boolean) => patch({ reputation, pick: null } as Partial<ActMode>);
-export const setPick = (pick: Pick | null) => patch({ pick } as Partial<ActMode>);
+/** 换一张动物：先后从头点 */
+export const setPick = (pick: Pick | null) => patch({ pick, order: [] } as Partial<ActMode>);
 export const setDeck = (deck: number) => patch({ deck: Math.max(0, deck) } as Partial<ActMode>);
 export const setSnapMode = (snap: boolean) => patch({ snap, slots: [], deck: 0 } as Partial<ActMode>);
 
@@ -151,8 +183,8 @@ export function toggleDiscard(card: string) {
 }
 
 /** 在桌面上接着做的决定有哪几种 */
-export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore", "moveIn"];
-export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", ...DECIDE_KINDS, ...ABILITY_DECISION_KINDS] as const;
+export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "finalScore", "moveIn", "pilfer"];
+export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", "extraAction", ...DECIDE_KINDS, ...ABILITY_DECISION_KINDS] as const;
 
 /**
  * 要在桌面上接着做的决定 → 对应的模式（不是这几种返回 null）。
@@ -162,6 +194,7 @@ export function modeForDecision(state: GameState, seat: Seat, id?: string): ActM
     const d = state.pending.find((x) => x.seat === seat && (id === undefined ? (TABLE_DECISIONS as readonly string[]).includes(x.kind) : x.id === id));
     if (d === undefined) return null;
     if (d.kind === "manual") return { kind: "toolkit", seat, decision: d.id, sub: null };
+    if (d.kind === "extraAction") return { kind: "extra", seat, decision: d.id };
     if (isAbilityDecision(d)) return { kind: "ability", seat, decision: d.id, dkind: d.kind, picked: [] };
     if ((DECIDE_KINDS as readonly string[]).includes(d.kind)) return { kind: "decide", seat, decision: d.id, dkind: d.kind as DecideKind, picked: [] };
     if (d?.kind === "playAnimal") return { kind: "playAnimal", seat, decision: d.id, remaining: d.remaining, pick: null };
@@ -179,12 +212,13 @@ const animalsUp = (state: GameState, seat: Seat) => isUpgraded(state, seat, "ani
 
 /** 动物 II、强度 ≥ 5 时能先 +1 声望 */
 export function canReputation(state: GameState, m: Extract<ActMode, { kind: "animals" }>): boolean {
-    return animalsUp(state, m.seat) && strengthOf(state, m.seat, "animals", m.x) >= ANIMALS_II_REPUTATION_MIN;
+    return inHypnosis(state, m, "animals", () => animalsUp(state, m.seat) && strengthOf(state, m.seat, "animals", m.x) >= ANIMALS_II_REPUTATION_MIN);
 }
 
-export function animalMove(m: Extract<ActMode, { kind: "animals" | "playAnimal" }>, play: AnimalPlay): Move {
+export function animalMove(m: Extract<ActMode, { kind: "animals" | "playAnimal" }>, play0: AnimalPlay): Move {
+    const play = m.order && m.order.length > 0 && m.pick?.card === play0.card ? { ...play0, order: m.order } : play0;
     if (m.kind === "playAnimal") return { t: "decide", id: m.decision, choice: { kind: "playAnimal", play } };
-    return { t: "animals", x: m.x, play, ...(m.reputation ? { reputation: true } : {}) };
+    return { t: "animals", x: m.x, play, ...(m.reputation ? { reputation: true } : {}), ...(m.hypnosis ? { hypnosis: true } : {}) };
 }
 
 /** 现在能打的每一只、每一个能住的饲养区（引擎的候选，再用整条指令过一遍 validateMove） */
@@ -195,27 +229,31 @@ export function animalOptions(state: GameState, m: Extract<ActMode, { kind: "ani
         view = clone(state);
         gainReputation(view, m.seat, 1, "", []);
     }
-    return animalPlayOptions(view, m.seat, animalsUp(state, m.seat)).filter((play) => validateMove(state, m.seat, animalMove(m, play)) === null);
+    const up = m.kind === "animals" ? inHypnosis(state, m, "animals", () => animalsUp(state, m.seat)) : animalsUp(state, m.seat);
+    return animalPlayOptions(view, m.seat, up).filter((play) => validateMove(state, m.seat, animalMove(m, play)) === null);
 }
 
 /** 这次动物行动能打几只 */
 export const animalsAllowed = (state: GameState, m: Extract<ActMode, { kind: "animals" }>) =>
-    animalsCount(animalsUp(state, m.seat), strengthOf(state, m.seat, "animals", m.x));
+    inHypnosis(state, m, "animals", () => animalsCount(animalsUp(state, m.seat), strengthOf(state, m.seat, "animals", m.x)));
 
 // ---------- 卡牌 ----------
 
 export function cardsInfo(state: GameState, m: Extract<ActMode, { kind: "cards" }>) {
-    const upgraded = isUpgraded(state, m.seat, "cards");
-    const strength = strengthOf(state, m.seat, "cards", m.x);
-    return { upgraded, strength, ...cardsTable(upgraded, strength), range: reputationRange(state, m.seat) };
+    return inHypnosis(state, m, "cards", () => {
+        const upgraded = isUpgraded(state, m.seat, "cards");
+        const strength = strengthOf(state, m.seat, "cards", m.x);
+        return { upgraded, strength, ...cardsTable(upgraded, strength), range: reputationRange(state, m.seat) };
+    });
 }
 
 /** I 面直接抽；II 面这一批；精选 */
 export function cardsMove(m: Extract<ActMode, { kind: "cards" | "drawCards" }>, opts: { snap?: number; batch?: boolean } = {}): Move {
     const batch: DrawBatch = { deck: m.deck, slots: m.slots };
     if (m.kind === "drawCards") return { t: "decide", id: m.decision, choice: { kind: "drawCards", ...batch } };
-    if (opts.snap !== undefined) return { t: "cards", x: m.x, snap: opts.snap };
-    return opts.batch ? { t: "cards", x: m.x, draw: batch } : { t: "cards", x: m.x };
+    const h = m.hypnosis ? { hypnosis: true } : {};
+    if (opts.snap !== undefined) return { t: "cards", x: m.x, snap: opts.snap, ...h };
+    return opts.batch ? { t: "cards", x: m.x, draw: batch, ...h } : { t: "cards", x: m.x, ...h };
 }
 
 /** 能精选的展示区格子（不看声望） */
@@ -227,13 +265,15 @@ export function snapSlots(state: GameState, m: Extract<ActMode, { kind: "cards" 
 
 export function sponsorBudget(state: GameState, m: Extract<ActMode, { kind: "sponsors" | "playSponsor" }>): number {
     if (m.kind === "playSponsor") return m.budget;
-    const strength = strengthOf(state, m.seat, "sponsors", m.x);
-    return isUpgraded(state, m.seat, "sponsors") ? strength + 1 : strength;
+    return inHypnosis(state, m, "sponsors", () => {
+        const strength = strengthOf(state, m.seat, "sponsors", m.x);
+        return isUpgraded(state, m.seat, "sponsors") ? strength + 1 : strength;
+    });
 }
 
 export function sponsorMove(m: Extract<ActMode, { kind: "sponsors" | "playSponsor" }>, play: SponsorPlay): Move {
     if (m.kind === "playSponsor") return { t: "decide", id: m.decision, choice: { kind: "playSponsor", play } };
-    return { t: "sponsors", x: m.x, play };
+    return { t: "sponsors", x: m.x, play, ...(m.hypnosis ? { hypnosis: true } : {}) };
 }
 
 /**
@@ -252,4 +292,4 @@ export function sponsorChoices(state: GameState, m: Extract<ActMode, { kind: "sp
     return out;
 }
 
-export const breakMoneyMove = (m: Extract<ActMode, { kind: "sponsors" }>): Move => ({ t: "sponsors", x: m.x, breakMoney: true });
+export const breakMoneyMove = (m: Extract<ActMode, { kind: "sponsors" }>): Move => ({ t: "sponsors", x: m.x, breakMoney: true, ...(m.hypnosis ? { hypnosis: true } : {}) });

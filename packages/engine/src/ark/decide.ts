@@ -12,32 +12,23 @@ import { CONSERVATION_TILE_MONEY } from "./tracks.js";
 import type { ContinentTag } from "./content/index.js";
 import { playSponsor, validateSponsorPlay } from "./sponsors.js";
 import { sponsorById } from "./content/index.js";
-import { isUpgraded } from "./turn.js";
+import { finishCard, isUpgraded, placeMultiplier } from "./turn.js";
+export { placeMultiplier } from "./turn.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
 import type { HexId } from "./hex.js";
 import type { BuildingType } from "./buildings.js";
 import { applyDrawBatch, discardFromHand, queueDiscard, validateDiscardCards, validateDrawBatch } from "./cardsAction.js";
-import type { Decision, DecisionChoice, GameEvent, GameState, RuleError, Seat, UniversityId } from "./types.js";
-import { applyAbilityDecision, isAbilityDecision, validateAbilityDecision } from "./effects/abilities/index.js";
+import type { ActionType, Decision, DecisionChoice, GameEvent, GameState, RuleError, Seat, UniversityId } from "./types.js";
+import { applyAbilityDecision, isAbilityDecision, PILFER_MONEY, validateAbilityDecision } from "./effects/abilities/index.js";
+import { abilityWhy } from "./effects/abilities/types.js";
+import { randomInt } from "./rng.js";
 
 export function findDecision(state: GameState, seat: Seat, id: string): Decision | undefined {
     return state.pending.find((d) => d.id === id && d.seat === seat);
 }
 
-/** seat 还有动物能力的决定没做（M4-2） */
-export const abilityPending = (state: GameState, seat: Seat): boolean => state.pending.some((d) => d.seat === seat && isAbilityDecision(d));
-
-/** 这个决定为什么现在还不能答（要先答别的）；能答是 null。同一个人的别的决定先后随便挑 */
-export type DecisionWait = "finalDiscard" | "ability" | "associationEffects";
-export function decisionWait(state: GameState, d: Decision): DecisionWait | null {
-    // 终局计分：自己弃完终局计分卡才能填分（12-17 22:13 起别的决定不用等弃牌；大家都弃完才能结束回合，turn.ts）
-    if (d.kind === "finalScore" && state.pending.some((x) => x.kind === "discardFinalScoring" && x.seat === d.seat)) return "finalDiscard";
-    // 上一只动物的能力（狩猎留哪张、日光浴卖哪几张……）做完才打下一只（M4-2）
-    if (d.kind === "playAnimal" && abilityPending(state, d.seat)) return "ability";
-    // 协会 II 接着做：这次任务带出来的决定（保护点奖励、地图左边标记的免费饲养区、拿大学……）都答完才能接着做（12-17 22:02）
-    if (d.kind === "moreAssociation" && state.pending.some((x) => x.seat === d.seat && x.id !== d.id)) return "associationEffects";
-    return null;
-}
+export { abilityPending, decisionWait, extraActionFor, isFollowUp, type DecisionWait } from "./waits.js";
+import { abilityPending, decisionWait } from "./waits.js";
 
 /** 展示区里在范围内、有牌的格子（0 起） */
 export function takeableSlots(state: GameState, range: number): number[] {
@@ -131,6 +122,12 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             if (b === undefined) return "wrong-building";
             return validateMoveInAll(state, seat, choice.cards, b);
         }
+        case "extraAction":
+            // 要做就直接发行动指令；这里只回答"不做了"（M4-4）
+            return choice.kind === "extraAction" ? null : "wrong-choice";
+        case "pilfer":
+            if (choice.kind !== "pilfer") return "wrong-choice";
+            return pilferOptions(state, seat).includes(choice.give) ? null : "wrong-choice";
         case "freeEnclosure": {
             if (choice.kind !== "freeEnclosure") return "wrong-choice";
             if (choice.hexes === null) return freeEnclosureOptions(state, seat, d.size).length === 0 ? null : "wrong-choice";
@@ -184,10 +181,10 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
             takeBonusTile(state, seat, tile, events);
         }
     }
-    if (choice.kind === "placeMultiplier") {
-        const c = state.players[seat].actionSlots.find((a) => a.type === choice.card)!;
-        c.multipliers = (c.multipliers ?? 0) + 1;
-    }
+    if (choice.kind === "pilfer" && d.kind === "pilfer") applyPilfer(state, d.thief, seat, choice.give, abilityWhy(d.from), events);
+    if (choice.kind === "placeMultiplier") placeMultiplier(state, seat, choice.card, "奖励板块", events);
+    // 倍数标记不再做了：卡这时才挪到 1 号位（M4-4）
+    if (choice.kind === "extraAction" && d.kind === "extraAction" && d.remaining !== undefined) finishCard(state, seat, d.cards[0]);
     if (choice.kind === "takeUniversity" && choice.university !== null) gainUniversity(state, seat, choice.university, events);
     if (choice.kind === "takePartnerZoo" && choice.continent !== null) gainPartnerZoo(state, seat, choice.continent, events);
     if (choice.kind === "sponsorForMoney" && choice.play !== null) {
@@ -253,4 +250,35 @@ export function partnerZooOptions(state: GameState, seat: Seat): ContinentTag[] 
 /** "搬动物"的决定说的是哪个建筑 */
 export function moveInBuilding(state: GameState, seat: Seat, d: Extract<Decision, { kind: "moveIn" }>) {
     return state.players[seat].buildings.find((b) => b.type === d.building && b.hexes.join() === d.hexes.join());
+}
+
+
+/**
+ * 被偷的人能怎么选（M4-5，说明册）：钱够 5 元能给钱，有手牌能给牌；钱不到 5 就只能给牌；
+ * 没手牌就只能给钱；都没有就把钱全给他（0 也算）
+ */
+export function pilferOptions(state: GameState, victim: Seat): ("money" | "card")[] {
+    const p = state.players[victim];
+    const out: ("money" | "card")[] = [];
+    if (p.money >= PILFER_MONEY || p.hand.length === 0) out.push("money");
+    if (p.hand.length > 0) out.push("card");
+    return out;
+}
+
+function applyPilfer(state: GameState, thief: Seat, victim: Seat, give: "money" | "card", why: string, events: GameEvent[]) {
+    const from = state.players[victim];
+    const to = state.players[thief];
+    if (give === "money") {
+        const money = Math.min(PILFER_MONEY, from.money);
+        from.money -= money;
+        to.money += money;
+        events.push({ type: "pilfered", from: victim, to: thief, money, why });
+        return;
+    }
+    // 随机抽 1 张：用局面里的随机数，重放时一样
+    const [i, rng] = randomInt(state.rng, from.hand.length);
+    state.rng = rng;
+    const [card] = from.hand.splice(i, 1);
+    to.hand.push(card);
+    events.push({ type: "pilfered", from: victim, to: thief, card, why });
 }

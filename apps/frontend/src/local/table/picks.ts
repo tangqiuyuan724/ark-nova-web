@@ -103,7 +103,7 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                     onClick: () => {
                         if (c.building) {
                             const decision = m.kind === "playSponsor" ? { id: m.decision, kind: "playSponsor" as const } : undefined;
-                            startSponsorPlace(actor, card, from, UNIQUE_BUILDING_OF[card], m.kind === "sponsors" ? m.x : 0, decision, state);
+                            startSponsorPlace(actor, card, from, UNIQUE_BUILDING_OF[card], m.kind === "sponsors" ? m.x : 0, decision, state, m.kind === "sponsors" && m.hypnosis === true);
                         } else if (send(actor, sponsorMove(m, { card, from })) && m.kind === "sponsors") clearAct();
                     },
                 };

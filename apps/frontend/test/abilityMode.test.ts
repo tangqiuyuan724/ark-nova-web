@@ -19,6 +19,7 @@ import { describe, expect, it } from "vitest";
 import { abilityMove, canKeep, pickedMove, skipMove, type AbilityAct } from "../src/local/table/abilityMode";
 import { legalSpots, moveFor, shapesOf, type PlaceMode } from "../src/local/table/placeMode";
 import { modeForDecision } from "../src/local/table/actMode";
+import { cardMoveFor } from "../src/local/table/decideMode";
 
 function rng(seed: number) {
     let a = seed >>> 0;
@@ -69,6 +70,18 @@ function onTable(s: GameState, d: AbilityDecision, m: AbilityAct): Set<string> {
                     legalSpots(s, mode).forEach((hexes) => add(moveFor(mode, hexes)));
                 }
             break;
+        case "moveActionCard":
+            // 机灵、推动（M4-4）：点行动卡挪到 1 号位；推动的面板上还有挪到 5 号位
+            for (const card of d.cards) add(cardMoveFor(m, card));
+            if (d.cards.length === 1) d.to.forEach((to) => add(abilityMove(m, { kind: "moveActionCard", card: d.cards[0], to })));
+            break;
+        case "pickPlayer":
+            // 偷窃、催眠并列（M4-5）：面板上每人一个按钮
+            d.options.forEach((seat) => add(abilityMove(m, { kind: "pickPlayer", seat })));
+            break;
+        case "hypnosis":
+            // 催眠（M4-5）：不做了走 skipMove；做的话发的是带 hypnosis 的行动指令，不是 decide，不在这里比
+            break;
         case "takeBaseProject":
             // 小窗里摆的是决定里照抄的那几张（BaseProjectWindow）
             d.options.forEach((project) => add(abilityMove(m, { kind: "takeBaseProject", project })));
@@ -96,7 +109,7 @@ describe("动物能力的决定都能在桌面上回答", () => {
                 s = applyMove(s, seat, pickRandomMove(getLegalMoves(s, seat), random)).state;
             }
         }
-        for (const k of ["chooseCards", "sellCards", "tuckCards", "digging", "snapCard", "placeBuilding"]) expect(seen.has(k)).toBe(true);
+        for (const k of ["chooseCards", "sellCards", "tuckCards", "digging", "snapCard", "placeBuilding", "moveActionCard"]) expect(seen.has(k)).toBe(true);
     }, 90_000);
 
     it("放弃的按钮：卖、压、挖、执着能不做；留牌、捕捉（展示区有牌时）不行", () => {

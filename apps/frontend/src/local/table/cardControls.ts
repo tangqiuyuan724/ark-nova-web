@@ -1,7 +1,8 @@
 // 行动卡怎么点（地图下面的五张、顶上那一排共用，M2-6）：
 //  - 还没做主行动：点一张开始那个行动（建造走 placeMode，别的走 actMode）
 //  - X 标记行动：先按 X 按钮，再点一张卡挪到 1 号位
-//  - 决定、工具箱要点卡（升级、倍数标记）：点一张就答
+//  - 决定、工具箱要点卡（升级、倍数标记、机灵挪卡）：点一张就答
+//  - 再做一个行动（M4-4 倍数标记、行动、果断）：和还没做主行动一样，只有能用的那几张亮
 // X 标记数：正在做的行动里用的；还没开始行动时先调好的（preX，开始时带进去）
 import { isUpgraded, strengthOf, validateMainAction, validateMove, type ActionType, type GameState, type Seat } from "@ark/engine";
 
@@ -15,6 +16,8 @@ export interface CardControls {
     click: (t: ActionType) => void;
     /** 正在用的那张 */
     on: ActionType | null;
+    /** 在"再做一个行动"（M4-4） */
+    extra: boolean;
     /** X 标记行动中（能点的卡换黄色） */
     xMode: boolean;
     /** 能不能做 X 标记行动 */
@@ -44,6 +47,10 @@ export function useCardControls(state: GameState, seat: Seat | null, actor: Seat
     const canMain = validateMainAction(state, seat, 0) === null;
     const xMode = acting?.kind === "xtoken";
     const cardDecide = acting && cardMoveFor(acting, "cards") !== null ? acting : null;
+    // 再做一个行动（M4-4）：和还没做主行动一样点卡，只是只有那几张能点；倍数标记再做时 X 标记加过了就不能再加
+    const extra = acting?.kind === "extra" ? acting : null;
+    const free = acting === null || extra !== null;
+    const xLocked = state.acted && validateMainAction(state, seat, 1) === "x-once";
 
     const on: ActionType | null =
         active?.kind === "build"
@@ -55,7 +62,7 @@ export function useCardControls(state: GameState, seat: Seat | null, actor: Seat
     // 现在的 X：建造模式、行动模式里的；都不在就是先调好的
     const modeX = active?.kind === "build" ? active.x : acting && "x" in acting && on !== null ? acting.x : null;
     const x = modeX ?? preX;
-    const canSetX = canMain && !xMode && cardDecide === null && (on !== null || (acting === null && active === null));
+    const canSetX = canMain && !xLocked && !xMode && cardDecide === null && (on !== null || (free && active === null));
 
     return {
         ready: (t) => {
@@ -65,7 +72,7 @@ export function useCardControls(state: GameState, seat: Seat | null, actor: Seat
             }
             if (!canMain || active) return false;
             if (xMode) return validateMove(state, seat, { t: "xToken", card: t }) === null;
-            return acting === null;
+            return free && validateMainAction(state, seat, 0, t) === null;
         },
         click: (t) => {
             if (cardDecide) {
@@ -82,8 +89,8 @@ export function useCardControls(state: GameState, seat: Seat | null, actor: Seat
         },
         on,
         xMode,
-        canX: canMain && validateMove(state, seat, { t: "xToken", card: "cards" }) === null,
-        toggleX: () => (xMode ? clearAct() : acting === null && active === null ? startXToken(seat) : undefined),
+        canX: canMain && state.players[seat].actionSlots.some((c) => validateMove(state, seat, { t: "xToken", card: c.type }) === null),
+        toggleX: () => (xMode ? clearAct() : free && active === null ? startXToken(seat) : undefined),
         x,
         maxX: state.players[seat].xTokens,
         canSetX,
@@ -96,6 +103,7 @@ export function useCardControls(state: GameState, seat: Seat | null, actor: Seat
         // 先调好的 X（还没开始行动）每张卡都加上；开始了只加在正在用的那张
         strength: (t) => strengthOf(state, seat, t, t === on || (on === null && canSetX) ? x : 0),
         boosted: (t) => x > 0 && (t === on || (on === null && canSetX)),
+        extra: extra !== null,
         upgraded: (t) => isUpgraded(state, seat, t),
         canTool: state.phase === "actions" && state.turn === seat && acting === null && active === null,
         openTool: () => openToolkit(seat),

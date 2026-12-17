@@ -25,7 +25,7 @@ export function cardsTable(upgraded: boolean, strength: number): { draw: number;
 }
 
 export function validateCards(state: GameState, seat: Seat, x: number, snap?: number, draw?: DrawBatch): RuleError | null {
-    const err = validateMainAction(state, seat, x);
+    const err = validateMainAction(state, seat, x, "cards");
     if (err !== null) return err;
     const upgraded = isUpgraded(state, seat, "cards");
     const table = cardsTable(upgraded, strengthOf(state, seat, "cards", x));

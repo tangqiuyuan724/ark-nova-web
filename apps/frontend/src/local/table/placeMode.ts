@@ -29,7 +29,8 @@ import { clearAct, takePreX } from "./actMode";
 
 export type PlaceMode =
     /** anchors：每个"这次造的"放在哪格、哪个方向（确定前还能再转，M2-6） */
-    | { kind: "build"; seat: Seat; x: number; planned: BuildSpec[]; anchors: { at: HexId; rot: number }[]; type: BuildingType | null; rot: number }
+    /** hypnosis：回答催眠，用对象的建造卡（M4-5） */
+    | { kind: "build"; seat: Seat; x: number; planned: BuildSpec[]; anchors: { at: HexId; rot: number }[]; type: BuildingType | null; rot: number; hypnosis?: boolean }
     /** spot：多格的建筑点下去先摆在这里，确认了才放（free、sponsor、manual、ability 都有，12-17 21:31） */
     | { kind: "free"; seat: Seat; decision: string; type: BuildingType; rot: number; spot?: Spot | null }
     /**
@@ -45,6 +46,7 @@ export type PlaceMode =
           x: number;
           decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" };
           spot?: Spot | null;
+          hypnosis?: boolean;
       }
 
     /** 工具箱：放 1 个建筑，照常的放置规则，不要钱（M2-5） */
@@ -62,8 +64,8 @@ export const usePlace = create<{ mode: PlaceMode | null; hover: HexId | null }>(
 const setMode = (mode: PlaceMode | null) => usePlace.setState({ mode });
 export const clearPlace = () => usePlace.setState({ mode: null, hover: null });
 
-export function startBuild(seat: Seat) {
-    setMode({ kind: "build", seat, x: takePreX(), planned: [], anchors: [], type: null, rot: 0 });
+export function startBuild(seat: Seat, hypnosis = false) {
+    setMode({ kind: "build", seat, x: takePreX(), planned: [], anchors: [], type: null, rot: 0, ...(hypnosis ? { hypnosis: true } : {}) });
 }
 
 /** 建筑固定的几种：方向挑第一个哪里能放下的（12-17 21:49：以前固定是第 0 个，那个方向哪都放不下时地图上一格都不亮，放不了） */
@@ -81,8 +83,9 @@ export function startSponsorPlace(
     x: number,
     decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" },
     state?: GameState,
+    hypnosis = false,
 ) {
-    setMode(withWorkingRot({ kind: "sponsor", seat, type, rot: 0, card, from, x, ...(decision ? { decision } : {}) }, state));
+    setMode(withWorkingRot({ kind: "sponsor", seat, type, rot: 0, card, from, x, ...(decision ? { decision } : {}), ...(hypnosis ? { hypnosis: true } : {}) }, state));
 }
 
 /** 动物能力免费放建筑：放得下的只有一种就直接选上（方向挑一个放得下的） */
@@ -130,7 +133,7 @@ export function rotate(step = 1, state?: GameState) {
 }
 
 /** 这次造的整条建造指令 */
-export const buildMove = (m: Extract<PlaceMode, { kind: "build" }>): Move => ({ t: "build", x: m.x, builds: m.planned });
+export const buildMove = (m: Extract<PlaceMode, { kind: "build" }>): Extract<Move, { t: "build" }> => ({ t: "build", x: m.x, builds: m.planned, ...(m.hypnosis ? { hypnosis: true } : {}) });
 
 /** 确认建造（小窗的"建造"按钮、地图上的对勾都是这个）：发出去，成了就退出放建筑 */
 export function confirmBuild(m: Extract<PlaceMode, { kind: "build" }>): boolean {
@@ -159,8 +162,8 @@ export function plan(spec: BuildSpec, buildII: boolean, at: HexId, rot: number) 
 }
 
 /**
- * 已经放上去、还没确定的第 i 个建筑转一下：绕着放上去时定下的锚点顺时针转 60°，那个方向放不下就接着转，
- * 转到下一个能放的方向（整条建造指令问引擎）。哪个方向都放不下就不动，返回 false
+ * 已经放上去、还没确定的第 i 个建筑转一下：绕着放上去时定下的锚点顺时针转 60°。
+ * 放不下的方向也照样转过去（12-17 23:25），这时地图上不出确认按钮，转到放得下的方向再出来
  */
 export function rotatePlanned(state: GameState, i: number): boolean {
     const m = usePlace.getState().mode;
@@ -171,20 +174,21 @@ export function rotatePlanned(state: GameState, i: number): boolean {
     return true;
 }
 
-/** 第 i 个"这次造的"转到下一个能放的方向是什么样；转不了是 null（地图上就不画转向图标） */
-export function nextPlannedRot(state: GameState, m: Extract<PlaceMode, { kind: "build" }>, i: number): { rot: number; planned: BuildSpec[] } | null {
+/** 第 i 个"这次造的"转一下是什么样（放不放得下都转）；只有 1 个方向的是 null（地图上就不画转向图标） */
+export function nextPlannedRot(_state: GameState, m: Extract<PlaceMode, { kind: "build" }>, i: number): { rot: number; planned: BuildSpec[] } | null {
     if (!m.planned[i] || !m.anchors[i]) return null;
     const { at, rot } = m.anchors[i];
     const type = m.planned[i].building;
     const n = shapesOf(type).length;
-    for (let k = 1; k < n; k++) {
-        const r = (rot + k) % n;
-        const hexes = hexesAt(type, r, at);
-        const planned = m.planned.map((b, j) => (j === i ? { building: type, hexes } : b));
-        if (validateMove(state, m.seat, { t: "build", x: m.x, builds: planned }) === null) return { rot: r, planned };
-    }
-    return null;
+    if (n < 2) return null;
+    const r = (rot + 1) % n;
+    const hexes = hexesAt(type, r, at);
+    return { rot: r, planned: m.planned.map((b, j) => (j === i ? { building: type, hexes } : b)) };
 }
+
+/** 第 i 个"这次造的"（连同它前面的）放得下吗：放不下的画红边 */
+export const plannedOk = (state: GameState, m: Extract<PlaceMode, { kind: "build" }>, i: number) =>
+    validateMove(state, m.seat, { ...buildMove(m), builds: m.planned.slice(0, i + 1) }) === null;
 
 // ---------- 只放一个的：先摆上去，确认了才放（12-17 21:31） ----------
 
@@ -220,7 +224,7 @@ export function unspot() {
     if (m && m.kind !== "build") setMode({ ...m, spot: null });
 }
 
-/** 摆着的那个转一下：绕锚点顺时针 60°，放不下的方向跳过。哪个方向都放不下就不动，返回 false */
+/** 摆着的那个转一下：绕锚点顺时针 60°，放不下的方向也转过去（12-17 23:25：那时不出确认按钮） */
 export function rotateSpot(state: GameState): boolean {
     const m = usePlace.getState().mode;
     if (!m || m.kind === "build") return false;
@@ -230,15 +234,11 @@ export function rotateSpot(state: GameState): boolean {
     return true;
 }
 
-/** 摆着的那个转到下一个能放的方向是第几个；转不了是 null（地图上就不画转向图标） */
-export function nextSpotRot(state: GameState, m: OnePlace): number | null {
+/** 摆着的那个转一下是第几个方向；只有 1 个方向的是 null（地图上就不画转向图标） */
+export function nextSpotRot(_state: GameState, m: OnePlace): number | null {
     if (!m.spot || !m.type) return null;
     const n = shapesOf(m.type).length;
-    for (let k = 1; k < n; k++) {
-        const r = (m.spot.rot + k) % n;
-        if (checkAt(state, m, hexesAt(m.type, r, m.spot.at)) === null) return r;
-    }
-    return null;
+    return n < 2 ? null : (m.spot.rot + 1) % n;
 }
 
 // ---------- 形状和位置 ----------
@@ -294,11 +294,11 @@ export function moveFor(mode: PlaceMode, hexes: HexId[]): Move {
         const play = { card: mode.card, from: mode.from, building: hexes };
         if (mode.decision?.kind === "playSponsor") return { t: "decide", id: mode.decision.id, choice: { kind: "playSponsor", play } };
         if (mode.decision?.kind === "sponsorForMoney") return { t: "decide", id: mode.decision.id, choice: { kind: "sponsorForMoney", play } };
-        return { t: "sponsors", x: mode.x, play };
+        return { t: "sponsors", x: mode.x, play, ...(mode.hypnosis ? { hypnosis: true } : {}) };
     }
     if (mode.kind === "manual") return { t: "manual", op: { op: "build", building: mode.type!, hexes } };
     if (mode.kind === "ability") return { t: "decide", id: mode.decision, choice: { kind: "placeBuilding", building: mode.type!, hexes } };
-    return { t: "build", x: mode.x, builds: [...mode.planned, { building: mode.type!, hexes }] };
+    return { t: "build", x: mode.x, builds: [...mode.planned, { building: mode.type!, hexes }], ...(mode.hypnosis ? { hypnosis: true } : {}) };
 }
 
 export function checkAt(state: GameState, mode: PlaceMode, hexes: HexId[]): RuleError | null {

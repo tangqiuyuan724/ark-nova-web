@@ -25,6 +25,8 @@ import { sunBathing } from "./sunBathing.js";
 import { flockAnimal } from "./flockAnimal.js";
 import { peacocking } from "./peacocking.js";
 import { posturing } from "./posturing.js";
+import { ACTION_CARD_EFFECTS } from "./actionCards.js";
+import { INTERACTION_EFFECTS } from "./interaction.js";
 
 export { ABILITY_NAME, abilityLabel } from "./names.js";
 export { primateXTokens } from "./inventive.js";
@@ -35,6 +37,7 @@ export { flockSize, shareTargets } from "./flockAnimal.js";
 export { POSTURING_BUILDINGS } from "./posturing.js";
 export { SELL_PRICE } from "./sunBathing.js";
 export { POUCH_APPEAL } from "./pouch.js";
+export { PILFER_MONEY, TARGET_MIN_APPEAL } from "./interaction.js";
 
 const ALL: AbilityEffect[] = [
     pettingZooAnimal,
@@ -64,6 +67,10 @@ const ALL: AbilityEffect[] = [
     posturing,
     peacocking,
     flockAnimal,
+    // M4-4 挪行动卡、多做一个行动、倍数标记
+    ...ACTION_CARD_EFFECTS,
+    // M4-5 牵涉别人的
+    ...INTERACTION_EFFECTS,
 ];
 
 export const ABILITY_EFFECTS: ReadonlyMap<string, AbilityEffect> = new Map(ALL.map((e) => [e.keyword, e]));
@@ -81,17 +88,16 @@ export const manualAbilitiesById = (id: string): string[] => manualAbilities(ani
  * 打出一只动物以后结算它的能力：按牌上的顺序，自动的马上做（先记一条 ability 事件，日志里接着是它带来的变化）；
  * 还没自动化的攒起来，最后排一个手动结算，上面写着还剩哪几个
  */
-export function runAnimalAbilities(state: GameState, seat: Seat, card: AnimalCard, events: GameEvent[]): string[] {
-    const manual: string[] = [];
-    for (const a of card.abilities ?? []) {
-        const effect = ABILITY_EFFECTS.get(a.keyword);
-        if (effect === undefined) {
-            manual.push(a.keyword);
-            continue;
-        }
-        const value = a.value === undefined || a.value === "" ? undefined : a.value;
-        events.push({ type: "ability", seat, card: card.id, keyword: a.keyword, ...(value !== undefined ? { value } : {}) });
-        effect.play({ state, seat, card, keyword: a.keyword, value, events });
-    }
-    return manual;
+/**
+ * 做牌上第 index 个能力（M4-5 起一个一个做，顺序自己挑）。没有效果文件的返回 false（要手动结算）。
+ * ownAppeal：这只动物已经加了多少吸引力（偷窃、毒液、缠绕、催眠挑对象时不算它）
+ */
+export function runAnimalAbility(state: GameState, seat: Seat, card: AnimalCard, index: number, events: GameEvent[], ownAppeal = 0): boolean {
+    const a = card.abilities![index];
+    const effect = ABILITY_EFFECTS.get(a.keyword);
+    if (effect === undefined) return false;
+    const value = a.value === undefined || a.value === "" ? undefined : a.value;
+    events.push({ type: "ability", seat, card: card.id, keyword: a.keyword, ...(value !== undefined ? { value } : {}) });
+    effect.play({ state, seat, card, keyword: a.keyword, value, events, ownAppeal });
+    return true;
 }

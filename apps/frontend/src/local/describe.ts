@@ -161,6 +161,18 @@ function choice(c: DecisionChoice): string {
         case "takeBaseProject":
             if (c.project === null) return "执着：不拿";
             return c.project === HIDDEN ? "执着：拿 1 张基础保护项目" : `执着：拿「${cardName(c.project)}」`;
+        // M4-4
+        case "moveActionCard":
+            return c.card === null ? "不挪行动卡" : `${ACTION_LABEL[c.card]}卡挪到 ${c.to} 号位`;
+        case "extraAction":
+            return "不再做行动了";
+        // M4-5
+        case "pickPlayer":
+            return `挑了座位 ${c.seat + 1}`;
+        case "hypnosis":
+            return "催眠：不做了";
+        case "pilfer":
+            return c.give === "money" ? "被偷：给钱" : "被偷：给 1 张手牌";
     }
 }
 
@@ -301,6 +313,20 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
             return null;
         case "xTokenAction":
             return `${who(e.seat)}做 X 标记行动：${ACTION_LABEL[e.card]}卡挪到 1 号位`;
+        case "actionCardMoved":
+            return `${who(e.seat)}的${ACTION_LABEL[e.card]}卡挪到 ${e.to} 号位（${namedWhy(e.why)}）`;
+        case "tokensPlaced":
+            return `${who(e.seat)}的${e.cards.map((c) => ACTION_LABEL[c]).join("、")}卡上放了${e.kind === "venom" ? "毒液" : "缠绕"}标记（${namedWhy(e.why)}）`;
+        case "venomPaid":
+            return `${who(e.seat)}这回合没拿掉毒液标记，付 ${e.amount} 元`;
+        case "pilfered":
+            return e.money !== undefined
+                ? `${who(e.from)}被${who(e.to)}偷了 ${e.money} 元（${namedWhy(e.why)}）`
+                : `${who(e.from)}被${who(e.to)}抽走 1 张手牌${e.card && e.card !== HIDDEN ? `「${cardName(e.card)}」` : ""}（${namedWhy(e.why)}）`;
+        case "hypnotized":
+            return `${who(e.seat)}催眠：用${who(e.target)}的${ACTION_LABEL[e.card]}卡`;
+        case "multiplierPlaced":
+            return `${who(e.seat)}在${ACTION_LABEL[e.card]}卡上放了 1 个倍数标记（${namedWhy(e.why)}）`;
         case "turn":
             return `轮到${who(e.seat)}`;
         case "gameEndTriggered":

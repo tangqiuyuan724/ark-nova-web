@@ -11,13 +11,14 @@ import { validateMove, type GameState, type Seat } from "@ark/engine";
 import type { ReactNode } from "react";
 
 import { playerColor } from "../colors";
+import { RULE_ERROR_TEXT } from "../labels";
 import { send, undo, undoBlocked, useLocalGame } from "../localGame";
 import { ActionStrip } from "./ActionStrip";
 import { ActPanel, useActingFor } from "./ActPanel";
 import { useAct } from "./actMode";
 import { boardPickSkip } from "./boardHot";
 import { usePlacingFor } from "./PlacePanel";
-import { blockedWhy, decisionShort, myDecisions, setFocus, useFocused } from "./decisionFocus";
+import { blockedWhy, decisionShort, myDecisions, setFocus, useFocused, useLockedOut } from "./decisionFocus";
 
 export interface DockActions {
     /** 行动栏里的东西；什么都没有是 null（悬浮框就不留这一栏） */
@@ -40,12 +41,13 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
     const skip = boardPickSkip(state, actor, focused?.id ?? null);
     // 好几个待决定：一排按钮挑先做哪个（12-17 21:49）
     const decisions = watching || auto ? [] : myDecisions(state, actor);
+    const lockedOut = useLockedOut(state, actor);
     const switcher =
         decisions.length > 1 && actor !== null ? (
             <div className="hd-pending" role="group" aria-label="先做哪个">
                 {decisions.map((d) => {
                     const on = d.id === focused?.id;
-                    const why = blockedWhy(state, d);
+                    const why = blockedWhy(state, d) ?? (lockedOut(d) ? "先做完刚才那个带出来的" : undefined);
                     return (
                         <button
                             key={d.id}
@@ -61,7 +63,10 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
                 })}
             </div>
         ) : null;
-    const canEnd = actor !== null && !auto && validateMove(state, actor, { t: "endTurn" }) === null;
+    const endErr = actor !== null && !auto ? validateMove(state, actor, { t: "endTurn" }) : "not-your-turn";
+    const canEnd = endErr === null;
+    // 毒液没钱付（M4-5）：结束回合按钮还在，灰掉，鼠标放上去说为什么
+    const venomStuck = endErr === "venom-unpaid";
     const strip = actor !== null && state.phase === "actions";
 
     const panel = doing;
@@ -70,7 +75,7 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
             撤销
         </button>
     );
-    const buttons = keepAction !== null || skip !== null || canEnd || (!strip && undoButton !== null);
+    const buttons = keepAction !== null || skip !== null || canEnd || venomStuck || (!strip && undoButton !== null);
     if (!panel && !buttons && !strip && !switcher) return { node: null, urgent: false };
 
     const color = actor !== null ? playerColor(actor) : undefined;
@@ -96,6 +101,11 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
                                 )}
                                 {canEnd && actor !== null && (
                                     <button className="lp-btn lp-btn-main" onClick={() => send(actor, { t: "endTurn" })}>
+                                        结束回合
+                                    </button>
+                                )}
+                                {venomStuck && (
+                                    <button className="lp-btn lp-btn-main" disabled title={RULE_ERROR_TEXT["venom-unpaid"]}>
                                         结束回合
                                     </button>
                                 )}

@@ -60,6 +60,11 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "digging":
         case "snapCard":
         case "placeBuilding":
+        case "moveActionCard":
+        case "extraAction":
+        case "pickPlayer":
+        case "hypnosis":
+        case "pilfer":
         case "takeFromDisplay":
         case "drawCards":
         case "discardCards":
@@ -93,6 +98,8 @@ export function eventsForViewer(events: readonly GameEvent[], viewer: Seat | nul
         if (e.type === "choseCards" && e.privateTo !== null && e.privateTo !== viewer) return { ...e, kept: hide(e.kept), discarded: hide(e.discarded) };
         if ((e.type === "soldCards" || e.type === "tuckedCards") && e.privateTo !== viewer) return { ...e, cards: hide(e.cards) };
         if (e.type === "tookBaseProject" && e.privateTo !== undefined && e.privateTo !== viewer) return { ...e, card: HIDDEN };
+        // 偷窃抽走的那张：只有两个当事人看得到（M4-5）
+        if (e.type === "pilfered" && e.card !== undefined && viewer !== e.from && viewer !== e.to) return { ...e, card: HIDDEN };
         return e;
     });
 }

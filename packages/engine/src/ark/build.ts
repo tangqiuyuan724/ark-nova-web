@@ -15,7 +15,7 @@ import type { BuildSpec, GameEvent, GameState, RuleError, Seat } from "./types.j
 import { isMapFull, mapHexes, validatePlacement } from "./zoo.js";
 
 export function validateBuild(state: GameState, seat: Seat, x: number, builds: BuildSpec[]): RuleError | null {
-    const err = validateMainAction(state, seat, x);
+    const err = validateMainAction(state, seat, x, "build");
     if (err !== null) return err;
     // 在拷贝上真的造一遍：钱是一个一个付的，前一个盖到的奖励可能给后一个付钱。
     // 造建筑只改自己（钱、建筑、声望、X 标记、工人、动物住处）和往待决定里加东西，用轻的拷贝就够

@@ -176,6 +176,11 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     takeBaseProject: "执着：拿一张基础保护项目",
     placeBuilding: "免费放建筑",
     moveIn: "把动物搬进刚造好的特殊饲养区",
+    moveActionCard: "挪一张行动卡",
+    extraAction: "再做一个行动",
+    pickPlayer: "挑一个人",
+    hypnosis: "催眠：用别人的一张卡做行动",
+    pilfer: "被偷：给钱还是给牌",
 };
 
 /** 引擎拒绝一条指令的原因 */
@@ -249,4 +254,7 @@ export const RULE_ERROR_TEXT: Record<RuleError, string> = {
     "not-your-step": "最后一步不是你走的，撤销不了",
     "reveals-info": "这一步翻出了新的牌（抽牌、补展示区），撤销不了",
     irreversible: "弃了终局计分卡，撤销不了",
+    "x-once": "倍数标记做好几次时，X 标记只能加在其中一次上",
+    "venom-unpaid": "毒液要付 2 元，钱不够，撤销换一个行动",
+    "too-weak": "缠绕让强度不到 1，多花 X 标记",
 };

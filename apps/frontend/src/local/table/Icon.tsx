@@ -25,7 +25,10 @@ export type IconName =
     | "action-association"
     | "action-build"
     | "action-cards"
-    | "action-sponsors";
+    | "action-sponsors"
+    | "venom"
+    | "constriction"
+    | "multiplier";
 
 /** 数字是白字（深色图标上）还是深色字（浅色图标上） */
 const DARK_TEXT = new Set<IconName>(["appeal", "conservation", "hand", "income"]);
@@ -80,3 +83,14 @@ export const ACTION_ICON = {
     cards: "action-cards",
     sponsors: "action-sponsors",
 } as const;
+
+/** 行动卡上的毒液、缠绕标记（M4-5）：地图下面的卡、底部行动栏、玩家卡片那一行都画 */
+export function CardTokens({ c, size = 16 }: { c: { venom?: boolean; constriction?: boolean }; size?: number }) {
+    if (!c.venom && !c.constriction) return null;
+    return (
+        <span className="card-tokens">
+            {c.venom && <Ico name="venom" size={size} title="毒液标记：用这张卡就拿掉；这回合一个都没拿掉，回合结束付 2 元" />}
+            {c.constriction && <Ico name="constriction" size={size} title="缠绕标记：用这张卡强度 −2，用完拿掉" />}
+        </span>
+    );
+}

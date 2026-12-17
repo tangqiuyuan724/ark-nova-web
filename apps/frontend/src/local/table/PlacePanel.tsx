@@ -3,12 +3,14 @@
 //  - 只列现在能造、地图上放得下的建筑；不写小字提示（为什么不能造、这个方向放不下……）
 //  - 放上去的建筑在地图上自己旁边有转向、取消两个小图标（ZooTable），这里不再列"这次造的"
 //  - 方向：选建筑时自动挑一个放得下的方向；"转向 R"只在别的方向也放得下时出现
+//  - 建筑画实际的样子，不写名字（12-17 22:36）
 //  - 动物能力免费放建筑：上面写还剩几个（12-17 21:31）
 import {
     abilityLabel,
     BUILDABLE_TYPES,
     BUILDINGS,
     BUILD_COST_PER_HEX,
+    isUpgraded,
     strengthOf,
     validateMove,
     type BuildingType,
@@ -22,7 +24,9 @@ import { buildingLabel, cardName, RULE_ERROR_TEXT } from "../labels";
 import { send } from "../localGame";
 import { FloatWindow } from "./FloatWindow";
 import { ACTION_ICON, Ico } from "./Icon";
-import { clearPlace, confirmBuild, pickType, placeableType, rotate, usePlace, workingRots, type PlaceMode } from "./placeMode";
+import { BuildingIcon } from "./BuildingIcon";
+import { inHypnosis } from "./actMode";
+import { buildMove, clearPlace, confirmBuild, pickType, placeableType, rotate, usePlace, workingRots, type PlaceMode } from "./placeMode";
 
 /** 现在是不是在给 seat 放建筑 */
 export function usePlacingFor(seat: Seat, actor: Seat | null): boolean {
@@ -99,7 +103,8 @@ function PlaceBody({ state, mode }: { state: GameState; mode: PlaceMode }) {
                         还剩 <b className="lp-num">{d.remaining}</b> 个
                     </p>
                 )}
-                {types.length > 1 && <Palette state={state} mode={mode} types={types} bare />}
+                {/* 每个都挑放哪种（12-17 22:36）：能放的几种都列出来，放不下的灰着 */}
+                <Palette state={state} mode={mode} types={mode.types} off={mode.types.filter((t) => !types.includes(t))} bare />
                 <div className="zt-row">
                     {turn}
                     {validateMove(state, mode.seat, skip) === null && (
@@ -126,12 +131,11 @@ function PlaceBody({ state, mode }: { state: GameState; mode: PlaceMode }) {
 
 function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<PlaceMode, { kind: "build" }>; turn: React.ReactNode }) {
     const p = state.players[mode.seat];
-    const upgraded = p.actionSlots.find((c) => c.type === "build")!.upgraded;
-    const strength = strengthOf(state, mode.seat, "build", mode.x);
+    const [upgraded, strength] = inHypnosis(state, mode, "build", () => [isUpgraded(state, mode.seat, "build"), strengthOf(state, mode.seat, "build", mode.x)] as const);
     const used = mode.planned.reduce((s, b) => s + BUILDINGS[b.building].size, 0);
     const left = upgraded ? strength - used : strength;
     const cost = used * BUILD_COST_PER_HEX;
-    const move: Move = { t: "build", x: mode.x, builds: mode.planned };
+    const move: Move = buildMove(mode);
     const err = mode.planned.length > 0 ? validateMove(state, mode.seat, move) : null;
 
     // 能造的：行动卡、格数、独特建筑、这次造过没有都对得上，而且地图上（算上这次已经放上去的）有地方放
@@ -179,19 +183,45 @@ function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<Plac
     );
 }
 
-/** bare：只写建筑名，不写几格、多少钱（动物能力免费放的贩售亭、休憩亭都是 1 格） */
-function Palette({ state, mode, types, cost, bare }: { state: GameState; mode: PlaceMode; types: readonly BuildingType[]; cost?: boolean; bare?: boolean }) {
+/**
+ * 能造的建筑：画实际的样子（12-17 22:36，不写名字，鼠标停上去看名字）；建造时下面写多少钱。
+ * bare：不写钱（动物能力免费放的）
+ */
+function Palette({
+    state,
+    mode,
+    types,
+    cost,
+    bare,
+    off,
+}: {
+    state: GameState;
+    mode: PlaceMode;
+    types: readonly BuildingType[];
+    cost?: boolean;
+    bare?: boolean;
+    /** 这几种列出来但放不下（灰的） */
+    off?: readonly BuildingType[];
+}) {
     return (
         <div className="zt-palette" role="radiogroup" aria-label="造哪种建筑">
             {types.map((t) => {
                 const on = mode.type === t;
                 const size = BUILDINGS[t].size;
                 return (
-                    <button key={t} role="radio" aria-checked={on} className={`zt-pick${on ? " on" : ""}`} onClick={() => pickType(t, state)}>
-                        <b>{buildingLabel(t)}</b>
-                        {!bare && (
+                    <button
+                        key={t}
+                        role="radio"
+                        aria-checked={on}
+                        className={`zt-pick zt-pick-art${on ? " on" : ""}`}
+                        disabled={off?.includes(t)}
+                        onClick={() => pickType(t, state)}
+                        title={buildingLabel(t)}
+                    >
+                        <BuildingIcon type={t} />
+                        {!bare && cost && (
                             <small className="zt-pick-sub">
-                                {cost && <Ico name="money" size={18} n={size * BUILD_COST_PER_HEX} />} {size} 格
+                                <Ico name="money" size={18} n={size * BUILD_COST_PER_HEX} />
                             </small>
                         )}
                     </button>

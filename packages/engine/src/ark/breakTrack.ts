@@ -92,7 +92,13 @@ function runIncomeStage(state: GameState, events: GameEvent[]) {
     const calledBy = b.breakCalledBy!;
 
     // ② 行动卡上的倍数标记拿掉
-    for (const p of state.players) for (const c of p.actionSlots) delete c.multipliers;
+    // 倍数标记、毒液、缠绕标记休息时都拿掉（M4-5 加后两种）
+    for (const p of state.players)
+        for (const c of p.actionSlots) {
+            delete c.multipliers;
+            delete c.venom;
+            delete c.constriction;
+        }
 
     // ③ 工人收回，协会板补齐
     resetAssociation(state, events);

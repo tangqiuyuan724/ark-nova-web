@@ -24,14 +24,15 @@ import { combinations } from "./combinations.js";
 import { ACTION_TYPES, ANIMALS_II_REPUTATION_MIN, MAX_X_TOKENS } from "./constants.js";
 import { projectById, sponsorById } from "./content/index.js";
 import { zooMap } from "./content/maps/index.js";
-import { decisionWait, freeEnclosureOptions, moveInBuilding, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
+import { decisionWait, freeEnclosureOptions, pilferOptions, moveInBuilding, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
 import { abilityDecisionChoices, isAbilityDecision } from "./effects/abilities/index.js";
 import { reputationRange } from "./display.js";
 import { FINAL_SCORING_MAX_PER_CARD } from "./endGame.js";
 import { gainReputation } from "./resources.js";
 import { validateSponsorPlay } from "./sponsors.js";
-import { isUpgraded, strengthOf, validateEndTurn } from "./turn.js";
-import { isKeepDecision, type AssociationTask, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
+import { applyMove } from "./move.js";
+import { isUpgraded, owesVenom, strengthOf, validateEndTurn, withBorrowed } from "./turn.js";
+import { isKeepDecision, type ActionType, type AssociationTask, type Decision, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
 
 export { combinations } from "./combinations.js";
@@ -49,6 +50,8 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
         return mine.flatMap((d): Move[] => {
             // 要先答别的（动物能力做完才能打下一只动物、协会接着做要等这次任务带出来的决定……，decisionWait）
             if (decisionWait(state, d) !== null) return [];
+            // 催眠（M4-5）：用对象 1 ~ slots 号位上的卡做行动（指令带 hypnosis），或者不做了
+            if (d.kind === "hypnosis") return [{ t: "decide", id: d.id, choice: { kind: "hypnosis" } }, ...hypnosisMoves(state, seat, d)];
             if (isAbilityDecision(d)) return abilityDecisionChoices(state, seat, d).map((choice) => ({ t: "decide", id: d.id, choice }));
             switch (d.kind) {
                 case "keepCards":
@@ -133,6 +136,11 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                             if (b && validateMoveInAll(state, seat, cards, b) === null) out.push({ t: "decide", id: d.id, choice: { kind: "moveIn", cards } });
                     return out;
                 }
+                case "pilfer":
+                    return pilferOptions(state, seat).map((give) => ({ t: "decide", id: d.id, choice: { kind: "pilfer", give } }));
+                case "extraAction":
+                    // 再做一个行动（M4-4）：照常发行动指令，或者不做了
+                    return [{ t: "decide", id: d.id, choice: { kind: "extraAction" } }, ...avoidVenomTrap(state, seat, mainActionMoves(state, seat, d.cards, d.xToken))];
                 case "freeEnclosure": {
                     const options = freeEnclosureOptions(state, seat, d.size);
                     if (options.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "freeEnclosure", hexes: null } }];
@@ -144,20 +152,54 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
 
     // 主行动做完了：结束回合（有人还没弃终局计分卡时要等他们，12-17 22:13）
     if (state.acted) return validateEndTurn(state, seat) === null ? [{ t: "endTurn" }] : [];
+    return avoidVenomTrap(state, seat, mainActionMoves(state, seat, ACTION_TYPES, true));
+}
 
+/**
+ * 毒液付不起（M4-5）：身上有毒液、这回合还没拿掉，做完以后钱不到 2 元就结束不了回合（只能撤销换一个行动）。
+ * 候选里先去掉这种做完就卡住的行动（随机电脑没法撤销）；一个不剩就照旧都给
+ */
+function avoidVenomTrap(state: GameState, seat: Seat, moves: Move[]): Move[] {
+    if (!owesVenom(state, seat)) return moves;
+    const ok = moves.filter((m) => {
+        try {
+            const after = applyMove(state, seat, m).state;
+            return after.pending.length > 0 || validateEndTurn(after, seat) !== "venom-unpaid";
+        } catch {
+            return true; // 在别人看不到的牌上算不了（座位视图）：留着
+        }
+    });
+    return ok.length > 0 ? ok : moves;
+}
+
+/** 催眠能做的行动：对象 1 ~ slots 号位上的每张卡（指令都带 hypnosis） */
+function hypnosisMoves(state: GameState, seat: Seat, d: Extract<Decision, { kind: "hypnosis" }>): Move[] {
+    return state.players[d.target].actionSlots.slice(0, d.slots).flatMap((c) =>
+        withBorrowed({ actor: seat, target: d.target, card: c.type, decision: d.id }, () =>
+            mainActionMoves(state, seat, [c.type], false).map((m) => ({ ...m, hypnosis: true }) as Move),
+        ),
+    );
+}
+
+/** 用这几张卡能做的主行动（不花 X 标记）；xToken：能不能改成拿 X 标记。主行动、"再做一个行动"（M4-4）都用这个 */
+function mainActionMoves(state: GameState, seat: Seat, allCards: readonly ActionType[], xToken: boolean): Move[] {
     const moves: Move[] = [];
-    if (state.players[seat].xTokens < MAX_X_TOKENS) {
-        for (const card of ACTION_TYPES) moves.push({ t: "xToken", card });
+    if (xToken && state.players[seat].xTokens < MAX_X_TOKENS) {
+        for (const card of allCards) moves.push({ t: "xToken", card });
     }
-    for (const b of singleBuildOptions(state, seat)) moves.push({ t: "build", x: 0, builds: [b] });
-    moves.push(...animalMoves(state, seat));
-    moves.push(...associationMoves(state, seat));
-    moves.push(...sponsorMoves(state, seat));
-    moves.push({ t: "cards", x: 0 });
-    if (cardsTable(isUpgraded(state, seat, "cards"), strengthOf(state, seat, "cards", 0)).snap) {
-        state.board.display.forEach((c, snap) => {
-            if (c !== null) moves.push({ t: "cards", x: 0, snap });
-        });
+    // 缠绕让强度不到 1 的卡：不花 X 标记做不了（M4-5）
+    const cards = allCards.filter((c) => strengthOf(state, seat, c, 0) >= 1);
+    if (cards.includes("build")) for (const b of singleBuildOptions(state, seat)) moves.push({ t: "build", x: 0, builds: [b] });
+    if (cards.includes("animals")) moves.push(...animalMoves(state, seat));
+    if (cards.includes("association")) moves.push(...associationMoves(state, seat));
+    if (cards.includes("sponsors")) moves.push(...sponsorMoves(state, seat));
+    if (cards.includes("cards")) {
+        moves.push({ t: "cards", x: 0 });
+        if (cardsTable(isUpgraded(state, seat, "cards"), strengthOf(state, seat, "cards", 0)).snap) {
+            state.board.display.forEach((c, snap) => {
+                if (c !== null) moves.push({ t: "cards", x: 0, snap });
+            });
+        }
     }
     return moves;
 }
@@ -191,7 +233,8 @@ export function seatsToAct(state: GameState): Seat[] {
     if (state.phase === "actions" && state.turn !== null) {
         const others = withPending.filter((s) => s !== state.turn);
         // 轮到的人做完了、只等别人弃终局计分卡：这会儿他没事可做（12-17 22:13）
-        const idle = state.acted && !withPending.includes(state.turn) && validateEndTurn(state, state.turn) !== null;
+        // 只算"等别人"；毒液付不起（M4-5）还是他：要撤销换一个行动
+        const idle = state.acted && !withPending.includes(state.turn) && validateEndTurn(state, state.turn) === "decision-pending";
         return idle ? others : [...others, state.turn];
     }
     return [];

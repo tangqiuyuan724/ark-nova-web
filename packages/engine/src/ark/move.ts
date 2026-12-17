@@ -7,12 +7,10 @@ import { applyBuild, validateBuild } from "./build.js";
 import { applyCards, validateCards } from "./cardsAction.js";
 import { clone } from "./clone.js";
 import { applyDecide, validateDecide } from "./decide.js";
-import { applyEndTurn, applyXTokenAction, validateEndTurn, validateXTokenAction } from "./turn.js";
-import { isKeepDecision, type Applied, type CardId, type GameEvent, type GameState, type Move, type RuleError, type Seat } from "./types.js";
+import { applyEndTurn, applyXTokenAction, validateEndTurn, validateXTokenAction, withBorrowed } from "./turn.js";
+import { decisionWait } from "./waits.js";
+import { isKeepDecision, type ActionType, type Applied, type CardId, type GameEvent, type GameState, type Move, type RuleError, type Seat } from "./types.js";
 
-/**
- * 第一次有人到保护点 10、大家要弃终局计分卡时：弃完之前谁都只能弃这张（你 12-17 定的"大家弃完才能继续"）
- */
 /**
  * 还有人没弃终局计分卡。12-17 22:13 起：弃牌不再挡住别的决定（自己的别的决定可以先做，先不用弃），
  * 只是大家都弃完才能结束这一回合、往下走；终局计分时自己弃完才能填分（decide.ts 的 decisionWait）
@@ -21,8 +19,33 @@ export function waitingForFinalDiscards(state: GameState): boolean {
     return state.pending.some((d) => d.kind === "discardFinalScoring");
 }
 
+/** 行动指令用的是哪张卡（不是行动指令是 null） */
+export function actionCardOf(move: Move): ActionType | null {
+    if (move.t === "build") return "build";
+    if (move.t === "animals" || move.t === "association" || move.t === "sponsors" || move.t === "cards") return move.t;
+    return null;
+}
+
+/** 带 hypnosis 的行动指令（M4-5）：找到能做的催眠决定，卡要在对象的 1 ~ slots 号位 */
+function hypnosisOf(state: GameState, seat: Seat, move: Move): RuleError | { actor: Seat; target: Seat; card: ActionType; decision: string } | null {
+    const card = actionCardOf(move);
+    if (card === null || !("hypnosis" in move) || !move.hypnosis) return null;
+    const d = state.pending.find((x) => x.seat === seat && x.kind === "hypnosis" && decisionWait(state, x) === null);
+    if (d?.kind !== "hypnosis") return "decision-pending";
+    const at = state.players[d.target].actionSlots.findIndex((c) => c.type === card);
+    if (at >= d.slots) return "wrong-choice";
+    return { actor: seat, target: d.target, card, decision: d.id };
+}
+
 export function validateMove(state: GameState, seat: Seat, move: Move): RuleError | null {
     if (state.phase === "ended") return "game-over";
+    const h = hypnosisOf(state, seat, move);
+    if (typeof h === "string") return h;
+    if (h !== null) return withBorrowed(h, () => validatePlain(state, seat, move));
+    return validatePlain(state, seat, move);
+}
+
+function validatePlain(state: GameState, seat: Seat, move: Move): RuleError | null {
     switch (move.t) {
         case "keepCards":
             return validateKeepCards(state, seat, move.keep);
@@ -39,7 +62,7 @@ export function validateMove(state: GameState, seat: Seat, move: Move): RuleErro
         case "cards":
             return validateCards(state, seat, move.x, move.snap, move.draw);
         case "xToken":
-            return validateXTokenAction(state, seat);
+            return validateXTokenAction(state, seat, move.card);
         case "decide":
             return validateDecide(state, seat, move.id, move.choice);
         case "endTurn":
@@ -51,6 +74,13 @@ export function applyMove(before: GameState, seat: Seat, move: Move): Applied {
     const err = validateMove(before, seat, move);
     if (err !== null) throw new Error(`不能走这一步：${err}`);
     const state = clone(before);
+    const h = hypnosisOf(before, seat, move);
+    const events = h !== null && typeof h !== "string" ? withBorrowed(h, () => applyPlain(state, seat, move)) : applyPlain(state, seat, move);
+    state.version += 1;
+    return { state, events };
+}
+
+function applyPlain(state: GameState, seat: Seat, move: Move): GameEvent[] {
     let events: GameEvent[];
     switch (move.t) {
         case "keepCards":
@@ -84,8 +114,7 @@ export function applyMove(before: GameState, seat: Seat, move: Move): Applied {
             events = applyEndTurn(state, seat);
             break;
     }
-    state.version += 1;
-    return { state, events };
+    return events;
 }
 
 // ---------- 开局选牌 ----------

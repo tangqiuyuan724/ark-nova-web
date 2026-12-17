@@ -14,6 +14,7 @@ import {
     hexesAt,
     legalSpots,
     nextPlannedRot,
+    plannedOk,
     nextSpotRot,
     pickType,
     placeableType,
@@ -133,11 +134,19 @@ describe("能放的地方", () => {
         }
         expect(at).not.toBeNull();
         plan({ building: "enclosure2", hexes: hexesAt("enclosure2", 0, at!) }, true, at!, 0);
-        expect(rotatePlanned(s, 0)).toBe(true);
-        const m = usePlace.getState().mode!;
+        // 12-17 23:25：放不下的方向也转过去（一次转 60°），放不下时不出确认；一直转能转回放得下的方向
+        let m = usePlace.getState().mode!;
+        for (let k = 1; k <= n; k++) {
+            expect(rotatePlanned(s, 0)).toBe(true);
+            m = usePlace.getState().mode!;
+            if (m.kind !== "build") throw new Error();
+            expect(m.anchors[0].rot).toBe(k % n);
+            expect(m.planned[0].hexes).toContain(at);
+            const ok = validateMove(s, seat, { t: "build", x: 0, builds: m.planned }) === null;
+            expect(plannedOk(s, m, 0)).toBe(ok);
+        }
         if (m.kind !== "build") throw new Error();
-        expect(m.anchors[0].rot).not.toBe(0);
-        expect(m.planned[0].hexes).toContain(at);
+        expect(m.anchors[0].rot).toBe(0);
         expect(validateMove(s, seat, { t: "build", x: 0, builds: m.planned })).toBeNull();
     });
 
@@ -297,16 +306,17 @@ describe("只放一个的多格建筑：先摆着，确认了才放（12-17 21:3
         expect(one().spot).toEqual({ at, rot: one().rot });
         expect(useLocalGame.getState().state!.players[seat].buildings).toHaveLength(st.players[seat].buildings.length);
 
-        // 转：锚点不动，转到的方向放得下；转不了时 rotateSpot 也是 false
+        // 转：锚点不动，一次转 60°，放不下的方向也转过去（12-17 23:25）；转一圈回到原来的方向
         const before = one().spot!.rot;
-        const canTurn = nextSpotRot(st, one()) !== null;
-        expect(rotateSpot(st)).toBe(canTurn);
-        if (canTurn) {
+        const n = shapesOf("enclosure2").length;
+        expect(nextSpotRot(st, one())).toBe((before + 1) % n);
+        for (let k = 1; k <= n; k++) {
+            expect(rotateSpot(st)).toBe(true);
             expect(one().spot!.at).toBe(at);
-            expect(one().spot!.rot).not.toBe(before);
+            expect(one().spot!.rot).toBe((before + k) % n);
+            expect(spotHexes(one())!).toContain(at);
         }
         const hexes = spotHexes(one())!;
-        expect(hexes).toContain(at);
         expect(checkAt(st, one(), hexes)).toBeNull();
 
         // 取消：回到虚影；再摆上去、确认

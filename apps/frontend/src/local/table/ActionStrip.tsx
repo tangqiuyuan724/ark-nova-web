@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { playerColor } from "../colors";
 import { ACTION_LABEL } from "../labels";
 import { useCardControls } from "./cardControls";
-import { ACTION_ICON, Ico } from "./Icon";
+import { ACTION_ICON, CardTokens, Ico } from "./Icon";
 
 /** 操作的人的五张行动卡、X 标记、X 标记行动、工具箱 */
 /** extra：跟在工具箱右边的（撤销，12-17 13:36） */
@@ -31,6 +31,7 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                         <Ico name={ACTION_ICON[t]} size={24} />
                         <b className={`lp-num${c.boosted(t) ? " as-boost" : ""}`}>{c.strength(t)}</b>
                         {s.multipliers ? <i className="as-mult">×{s.multipliers + 1}</i> : null}
+                        <CardTokens c={s} />
                     </button>
                 );
             })}

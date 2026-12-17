@@ -27,6 +27,7 @@ import {
     legalSpots,
     moveFor,
     nextPlannedRot,
+    plannedOk,
     nextSpotRot,
     placeOne,
     plan,
@@ -41,7 +42,7 @@ import {
     usePlace,
 } from "./placeMode";
 import { Building, ZooBoard } from "./ZooBoard";
-import { useFocused } from "./decisionFocus";
+import { markSeen, useFocused } from "./decisionFocus";
 
 export function ZooTable({ state, view, seat, actor, color }: { state: GameState; view: GameState; seat: Seat; actor: Seat | null; color: string }) {
     const place = usePlace((s) => s.mode);
@@ -61,6 +62,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
     const focusKey = focus ? `${focus.id}:${focus.kind}` : "";
     useEffect(() => {
         if (!mine) return;
+        markSeen(state, seat, focus?.id ?? null);
         const pm = usePlace.getState().mode;
         if (focus?.kind === "freeEnclosure") {
             if (pm?.kind !== "free" || pm.decision !== focus.id) startFree(seat, focus.id, focus.size, state);
@@ -77,17 +79,18 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
             }
         } else if (cur !== null) clearAct();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [focusKey, mine, seat]);
+    }, [focusKey, mine, seat, act === null]);
 
     // 换人、撤销、做完了以后，对不上的状态清掉
     useEffect(() => {
         const p = usePlace.getState().mode;
-        if (p !== null && (p.seat !== actor || (p.kind === "build" && validateMainAction(state, p.seat, 0) !== null))) clearPlace();
+        if (p !== null && (p.seat !== actor || (p.kind === "build" && validateMainAction(state, p.seat, 0, "build") !== null))) clearPlace();
         const a = useAct.getState().mode;
         if (a !== null && a.seat !== actor) clearAct();
         // 主行动的模式（协会刚开始时 decision 是 null，也算）：主行动做过了就退出
         const mainMode = a !== null && (!("decision" in a) || (a.kind === "association" && a.decision === null));
-        if (mainMode && validateMainAction(state, a!.seat, 0) !== null) clearAct();
+        const card = a && (a.kind === "animals" || a.kind === "cards" || a.kind === "sponsors" || a.kind === "association") ? a.kind : undefined;
+        if (mainMode && validateMainAction(state, a!.seat, 0, card) !== null) clearAct();
     }, [actor, state]);
 
     // ---------- 放建筑 ----------
@@ -148,6 +151,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         return animalOptions(state, animalMode).filter((o) => o.card === pick.card && o.from === pick.from && o.at !== undefined);
     }, [state, animalMode]);
 
+    const spotOk = spotted !== null && spotted !== undefined && validateMove(state, seat, moveFor(spotted.mode, spotted.hexes)) === null;
     const overlay = (
         <g className="zt-overlay">
             {[...legalSet].map((h) => (
@@ -155,7 +159,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
             ))}
             {active?.kind === "build" &&
                 active.planned.map((b, i) => (
-                    <g key={i} className="zt-planned">
+                    <g key={i} className={`zt-planned${plannedOk(state, active, i) ? "" : " bad"}`}>
                         <Building id={`zt-plan-${i}`} b={{ type: b.building, hexes: b.hexes, occupied: false }} map={map} />
                         {active.anchors[i] && <Pivot map={map} at={active.anchors[i].at} />}
                     </g>
@@ -192,9 +196,10 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                     // 确认（12-17 18:21）：只放在最后放上去的那个建筑旁边，点了就和小窗里的"建造"一样
                     const last = i === active.planned.length - 1;
                     const why = last ? validateMove(state, seat, buildMove(active)) : null;
+                    // 转到放不下的方向时不出确认（12-17 23:25）
                     const tools = [
-                        last && (
-                            <MapTool key="ok" r={r} label={why ? RULE_ERROR_TEXT[why] : "确认建造"} onClick={() => confirmBuild(active)} ok off={why !== null}>
+                        last && why === null && (
+                            <MapTool key="ok" r={r} label="确认建造" onClick={() => confirmBuild(active)} ok>
                                 <OkIcon r={r} />
                             </MapTool>
                         ),
@@ -212,7 +217,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
             {spotted && (
                 // 只放一个的多格建筑：摆着等确认（12-17 21:31）
                 <>
-                    <g className="zt-planned">
+                    <g className={`zt-planned${spotOk ? "" : " bad"}`}>
                         <Building id="zt-spot" b={{ type: spotted.mode.type!, hexes: spotted.hexes, occupied: false }} map={map} />
                         <Pivot map={map} at={spotted.mode.spot!.at} />
                     </g>
@@ -222,11 +227,12 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                         tools={(() => {
                             const r = map.layout.size * 0.5;
                             const name = buildingLabel(spotted.mode.type!);
-                            const why = validateMove(state, seat, moveFor(spotted.mode, spotted.hexes));
                             return [
-                                <MapTool key="ok" r={r} label={why ? RULE_ERROR_TEXT[why] : `放${name}`} onClick={() => commitOne(spotted.mode)} ok off={why !== null}>
-                                    <OkIcon r={r} />
-                                </MapTool>,
+                                spotOk && (
+                                    <MapTool key="ok" r={r} label={`放${name}`} onClick={() => commitOne(spotted.mode)} ok>
+                                        <OkIcon r={r} />
+                                    </MapTool>
+                                ),
                                 nextSpotRot(state, spotted.mode) !== null && (
                                     <MapTool key="turn" r={r} label={`把${name}转一下`} onClick={() => rotateSpot(state)}>
                                         <TurnIcon r={r} />

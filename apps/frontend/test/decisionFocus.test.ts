@@ -1,8 +1,9 @@
 // 12-17 21:49：好几个待决定时挑先做哪个；免费饲养区开始放时挑一个放得下的方向
-import { applyMove, createGame, getLegalMoves, isKeepDecision, pickRandomMove, seatsToAct, type Decision, type GameState } from "@ark/engine";
+import { ACTION_TYPES, applyMove, createGame, getLegalMoves, isKeepDecision, pickRandomMove, seatsToAct, validateMainAction, type Decision, type GameState } from "@ark/engine";
+import { modeForDecision } from "../src/local/table/actMode";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { decisionBlocked, decisionShort, focusedDecision, myDecisions, setFocus, useFocus } from "../src/local/table/decisionFocus";
+import { decisionBlocked, decisionShort, focusedDecision, markSeen, myDecisions, setFocus, useFocus } from "../src/local/table/decisionFocus";
 import { clearPlace, startFree, usePlace, workingRots } from "../src/local/table/placeMode";
 
 function started(seed: string): GameState {
@@ -37,7 +38,7 @@ function walk(seed: number, steps: number, check: (s: GameState) => void) {
 }
 
 beforeEach(() => {
-    setFocus(null);
+    useFocus.setState({ id: null, seen: null, seenPending: [], base: null });
     clearPlace();
 });
 
@@ -52,9 +53,9 @@ describe("先做哪个", () => {
         ];
         s.pending = ds;
         expect(myDecisions(s, seat).map((d) => d.id)).toEqual(["d1", "d2", "d3"]);
-        expect(focusedDecision(s, seat, null)?.id).toBe("d1");
-        expect(focusedDecision(s, seat, "d3")?.id).toBe("d3");
-        expect(focusedDecision(s, seat, "gone")?.id).toBe("d1");
+        expect(focusedDecision(s, seat)?.id).toBe("d1");
+        expect(focusedDecision(s, seat, { id: "d3" })?.id).toBe("d3");
+        expect(focusedDecision(s, seat, { id: "gone" })?.id).toBe("d1");
         expect(myDecisions(s, ((seat + 1) % 2) as 0 | 1)).toEqual([]);
     });
 
@@ -66,8 +67,8 @@ describe("先做哪个", () => {
         s.pending = [play, sell];
         expect(decisionBlocked(s, play)).toBe(true);
         expect(decisionBlocked(s, sell)).toBe(false);
-        expect(focusedDecision(s, seat, null)?.id).toBe("d2");
-        expect(focusedDecision(s, seat, "d1")?.id).toBe("d2");
+        expect(focusedDecision(s, seat)?.id).toBe("d2");
+        expect(focusedDecision(s, seat, { id: "d1" })?.id).toBe("d2");
     });
 
     it("按钮上的字都很短，动物能力写能力名和数字", () => {
@@ -84,6 +85,39 @@ describe("先做哪个", () => {
                 expect(t.length).toBeLessThanOrEqual(12);
             }
         });
+    });
+
+    it("刚做完的那个带出来新决定：接着做新的，做完以前按钮那一排别的点不了（12-17 22:32、22:52）；没带出来就回到最前面的", () => {
+        const s = started("focus-chain");
+        const seat = s.turn!;
+        // 正在做保护点奖励 d42，d45 免费饲养区早就排着
+        s.pending = [
+            { id: "d42", seat, kind: "conservationTile", space: 5 } as Decision,
+            { id: "d45", seat, kind: "freeEnclosure", size: 2 },
+        ];
+        markSeen(s, seat, "d42");
+        expect(useFocus.getState().seenPending).toEqual(["d45"]);
+        // d42 做完，带出 d47 拿伙伴动物园：锁在 d47，点 d45 也不换
+        s.pending = [
+            { id: "d45", seat, kind: "freeEnclosure", size: 2 },
+            { id: "d47", seat, kind: "takePartnerZoo" } as Decision,
+        ];
+        setFocus("d45");
+        expect(focusedDecision(s, seat, useFocus.getState())?.id).toBe("d47");
+        markSeen(s, seat, "d47");
+        expect(useFocus.getState().base).toEqual(["d45"]);
+        // d47 做完又带出 d48：还锁着
+        s.pending = [
+            { id: "d45", seat, kind: "freeEnclosure", size: 2 },
+            { id: "d48", seat, kind: "freeEnclosure", size: 3 },
+        ];
+        expect(focusedDecision(s, seat, useFocus.getState())?.id).toBe("d48");
+        markSeen(s, seat, "d48");
+        // 都做完了：解锁，回到 d45（点过的）
+        s.pending = [{ id: "d45", seat, kind: "freeEnclosure", size: 2 }];
+        expect(focusedDecision(s, seat, useFocus.getState())?.id).toBe("d45");
+        markSeen(s, seat, "d45");
+        expect(useFocus.getState().base).toBeNull();
     });
 
     it("useFocus 记的是点过的那个", () => {
@@ -109,5 +143,27 @@ describe("免费饲养区：开始放的时候挑一个放得下的方向（12-1
             });
         }
         expect(seen).toBeGreaterThan(0);
-    });
+    }, 60_000);
+});
+
+describe("再做一个行动（M4-4）", () => {
+    it("随机局面里每个能做的\"再做一个行动\"：进 extra 模式；桌面上亮的行动卡正好是引擎列的行动用到的卡", () => {
+        let seen = 0;
+        for (const seed of [11, 12, 13, 14, 15, 16, 17, 18]) {
+            walk(seed, 1500, (st) => {
+                for (const d of st.pending) {
+                    if (d.kind !== "extraAction" || decisionBlocked(st, d)) continue;
+                    expect(modeForDecision(st, d.seat, d.id)).toMatchObject({ kind: "extra", decision: d.id });
+                    const ready = ACTION_TYPES.filter((c) => validateMainAction(st, d.seat, 0, c) === null);
+                    const used = new Set(
+                        getLegalMoves(st, d.seat).flatMap((m) => (m.t === "decide" || m.t === "endTurn" ? [] : [m.t === "xToken" ? m.card : m.t === "build" ? "build" : m.t])),
+                    );
+                    for (const c of used) expect(ready).toContain(c);
+                    for (const c of ready) expect(d.cards).toContain(c);
+                    seen++;
+                }
+            });
+        }
+        expect(seen).toBeGreaterThan(0);
+    }, 60_000);
 });

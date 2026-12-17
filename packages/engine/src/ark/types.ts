@@ -5,7 +5,7 @@ import type { BuildingType } from "./buildings.js";
 import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 
-export const CONTRACT_VERSION = 14;
+export const CONTRACT_VERSION = 16;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -33,7 +33,7 @@ export type BonusTile =
     | "enclosure3" // 免费造一个 3 格标准饲养区
     | "draw3" // 拿 3 张：每张从牌库抽，或者从声望范围内的展示区拿
     | "money10" // 10 元
-    | "multiplier" // 倍数标记放在一张行动卡上（效果先手动，休息时拿掉）
+    | "multiplier" // 倍数标记放在一张行动卡上（下次用这张卡做两次，M4-4；休息时拿掉）
     | "university" // 拿一所协会板上有的大学
     | "partnerZoo" // 拿一个协会板上有的伙伴动物园（第 3 个要协会 II）
     | "sponsorMoney"; // 从手牌打一张赞助商牌，付和等级一样多的钱（条件照查）
@@ -110,8 +110,12 @@ export interface PlacedBuilding {
 export interface ActionCardState {
     type: ActionType;
     upgraded: boolean;
-    /** 卡上放着几个倍数标记（休息第 ② 步拿掉）。倍数的效果先手动结算 */
+    /** 卡上放着几个倍数标记（休息第 ② 步拿掉）。下次用这张卡同样的强度做几次（M4-4） */
     multipliers?: number;
+    /** 毒液标记（M4-5）：用这张卡做行动拿掉；这回合一个都没拿掉、身上还有，回合结束付 2 元。休息时拿掉 */
+    venom?: boolean;
+    /** 缠绕标记（M4-5）：用这张卡时强度 −2，用完拿掉。休息时拿掉 */
+    constriction?: boolean;
 }
 
 /** 动物住在哪：标准饲养区，或者三种特殊饲养区之一 */
@@ -381,6 +385,65 @@ export type Decision =
     | (AbilitySource & {
           id: string;
           seat: Seat;
+          /**
+           * 机灵、推动（M4-4，"当前行动做完以后"）：cards 里挑一张挪到 to 里的哪个位置。
+           * 机灵：任意一张 → 1 号位；推动：牌上写的那张 → 1 号位或 5 号位。可以不挪
+           */
+          kind: "moveActionCard";
+          cards: ActionType[];
+          to: (1 | 5)[];
+      })
+    | {
+          id: string;
+          seat: Seat;
+          /**
+           * 再做一个行动（M4-4）：回答它就是照常发一条行动指令（用 cards 里的一张卡），或者"不做了"。
+           *  - 倍数标记（remaining 有值）：同一张卡同样的强度再做 remaining 次；X 标记只能加在其中一次上（xUsed：已经加过了）。
+           *    卡做完最后一次才挪到 1 号位；不做了也挪
+           *  - 行动 / 果断（from 有值，"当前行动做完以后"）：照常的强度、照常能花 X 标记，做完那张挪到 1 号位。
+           *    xToken：能不能改成拿 X 标记（只有果断能）
+           */
+          kind: "extraAction";
+          cards: ActionType[];
+          xToken: boolean;
+          remaining?: number;
+          xUsed?: boolean;
+          from?: AbilitySource;
+      }
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /**
+           * 偷窃、催眠挑对象（M4-5）：吸引力（偷窃 2 的第二次是保护点）最高的几个人并列，你挑一个；挑了自己就没效果。
+           * purpose：挑出来做什么（偷窃、催眠）
+           */
+          kind: "pickPlayer";
+          options: Seat[];
+          purpose: "pilfer" | "hypnosis";
+      })
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /**
+           * 催眠 X（M4-5，"当前行动做完以后"）：用 target 的 1 ~ slots 号位上一张卡做一个行动（照常发行动指令，带 hypnosis），
+           * 或者不做。用你的 X 标记、他那张卡的那一面、他那张卡上的毒液缠绕；不能用倍数标记；做完他那张卡挪到他的 1 号位
+           */
+          kind: "hypnosis";
+          target: Seat;
+          slots: number;
+      })
+    | {
+          id: string;
+          /** 被偷的人：他在别人的回合里做这个决定 */
+          seat: Seat;
+          /** 偷窃（M4-5）：给 thief 5 元，还是让他从你手牌里随机抽 1 张 */
+          kind: "pilfer";
+          thief: Seat;
+          from: AbilitySource;
+      }
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
           /** 执着：从没翻开的基础保护项目里挑 1 张拿进手牌（可以不拿）。拿了哪张只有自己知道 */
           kind: "takeBaseProject";
           /** 那一叠里有哪几张（排这个决定时照抄，只有本人看得到；那一叠在视图里是背面） */
@@ -449,6 +512,8 @@ export interface GameState {
     turn: Seat | null;
     /** 这一回合的主行动做了没有（做了才能结束回合） */
     acted: boolean;
+    /** 这一回合拿掉过毒液标记没有（M4-5：拿掉过就不用付 2 元）；换人时清掉 */
+    venomCleared?: boolean;
     pending: Decision[];
     /** 待决定的编号从这里取，用一个加一个（不能用模块里的计数器，重放时要一模一样） */
     decisionSeq: number;
@@ -492,6 +557,8 @@ export interface ProjectSupport {
     slot: number;
     token: number;
     release?: CardId;
+    /** 那一档的奖励、地图左边标记的奖励按什么顺序拿："bonus:0" | "bonus:1" | "token"（12-17 22:46） */
+    order?: string[];
 }
 
 /** 打一张赞助商牌：哪张、从哪来（手牌 / 展示区第几格）；带独特建筑的写上放哪几格 */
@@ -499,6 +566,8 @@ export interface SponsorPlay {
     card: CardId;
     from: "hand" | number;
     building?: HexId[];
+    /** 吸引力、保护点、声望按什么顺序拿："appeal" | "conservation" | "reputation"（12-17 22:46） */
+    order?: string[];
 }
 
 /**
@@ -532,36 +601,42 @@ export interface AnimalPlay {
     from: "hand" | number;
     at?: HexId;
     share?: CardId;
+    /**
+     * 吸引力、保护点、声望、牌上的能力按什么顺序结算（12-17 22:46，自己挑）：
+     * "appeal" | "conservation" | "reputation" | "ability:0"（牌上第几个能力）。没写的按默认顺序排在后面
+     */
+    order?: string[];
 }
 
+/** 行动指令带 hypnosis：是回答催眠，用催眠对象的那张卡（M4-5） */
 export type Move =
     | { t: "keepCards"; keep: CardId[] }
     /** 建造行动：强度 = 建造卡所在的位置 + 花的 X 标记数。造哪几个（建造 I 只能 1 个），按顺序一个个造 */
-    | { t: "build"; x: number; builds: BuildSpec[] }
+    | { t: "build"; x: number; builds: BuildSpec[]; hypnosis?: boolean }
     /**
      * 卡牌行动：强度 = 卡牌卡所在的位置 + X 标记数。先推休息轨 2 格，然后：
      *  - snap：精选，从展示区第 snap 格（0 起）拿 1 张，不看声望。I 面强度 ≥ 5、II 面强度 ≥ 3 才行
      *  - 不精选：I 面从牌库抽，抽完要弃的排成决定；II 面可以先带一批 draw（牌库几张 + 展示区哪几格），
      *    没抽完的排成"继续抽"的决定
      */
-    | { t: "cards"; x: number; snap?: number; draw?: DrawBatch }
+    | { t: "cards"; x: number; snap?: number; draw?: DrawBatch; hypnosis?: boolean }
     /**
      * 动物行动：强度 = 动物卡所在的位置 + X 标记数。play 是第一只（不能一只都不打）；
      * 能打两只的，第二只排成决定，打完第一只再选。reputation：II 面强度 ≥ 5 时先 +1 声望（行动一开始，声望范围马上变大）
      */
-    | { t: "animals"; x: number; play: AnimalPlay; reputation?: boolean }
+    | { t: "animals"; x: number; play: AnimalPlay; reputation?: boolean; hypnosis?: boolean }
     /**
      * 协会行动：强度 = 协会卡所在的位置 + X 标记数。I 面做 1 项任务；II 面做几项不同的任务（任务强度加起来 ≤ 行动强度），
      * 还可以捐 1 次（这次至少做了 1 项任务）。按写的顺序一项项做
      */
-    | { t: "association"; x: number; tasks: AssociationTask[]; donate?: boolean }
+    | { t: "association"; x: number; tasks: AssociationTask[]; donate?: boolean; hypnosis?: boolean }
     /**
      * 赞助商行动：强度 = 赞助商卡的位置 + X 标记数。二选一：
      *  - play：打一张赞助商牌（I 面等级 ≤ 强度、只从手牌；II 面还能从声望范围内的展示区打，
      *    能打好几张，等级加起来 ≤ 强度 + 1，第二张起排成决定）
      *  - breakMoney：推休息标记"强度"那么多格，拿"强度"那么多钱（II 面拿两倍）
      */
-    | { t: "sponsors"; x: number; play?: SponsorPlay; breakMoney?: boolean }
+    | { t: "sponsors"; x: number; play?: SponsorPlay; breakMoney?: boolean; hypnosis?: boolean }
     /** 手动结算的一步（自己回合里随时能用） */
     | { t: "manual"; op: ManualOp }
     /** X 标记行动：这张行动卡挪到 1 号位，拿 1 个 X 标记 */
@@ -623,7 +698,17 @@ export type DecisionChoice =
     /** 姿态、炫耀：放哪种、哪几格；都不写是不放了 */
     | { kind: "placeBuilding"; building?: BuildingType; hexes?: HexId[] }
     /** 执着：拿哪张基础保护项目；null 是不拿 */
-    | { kind: "takeBaseProject"; project: CardId | null };
+    | { kind: "takeBaseProject"; project: CardId | null }
+    /** 机灵、推动：哪张卡挪到几号位；card 是 null 是不挪 */
+    | { kind: "moveActionCard"; card: ActionType | null; to?: 1 | 5 }
+    /** 再做一个行动：不做了（要做就直接发行动指令） */
+    | { kind: "extraAction" }
+    /** 偷窃、催眠挑谁 */
+    | { kind: "pickPlayer"; seat: Seat }
+    /** 催眠：不做了（要做就发带 hypnosis 的行动指令） */
+    | { kind: "hypnosis" }
+    /** 被偷：给钱还是给牌 */
+    | { kind: "pilfer"; give: "money" | "card" };
 
 // ---------- 事件（给日志和动画用） ----------
 
@@ -713,6 +798,18 @@ export type GameEvent =
     | { type: "break"; calledBy: Seat; displayDiscarded: CardId[] }
     | { type: "displayRefilled"; cards: (CardId | null)[] }
     | { type: "xTokenAction"; seat: Seat; card: ActionType }
+    /** 机灵、推动挪了一张行动卡（M4-4） */
+    | { type: "actionCardMoved"; seat: Seat; card: ActionType; to: 1 | 5; why: string }
+    /** 毒液、缠绕：seat 的这几张卡上放了标记（M4-5） */
+    | { type: "tokensPlaced"; seat: Seat; kind: "venom" | "constriction"; cards: ActionType[]; why: string }
+    /** 回合结束付毒液的 2 元（M4-5） */
+    | { type: "venomPaid"; seat: Seat; amount: number }
+    /** 被偷了（M4-5）：钱，或者一张牌（只有两个人看得到是哪张） */
+    | { type: "pilfered"; from: Seat; to: Seat; money?: number; card?: CardId; why: string }
+    /** 催眠：用了 target 的这张卡（M4-5） */
+    | { type: "hypnotized"; seat: Seat; target: Seat; card: ActionType }
+    /** 双重：一张行动卡上放了倍数标记（M4-4；奖励板块给的也写这个） */
+    | { type: "multiplierPlaced"; seat: Seat; card: ActionType; why: string }
     /** 游戏进入结束：seat 的两个标记到了同一段或者交叉了。lastTurns 是还要走最后一回合的人 */
     | { type: "gameEndTriggered"; seat: Seat; during: "turn" | "break"; lastTurns: Seat[] }
     /** 终局计分：填的分 */
@@ -798,5 +895,11 @@ export type RuleError =
     | "nothing-to-undo"
     | "not-your-step"
     | "reveals-info"
+    /** 倍数标记做好几次：X 标记只能加在其中一次上（M4-4） */
+    | "x-once"
+    /** 毒液要付 2 元，钱不够：撤销换一个行动（M4-5） */
+    | "venom-unpaid"
+    /** 缠绕让强度不到 1：多花 X 标记（M4-5） */
+    | "too-weak"
     /** 弃了终局计分卡，不能反悔（12-17 22:13） */
     | "irreversible";

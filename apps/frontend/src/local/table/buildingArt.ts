@@ -115,3 +115,8 @@ export function artFor(type: BuildingType, hexes: readonly HexId[], occupied: bo
     }
     return null;
 }
+
+/** 板块在图集里的那几格（没有动物的那面；放建筑小窗里画建筑的样子用，12-17 22:36）；图集里没有的返回 null */
+export function atlasCells(type: BuildingType): readonly Cell[] | null {
+    return TILES[type]?.empty ?? null;
+}

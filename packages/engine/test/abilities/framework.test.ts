@@ -14,14 +14,13 @@ describe("效果框架", () => {
         expect(r.state.pending.find((d) => d.kind === "digging")).toMatchObject({ seat, card: "524", keyword: "DIGGING", value: 1, remaining: 1 });
     });
 
-    it("细纹斑马（推动：赞助商 + 群集动物 2）：群集动物自动；手动结算只剩推动（M4-4 做）", () => {
+    it("细纹斑马（推动：赞助商 + 群集动物 2）：都自动了，推动排成\"做完以后\"挪行动卡（M4-4），不弹手动结算", () => {
         const s = started();
         const seat = s.turn!;
         for (const [id, size] of [["428", 3], ["430", 2], ["426", 5]] as const) addAnimal(s, seat, id, size); // 三个非洲图标
         const r = playAnimal(s, "429");
-        const manual = r.state.pending.filter((d) => d.kind === "manual");
-        expect(manual).toHaveLength(1);
-        expect(manual[0]).toMatchObject({ seat, card: "429", abilities: ["BOOST_SPONSORS"] });
+        expect(r.state.pending.filter((d) => d.kind === "manual")).toHaveLength(0);
+        expect(r.state.pending.find((d) => d.kind === "moveActionCard")).toMatchObject({ seat, card: "429", keyword: "BOOST_SPONSORS", cards: ["sponsors"], to: [1, 5] });
     });
 
     it("动物行动打两只：第一只的能力（狩猎留哪张）做完才能打第二只", () => {
@@ -41,7 +40,7 @@ describe("效果框架", () => {
         expect(validateMove(st, seat, move)).toBeNull();
     });
 
-    it("基础版每个关键词都有中文名；M4-1 自动的 11 个 + 水亲和，M4-2 再加 10 个，M4-3 再加 3 个", () => {
+    it("基础版每个关键词都有中文名；M4-1 自动的 11 个 + 水亲和，M4-2 再加 10 个，M4-3 再加 3 个，M4-4 再加 15 个，M4-5 再加 5 个：44 个全自动了", () => {
         const base = new Set(ANIMALS.filter((a) => a.source === "Base").flatMap((a) => (a.abilities ?? []).map((x) => x.keyword)));
         expect(base.size).toBe(44);
         for (const k of base) expect(ABILITY_NAME[k]).toBeTruthy();
@@ -49,7 +48,10 @@ describe("效果框架", () => {
         const m41 = ["DOMINANCE", "FULL_THROATED", "ICONIC_ANIMAL", "INVENTIVE", "INVENTIVE_BEAR", "INVENTIVE_PRIMARY", "JUMPING", "PACK", "PETTING_ZOO_ANIMAL", "SPONSOR_MAGNET", "SPRINT"];
         const m42 = ["SUN_BATHING", "SCAVENGING", "HUNTER", "POUCH", "DIGGING", "SNAPPING_1", "SNAPPING_2", "PERCEPTION_4", "RESISTANCE", "ASSERTION"];
         const m43 = ["POSTURING", "PEACOCKING", "FLOCK_ANIMAL"];
-        expect(auto).toEqual([...m41, ...m42, ...m43].sort());
+        const m44 = ["CLEVER", "DETERMINATION", ...["ASSOCIATION", "BUILDING", "CARD", "SPONSORS", "ANIMAL"].map((x) => `BOOST_${x}`), ...["ASSOCIATION", "BUILDING", "CARD", "SPONSORS"].map((x) => `MULTIPLIER_${x}`), ...["ASSOCIATION", "BUILDING", "CARDS", "SPONSORS"].map((x) => `ACTION_${x}`)];
+        const m45 = ["PILFERING_1", "PILFERING_2", "VENOM", "CONSTRICTION", "HYPNOSIS"];
+        expect(auto).toEqual([...m41, ...m42, ...m43, ...m44, ...m45].sort());
+        expect(auto).toHaveLength(44);
         expect(isAbilityAutomated("WATER_AFFINITY")).toBe(true);
         expect(manualAbilitiesById("519")).toEqual([]);
         expect(abilityLabel("SPRINT", 3)).toBe("疾跑 3");

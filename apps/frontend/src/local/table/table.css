@@ -436,6 +436,14 @@
   stroke: var(--sun);
   stroke-width: 14;
 }
+/* 转到放不下的方向（12-17 23:25）：红色虚线边，半透明 */
+.zt-planned.bad {
+  opacity: 0.6;
+}
+.zt-planned.bad .zb-edge {
+  stroke: var(--coral);
+  stroke-dasharray: 30 18;
+}
 
 /* ---------- 地图上面那一条（建造、放免费饲养区） ---------- */
 
@@ -2081,4 +2089,51 @@
 }
 .hd-pending .lp-btn-ghost {
   border: 1px solid var(--line);
+}
+
+/* 放建筑小窗：画建筑的样子（12-17 22:36） */
+.zt-pick-art {
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 6px 8px;
+}
+.zt-bicon {
+  display: block;
+  max-width: 100%;
+}
+.zt-pick.on .zt-bicon {
+  filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.9));
+}
+
+/* 行动卡上的毒液、缠绕标记（M4-5） */
+.card-tokens {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 2px;
+}
+.zb-tokens .card-tokens {
+  justify-content: flex-end;
+  width: 100%;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.5));
+}
+
+/* 几样收入、能力的先后（12-17 22:46）：前面的圆圈是第几个结算 */
+.zt-order .zt-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.zt-order-n {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.12);
+  font-size: 12px;
+}
+.zt-order .zt-pick.on .zt-order-n {
+  background: var(--who, #2e7d32);
+  color: #fff;
 }

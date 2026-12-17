@@ -1,0 +1,43 @@
+// 同一个人的几个待决定，先后随便挑；只有这几种要等别的先做完（decisionWait）。
+// 回合里排出来的决定分三层（M4-4）：
+//   0 层：行动自己带出来的（再打一只动物、接着抽、动物能力要选的、协会接着做、保护点奖励……）
+//   1 层：倍数标记"再做一次"：0 层都做完才做（这一次行动的事都做完了才做下一次）
+//   2 层："当前行动做完以后"的（机灵、推动挪行动卡；行动、果断再做一个行动；催眠，M4-5）：0、1 层都做完才做
+// 0 层里还有两条：动物能力要选的做完才打下一只动物；协会任务带出来的做完才接着做协会
+import { isAbilityDecision } from "./effects/abilities/types.js";
+import type { ActionType, Decision, GameState, Seat } from "./types.js";
+
+/** "当前行动做完以后"那一层（2 层） */
+export const isFollowUp = (d: Decision): boolean =>
+    d.kind === "moveActionCard" || d.kind === "hypnosis" || (d.kind === "extraAction" && d.remaining === undefined);
+/** 0 / 1 / 2 层 */
+const tierOf = (d: Decision): 0 | 1 | 2 => (isFollowUp(d) ? 2 : d.kind === "extraAction" ? 1 : 0);
+
+/** seat 还有动物能力要选的决定没做（M4-2；"做完以后"那一层不算） */
+export const abilityPending = (state: GameState, seat: Seat): boolean => state.pending.some((d) => d.seat === seat && isAbilityDecision(d) && !isFollowUp(d));
+
+/** 这个决定为什么现在还不能答（要先答别的）；能答是 null */
+export type DecisionWait = "finalDiscard" | "ability" | "associationEffects" | "actionNotDone";
+export function decisionWait(state: GameState, d: Decision): DecisionWait | null {
+    const others = state.pending.filter((x) => x.seat === d.seat && x.id !== d.id);
+    // 终局计分：自己弃完终局计分卡才能填分（12-17 22:13 起别的决定不用等弃牌；大家都弃完才能结束回合，turn.ts）
+    if (d.kind === "finalScore" && others.some((x) => x.kind === "discardFinalScoring")) return "finalDiscard";
+    // 上一只动物的能力（狩猎留哪张、日光浴卖哪几张……）做完才打下一只（M4-2）
+    if (d.kind === "playAnimal" && abilityPending(state, d.seat)) return "ability";
+    // 协会 II 接着做：这次任务带出来的决定（保护点奖励、地图左边标记的免费饲养区、拿大学……）都答完才能接着做（12-17 22:02）
+    if (d.kind === "moreAssociation" && others.some((x) => tierOf(x) === 0)) return "associationEffects";
+    // 倍数标记再做一次、"做完以后"的：这次行动带出来的都做完才做（M4-4）
+    const tier = tierOf(d);
+    if (tier > 0 && others.some((x) => tierOf(x) < tier)) return "actionNotDone";
+    return null;
+}
+
+/** 现在能拿来"再做一个行动"的那个决定：用 card（不写是哪张都行）做行动 */
+export function extraActionFor(state: GameState, seat: Seat, card?: ActionType): Extract<Decision, { kind: "extraAction" }> | undefined {
+    for (const d of state.pending) {
+        if (d.seat !== seat || d.kind !== "extraAction") continue;
+        if (card !== undefined && !d.cards.includes(card)) continue;
+        if (decisionWait(state, d) === null) return d;
+    }
+    return undefined;
+}

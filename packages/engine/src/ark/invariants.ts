@@ -93,9 +93,13 @@ export function checkInvariants(state: GameState): string[] {
 
     if (b.projects.length > ({ 2: 2, 3: 3, 4: 4 } as const)[state.options.playerCount]) problems.push("协会板上方的项目太多");
     if (state.phase === "setup" && state.turn !== null) problems.push("开局选牌时不该轮到任何人");
-    // 别人的待决定：开局选牌、休息里、"弃终局计分卡"（第一次有人到保护点 10 时所有人都弃）可以有
+    // 别人的待决定：开局选牌、休息里、"弃终局计分卡"（第一次有人到保护点 10 时所有人都弃）、被偷可以有
     const othersOk = (d: (typeof state.pending)[number]) =>
-        d.kind === "keepCards" || d.kind === "discardFinalScoring" || state.phase === "break" || state.phase === "finalScoring";
+        d.kind === "keepCards" ||
+        d.kind === "discardFinalScoring" ||
+        (d.kind === "pilfer" && d.thief === state.turn) || // 被偷的人在小偷的回合里选（M4-5）
+        state.phase === "break" ||
+        state.phase === "finalScoring";
     if (state.pending.some((d) => d.seat !== state.turn && !othersOk(d))) problems.push("有不是现在这个人的待决定");
     if (state.phase === "actions" && state.turn === null) problems.push("行动阶段没有轮到任何人");
     if (state.phase === "break" && (state.turn !== null || b.breakStage === null || b.breakCalledBy === null)) problems.push("休息的状态不对");

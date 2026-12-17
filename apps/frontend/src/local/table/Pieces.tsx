@@ -6,7 +6,7 @@ import type { Names } from "../describe";
 import { ACTION_LABEL, tagLabel } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
-import { ACTION_ICON, Ico, TagBadge } from "./Icon";
+import { ACTION_ICON, CardTokens, Ico, TagBadge } from "./Icon";
 import type { CardPick } from "./picks";
 import { SpriteImg, WORKER_SPRITE } from "./sprites";
 
@@ -125,6 +125,7 @@ export function PlayerMini({ view, names, focus, onPick }: { view: GameState; na
                                     <span key={c.type} className={`pm-act${c.upgraded ? " up" : ""}`} title={`强度 ${i + 1}：${ACTION_LABEL[c.type]} ${c.upgraded ? "II" : "I"}`}>
                                         <Ico name={ACTION_ICON[c.type]} size={20} />
                                         <b className="lp-num">{i + 1}</b>
+                                        <CardTokens c={c} size={14} />
                                     </span>
                                 ))}
                             </span>

@@ -22,7 +22,8 @@ const IRREVERSIBLE: ReadonlySet<GameEvent["type"]> = new Set(["finalScoringDisca
 
 /** 这一步翻出新信息了吗 */
 export function revealsInfo(events: readonly GameEvent[]): boolean {
-    return events.some((e) => REVEALS.has(e.type));
+    // 偷窃随机抽走一张手牌（M4-5）也是
+    return events.some((e) => REVEALS.has(e.type) || (e.type === "pilfered" && e.card !== undefined));
 }
 
 /** seat 能不能撤销最后一步 last（还没走过是 undefined）；能返回 null，不能返回原因 */

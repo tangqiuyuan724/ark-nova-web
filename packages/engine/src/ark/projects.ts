@@ -6,6 +6,7 @@
 //      放归野外：放走一只有这个大洲图标的动物，它要的标准饲养区大小：第 1 档 ≥ 4、第 2 档 = 3、第 3 档 ≤ 2；
 //                吸引力退回这只动物的吸引力；打出这张牌的人 +1 声望
 //      繁育计划：有 1 只这个类别的动物，并且有和它同大洲的伙伴动物园
+import { checkOrder, inOrder } from "./order.js";
 import { animalById, projectById, type ContinentTag, type ProjectCard, type Tag } from "./content/index.js";
 import { flipEnclosureFor } from "./animals.js";
 import { takeMapBonus } from "./bonuses.js";
@@ -40,6 +41,7 @@ export function validateSupport(state: GameState, seat: Seat, s: ProjectSupport,
     }
 
     if (!Number.isInteger(s.slot) || s.slot < 0 || s.slot >= card.slots.length) return "wrong-choice";
+    if (checkOrder(s.order, projectEffectItems(card, s.slot)) !== null) return "wrong-choice";
     if (onBoard !== undefined) {
         if (onBoard.tokens.includes(seat)) return "already-supported";
         if (onBoard.tokens[s.slot] !== null) return "slot-taken";
@@ -89,12 +91,22 @@ export function supportProject(state: GameState, seat: Seat, s: ProjectSupport, 
 
     if (s.release !== undefined) releaseAnimal(state, seat, s.release, events);
 
+    // 那一档的奖励、地图左边标记的奖励按自己挑的顺序拿（12-17 22:46）
     const why = `保护项目 ${s.card}`;
-    for (const b of card.slots[s.slot].bonuses) {
-        if (b.bonusType === "Conservation Point") gainConservation(state, seat, b.bonusValue, why, events);
-        else gainReputation(state, seat, b.bonusValue, why, events);
+    const bonuses = card.slots[s.slot].bonuses;
+    for (const item of inOrder(s.order, projectEffectItems(card, s.slot))) {
+        if (item === "token") takeMapBonus(state, seat, zooMap(p.map).leftSide[s.token].bonus, "地图左边的奖励", events);
+        else {
+            const b = bonuses[Number(item.slice("bonus:".length))];
+            if (b.bonusType === "Conservation Point") gainConservation(state, seat, b.bonusValue, why, events);
+            else gainReputation(state, seat, b.bonusValue, why, events);
+        }
     }
-    takeMapBonus(state, seat, zooMap(p.map).leftSide[s.token].bonus, "地图左边的奖励", events);
+}
+
+/** 支持这一档时拿的几样（按默认顺序）：那一档的每个奖励、地图左边标记的奖励 */
+export function projectEffectItems(card: ProjectCard, slot: number): string[] {
+    return [...(card.slots[slot]?.bonuses ?? []).map((_, i) => `bonus:${i}`), "token"];
 }
 
 /** 从手牌或展示区打出一张新项目牌，放到协会板上方最左边；挤掉最右边那张 */

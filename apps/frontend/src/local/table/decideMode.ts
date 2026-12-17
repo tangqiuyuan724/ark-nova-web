@@ -23,6 +23,8 @@ export const manual = (op: ManualOp): Move => ({ t: "manual", op });
 export function cardMoveFor(m: ActMode | null, card: ActionType): Move | null {
     if (m === null) return null;
     if (m.kind === "toolkit") return m.sub === "upgrade" ? manual({ op: "upgrade", card }) : null;
+    // 机灵、推动：点一张卡挪到 1 号位（推动挪到 5 号位在面板上点，M4-4）
+    if (m.kind === "ability" && m.dkind === "moveActionCard") return decide(m.decision, { kind: "moveActionCard", card, to: 1 });
     if (m.kind !== "decide") return null;
     if (m.dkind === "upgradeAction") return decide(m.decision, { kind: "upgradeAction", card });
     if (m.dkind === "conservation2") return decide(m.decision, { kind: "conservation2", upgrade: card });

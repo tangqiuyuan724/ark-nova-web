@@ -4,23 +4,31 @@ import { useState } from "react";
 import {
     abilityLabel,
     animalById,
+    animalEffectItems,
+    inOrder,
     donationCost,
+    getLegalMoves,
+    PILFER_MONEY,
+    pilferOptions,
     POUCH_APPEAL,
     projectById,
     SELL_PRICE,
     strengthOf,
     validateMove,
+    withBorrowed,
     zooMap,
+    type AbilityDecision,
+    type ActionType,
     type GameState,
     type Move,
     type ProjectCard,
     type Seat,
 } from "@ark/engine";
 
-import { buildingLabel, cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
+import { ACTION_LABEL, buildingLabel, cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
-import { setSub } from "./actMode";
+import { inHypnosis, setSub, startAction } from "./actMode";
 import {
     finalScoreMove,
     manual,
@@ -34,8 +42,10 @@ import {
     type DecideAct,
     type ToolAct,
 } from "./decideMode";
-import { startManualPlace } from "./placeMode";
-import { send } from "../localGame";
+import { startBuild, startManualPlace } from "./placeMode";
+import { send, useLocalGame } from "../localGame";
+import { playerColor } from "../colors";
+import type { Names } from "../describe";
 import { sendChecked } from "./confirm";
 import {
     animalOptions,
@@ -47,6 +57,7 @@ import {
     clearAct,
     setPick,
     setReputation,
+    toggleOrder,
     setSnapMode,
     snapSlots,
     sponsorBudget,
@@ -54,7 +65,7 @@ import {
     useAct,
     type ActMode,
 } from "./actMode";
-import { ACTION_ICON, Ico } from "./Icon";
+import { ACTION_ICON, CardTokens, Ico } from "./Icon";
 import { abilityDecision, abilityMove, pickedMove, skipMove, type AbilityAct } from "./abilityMode";
 import { FloatWindow } from "./FloatWindow";
 import {
@@ -66,6 +77,7 @@ import {
     pickProject,
     releaseChoices,
     setDraft,
+    setTokenFirst,
     slotChecks,
     type AssocAct,
 } from "./assocMode";
@@ -121,6 +133,31 @@ function MoveButton({
 }
 
 /** 行动的图标 + 这次的强度（顶上那条地方小，不写"强度"两个字） */
+/**
+ * 几样收入、能力的先后（12-17 22:46）：按要结算的顺序排着，点一个就排到下一个；只有一样时不出来
+ */
+function EffectOrder({ items, order, card, onClick }: { items: string[]; order: string[] | undefined; card: string; onClick: (item: string) => void }) {
+    if (items.length < 2) return null;
+    const a = animalById(card);
+    const chosen = order ?? [];
+    const label = (item: string) => {
+        if (item === "appeal") return <Ico name="appeal" size={18} n={`+${a?.appeal ?? 0}`} />;
+        if (item === "conservation") return <Ico name="conservation" size={18} n={`+${a?.conservationPoint ?? 0}`} />;
+        if (item === "reputation") return <Ico name="reputation" size={18} n={`+${a?.reputation ?? 0}`} />;
+        const ab = a?.abilities?.[Number(item.split(":")[1])];
+        return ab ? abilityLabel(ab.keyword, ab.value) : item;
+    };
+    return (
+        <div className="zt-options zt-order" aria-label="先后">
+            {inOrder(order, items).map((item, i) => (
+                <button key={item} type="button" className={`zt-pick${chosen.includes(item) ? " on" : ""}`} aria-pressed={chosen.includes(item)} onClick={() => onClick(item)}>
+                    <b className="zt-order-n">{i + 1}</b> {label(item)}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 function Head({ t, n }: { t: keyof typeof ACTION_ICON; n: number }) {
     return (
         <span className="lp-act-ico" title={`强度 ${n}`}>
@@ -149,7 +186,7 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
             const head =
                 m.kind === "animals" ? (
                     <Title sub={`≤ ${animalsAllowed(state, m)} 只`}>
-                        <Head t="animals" n={strengthOf(state, m.seat, "animals", m.x)} />
+                        <Head t="animals" n={inHypnosis(state, m, "animals", () => strengthOf(state, m.seat, "animals", m.x))} />
                     </Title>
                 ) : (
                     <Title sub={`还能 ${m.remaining} 只`}>
@@ -166,6 +203,7 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                             先 <Ico name="reputation" size={20} n="+1" />
                         </label>
                     )}
+                    {m.pick && <EffectOrder items={animalEffectItems(animalById(m.pick.card)!)} order={m.order} card={m.pick.card} onClick={toggleOrder} />}
                     <div className="zt-row">
                         {m.pick && (
                             <button className="lp-btn" onClick={() => setPick(null)}>
@@ -235,7 +273,7 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
             const budget = sponsorBudget(state, m);
             const choices = sponsorChoices(state, m);
             const n = choices.length;
-            const strength = m.kind === "sponsors" ? strengthOf(state, m.seat, "sponsors", m.x) : 0;
+            const strength = m.kind === "sponsors" ? inHypnosis(state, m, "sponsors", () => strengthOf(state, m.seat, "sponsors", m.x)) : 0;
             return (
                 <>
                     {m.kind === "sponsors" ? (
@@ -278,6 +316,9 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
 
         case "ability":
             return <AbilityBody state={state} m={m} />;
+
+        case "extra":
+            return <ExtraBody state={state} m={m} />;
 
         case "discard": {
             const move: Move = { t: "decide", id: m.decision, choice: { kind: "discardCards", cards: m.cards } };
@@ -383,6 +424,10 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
                             </button>
                         ))}
                     </div>
+                    <label className="zt-check">
+                        <input type="checkbox" checked={m.tokenFirst === true} onChange={(e) => setTokenFirst(e.target.checked)} />
+                        先拿地图左边标记的奖励
+                    </label>
                     {d.slot !== null && tokens.length > 1 && (
                         <div className="zt-options" role="radiogroup" aria-label="拿哪个标记">
                             {tokens.map((i) => (
@@ -434,7 +479,65 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
 // ---------- 动物能力的决定（M4-2） ----------
 
 /** 面板上写"哪只动物的什么能力"和放弃的按钮，不写小字说明（12-17 20:29）；选牌在底部悬浮框、展示区里点（abilityMode.ts、picks.ts、keepDock.tsx） */
+/** 再做一个行动（M4-4）：点亮着的行动卡照常做；或者不做了 */
+function ExtraBody({ state, m }: { state: GameState; m: Extract<ActMode, { kind: "extra" }> }) {
+    const d = state.pending.find((x) => x.id === m.decision);
+    if (d?.kind !== "extraAction") return null;
+    const head = d.from ? `「${cardName(d.from.card)}」：${abilityLabel(d.from.keyword, d.from.value)}` : `再做一次${ACTION_LABEL[d.cards[0]]}`;
+    return (
+        <>
+            <Title sub={d.remaining !== undefined && d.remaining > 1 ? `还能 ${d.remaining} 次` : undefined}>{head}</Title>
+            <div className="zt-row">
+                <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "extraAction" } }}>
+                    不做了
+                </MoveButton>
+            </div>
+        </>
+    );
+}
+
+/**
+ * 催眠（M4-5）：对象 1 ~ X 号位上的行动卡，点一张就用它做行动（照常在桌面上做，发出去的指令带 hypnosis）；或者不做了
+ */
+function HypnosisBody({ state, m, d, head, names }: { state: GameState; m: AbilityAct; d: Extract<AbilityDecision, { kind: "hypnosis" }>; head: string; names: Names }) {
+    const slots = state.players[d.target].actionSlots.slice(0, d.slots);
+    // 这张卡能不能用：问引擎的候选指令里有没有带 hypnosis、用这种行动的
+    const legal = getLegalMoves(state, m.seat);
+    const usable = (t: ActionType) => legal.some((mv) => "hypnosis" in mv && mv.hypnosis === true && mv.t === t);
+    const go = (t: ActionType) => {
+        if (t === "build") startBuild(m.seat, true);
+        else startAction(m.seat, t, true);
+    };
+    return (
+        <>
+            <Title>
+                {head}：<span style={{ color: playerColor(d.target) }}>{names[d.target]}</span>
+            </Title>
+            <div className="zt-row">
+                {slots.map((c, i) => (
+                    <button
+                        key={c.type}
+                        type="button"
+                        className="zt-btn main"
+                        disabled={!usable(c.type)}
+                        title={usable(c.type) ? undefined : withBorrowed({ actor: m.seat, target: d.target, card: c.type, decision: d.id }, () => strengthOf(state, m.seat, c.type, 0)) < 1 ? RULE_ERROR_TEXT["too-weak"] : undefined}
+                        onClick={() => go(c.type)}
+                    >
+                        <Ico name={ACTION_ICON[c.type]} size={18} /> {i + 1} 号位 {ACTION_LABEL[c.type]}
+                        {c.upgraded ? " II" : ""}
+                        <CardTokens c={c} size={14} />
+                    </button>
+                ))}
+                <MoveButton state={state} seat={m.seat} move={skipMove(state, m, d) ?? abilityMove(m, { kind: "hypnosis" })}>
+                    不做了
+                </MoveButton>
+            </div>
+        </>
+    );
+}
+
 function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
+    const names = useLocalGame((s) => s.start?.names ?? []);
     const d = abilityDecision(state, m);
     if (d === undefined) return null;
     const head = `「${cardName(d.card)}」：${abilityLabel(d.keyword, d.value)}`;
@@ -493,12 +596,45 @@ function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
             return null; // 在单独的小窗里挑（BaseProjectWindow）
         case "placeBuilding":
             return null; // 在放建筑的小窗里放（PlaceWindow）
+        case "pickPlayer":
+            // 偷窃、催眠：并列的几个人里挑一个（M4-5）；挑自己就是没效果
+            return (
+                <>
+                    <Title>{head}</Title>
+                    <div className="zt-row">
+                        {d.options.map((s) => (
+                            <MoveButton key={s} state={state} seat={m.seat} move={abilityMove(m, { kind: "pickPlayer", seat: s })}>
+                                <span style={{ color: playerColor(s) }}>{s === m.seat ? "自己（没效果）" : names[s]}</span>
+                            </MoveButton>
+                        ))}
+                    </div>
+                </>
+            );
+        case "hypnosis":
+            return <HypnosisBody state={state} m={m} d={d} head={head} names={names} />;
+        case "moveActionCard":
+            // 机灵：点一张行动卡挪到 1 号位；推动：牌上那张挪到 1 号位还是 5 号位（M4-4）
+            return (
+                <>
+                    <Title>{head}</Title>
+                    <div className="zt-row">
+                        {d.cards.length === 1 &&
+                            d.to.map((to) => (
+                                <MoveButton key={to} state={state} seat={m.seat} move={abilityMove(m, { kind: "moveActionCard", card: d.cards[0], to })} main={to === 1}>
+                                    {ACTION_LABEL[d.cards[0]]}卡 → {to} 号位
+                                </MoveButton>
+                            ))}
+                        {skipButton("不挪")}
+                    </div>
+                </>
+            );
     }
 }
 
 // ---------- 其余的决定（M2-5） ----------
 
 function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
+    const names = useLocalGame((s) => s.start?.names ?? []);
     const d = state.pending.find((x) => x.id === m.decision);
     const p = state.players[m.seat];
     switch (m.dkind) {
@@ -542,6 +678,31 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                         <MoveButton state={state} seat={m.seat} move={sponsorForMoneySkip(m)}>
                             不打了
                         </MoveButton>
+                    </div>
+                </>
+            );
+        }
+        case "pilfer": {
+            // 被偷（M4-5）：给 5 元，还是让他随机抽 1 张手牌（钱不到 5 元、又有手牌，就只能给牌；没手牌就把钱都给他）
+            if (d?.kind !== "pilfer") return null;
+            const opts = pilferOptions(state, m.seat);
+            const money = Math.min(PILFER_MONEY, p.money);
+            return (
+                <>
+                    <Title>
+                        「{cardName(d.from.card)}」：<span style={{ color: playerColor(d.thief) }}>{names[d.thief]}</span>来偷
+                    </Title>
+                    <div className="zt-row">
+                        {opts.includes("money") && (
+                            <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "pilfer", give: "money" } }} main>
+                                给 <Ico name="money" size={18} n={money} />
+                            </MoveButton>
+                        )}
+                        {opts.includes("card") && (
+                            <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "pilfer", give: "card" } }} main>
+                                给 1 张手牌（随机）
+                            </MoveButton>
+                        )}
                     </div>
                 </>
             );

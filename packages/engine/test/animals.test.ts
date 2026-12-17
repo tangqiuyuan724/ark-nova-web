@@ -108,11 +108,14 @@ const animals = (p: AnimalPlay, x = 0, reputation?: boolean): Move => ({ t: "ani
 const err = (s: GameState, move: Move) => validateMove(s, s.turn!, move);
 const me = (s: GameState) => s.players[s.turn!];
 /** 打出有能力的动物会多一个手动结算的决定（M1-6）；这里只看动物行动自己的决定 */
-const noManual = (pending: GameState["pending"]) => pending.filter((d) => d.kind !== "manual");
+/** 手动结算、"做完以后"挪行动卡（耳廓狐的机灵，M4-4）以外的决定 */
+const noManual = (pending: GameState["pending"]) => pending.filter((d) => d.kind !== "manual" && d.kind !== "moveActionCard");
 const animalDecision = (s: GameState) => s.pending.find((d) => d.kind === "playAnimal")!;
 /** 把手动结算的决定都答成"结算完了" */
 function settleManual(s: GameState): GameState {
     for (const d of s.pending.filter((x) => x.kind === "manual")) s = applyMove(s, d.seat, { t: "decide", id: d.id, choice: { kind: "manualDone" } }).state;
+    // 耳廓狐的机灵（M4-4）：不挪
+    for (const d of s.pending.filter((x) => x.kind === "moveActionCard")) s = applyMove(s, d.seat, { t: "decide", id: d.id, choice: { kind: "moveActionCard", card: null } }).state;
     return s;
 }
 

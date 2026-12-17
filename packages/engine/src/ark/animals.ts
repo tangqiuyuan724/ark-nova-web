@@ -13,7 +13,8 @@ import { animalById, type AnimalCard, type ContinentTag, type SpecialEnclosureTy
 import { reputationRange } from "./display.js";
 import { neighbors, type HexId } from "./hex.js";
 import { iconCount } from "./icons.js";
-import { runAnimalAbilities, shareTargets } from "./effects/abilities/index.js";
+import { runAnimalAbility, shareTargets } from "./effects/abilities/index.js";
+import { checkOrder, inOrder } from "./order.js";
 import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
@@ -40,7 +41,7 @@ export function animalsCount(upgraded: boolean, strength: number): number {
 // ---------- 动物行动 ----------
 
 export function validateAnimals(state: GameState, seat: Seat, x: number, play: AnimalPlay, reputation?: boolean): RuleError | null {
-    const err = validateMainAction(state, seat, x);
+    const err = validateMainAction(state, seat, x, "animals");
     if (err !== null) return err;
     const upgraded = isUpgraded(state, seat, "animals");
     const strength = strengthOf(state, seat, "animals", x);
@@ -106,6 +107,7 @@ export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPla
     }
     if (!meetsConditions(state, seat, card, animalsUpgraded)) return "condition-not-met";
     if (p.money < animalCost(p, card, play.from)) return "not-enough-money";
+    if (checkOrder(play.order, animalEffectItems(card)) !== null) return "wrong-choice";
     // 住哪二选一：和哪只食草动物住一起（群集动物，M4-3-1），或者哪个饲养区
     if (play.share !== undefined) {
         if (play.at !== undefined) return "wrong-enclosure";
@@ -178,13 +180,33 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
         events.push({ type: "animalPlayed", seat, card: play.card, from: play.from, cost, housing, at: play.at });
     }
 
+    // 吸引力、保护点、声望、牌上的能力：按自己挑的顺序（12-17 22:46），默认先收入后能力。
+    // 自动的能力马上做，还没自动化的排一个手动结算（写着剩哪几个）
     const why = `动物 ${play.card}`;
-    if ((card.appeal ?? 0) > 0) gainAppeal(state, seat, card.appeal!, why, events);
-    if ((card.conservationPoint ?? 0) > 0) gainConservation(state, seat, card.conservationPoint!, why, events);
-    if ((card.reputation ?? 0) > 0) gainReputation(state, seat, card.reputation!, why, events);
-    // 牌上的能力：自动的马上做，还没自动化的排一个手动结算（写着剩哪几个）
-    const manual = runAnimalAbilities(state, seat, card, events);
-    if (manual.length > 0) queueManual(state, seat, play.card, manual);
+    let ownAppeal = 0;
+    const manual: number[] = [];
+    for (const item of inOrder(play.order, animalEffectItems(card))) {
+        if (item === "appeal") {
+            gainAppeal(state, seat, card.appeal!, why, events);
+            ownAppeal = card.appeal!;
+        } else if (item === "conservation") gainConservation(state, seat, card.conservationPoint!, why, events);
+        else if (item === "reputation") gainReputation(state, seat, card.reputation!, why, events);
+        else {
+            const i = Number(item.slice("ability:".length));
+            if (!runAnimalAbility(state, seat, card, i, events, ownAppeal)) manual.push(i);
+        }
+    }
+    if (manual.length > 0) queueManual(state, seat, play.card, manual.sort((a, b) => a - b).map((i) => card.abilities![i].keyword));
+}
+
+/** 打这只动物时要结算的几样（按默认顺序）：有的收入、牌上每个能力 */
+export function animalEffectItems(card: AnimalCard): string[] {
+    const items: string[] = [];
+    if ((card.appeal ?? 0) > 0) items.push("appeal");
+    if ((card.conservationPoint ?? 0) > 0) items.push("conservation");
+    if ((card.reputation ?? 0) > 0) items.push("reputation");
+    (card.abilities ?? []).forEach((_, i) => items.push(`ability:${i}`));
+    return items;
 }
 
 // ---------- 造爬行馆、鸟禽馆时把动物搬进去（规则书第 12 页 + 官方勘误） ----------

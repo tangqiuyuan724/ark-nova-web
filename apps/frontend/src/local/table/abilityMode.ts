@@ -5,6 +5,7 @@
 //  - 捕捉：点展示区任意一张拿走；捕捉 2 第二次之前面板上可以"先补展示区"
 //  - 执着：没翻开的基础保护项目摆在小窗里，点一张就拿，或者"不拿"（BaseProjectWindow）
 //  - 姿态、炫耀（M4-3）：放建筑的小窗（PlaceWindow 的 ability），点地图就放，或者"不放了"
+//  - 偷窃、催眠并列挑人（M4-5）：面板上每人一个按钮；催眠：面板上点对象的一张行动卡照常做那个行动，或者"不做了"
 // 都拿整条指令问 validateMove，界面不重复写规则。
 import { keepable, validateMove, type AbilityDecision, type DecisionChoice, type GameState, type Move } from "@ark/engine";
 
@@ -54,6 +55,8 @@ export function skipMove(state: GameState, m: AbilityAct, d: AbilityDecision): M
     if (d.kind === "digging") move = abilityMove(m, { kind: "digging" });
     if (d.kind === "takeBaseProject") move = abilityMove(m, { kind: "takeBaseProject", project: null });
     if (d.kind === "placeBuilding") move = abilityMove(m, { kind: "placeBuilding" });
+    if (d.kind === "moveActionCard") move = abilityMove(m, { kind: "moveActionCard", card: null });
+    if (d.kind === "hypnosis") move = abilityMove(m, { kind: "hypnosis" });
     // 捕捉：展示区一张牌都没有时才能不拿
     if (d.kind === "snapCard") move = abilityMove(m, { kind: "snapCard" });
     return move && validateMove(state, m.seat, move) === null ? move : null;

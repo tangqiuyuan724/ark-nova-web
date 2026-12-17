@@ -13,6 +13,8 @@ export interface AbilityContext {
     /** 牌上印的数（疾跑 3 的 3）或者大洲（标志性动物：Europe）；没印的是 undefined */
     value: number | string | undefined;
     events: GameEvent[];
+    /** 这只动物已经加了多少吸引力（M4-5：挑对象时不算它；先结算能力、后加吸引力时是 0） */
+    ownAppeal?: number;
 }
 
 export interface AbilityEffect {
@@ -39,7 +41,7 @@ export const sourceOf = (ctx: AbilityContext): AbilitySource => ({
 /** 动物能力排出来的决定（M4-2） */
 export type AbilityDecision = Extract<Decision, { keyword: string }>;
 export type AbilityDecisionKind = AbilityDecision["kind"];
-export const ABILITY_DECISION_KINDS: readonly AbilityDecisionKind[] = ["chooseCards", "sellCards", "tuckCards", "digging", "snapCard", "takeBaseProject", "placeBuilding"];
+export const ABILITY_DECISION_KINDS: readonly AbilityDecisionKind[] = ["chooseCards", "sellCards", "tuckCards", "digging", "snapCard", "takeBaseProject", "placeBuilding", "moveActionCard", "pickPlayer", "hypnosis"];
 export const isAbilityDecision = (d: Decision): d is AbilityDecision => (ABILITY_DECISION_KINDS as readonly string[]).includes(d.kind);
 
 /** 排一个能力的决定（编号、座位、哪只动物的哪个能力都填好） */

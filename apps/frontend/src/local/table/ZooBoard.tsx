@@ -6,7 +6,7 @@ import { forwardRef, type ReactNode, type SVGProps } from "react";
 
 import { ACTION_LABEL, buildingLabel } from "../labels";
 import { UniTile, ZooTile, type Hot } from "./AssocBoard";
-import { Ico } from "./Icon";
+import { CardTokens, Ico } from "./Icon";
 import { CUBE_SPRITE, Sprite, SpriteImg, WORKER_SPRITE } from "./sprites";
 import { ATLAS, artFor, atlasCenter } from "./buildingArt";
 import { ACTION_SLOT_TOP, ACTION_SLOT_W, ACTION_SLOT_X, hexCenter, hexPoints, LEFT_SPACES, MAP_H, MAP_W } from "./geometry";
@@ -191,6 +191,12 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                                     ×{c.multipliers + 1}
                                 </text>
                             ) : null}
+                            {/* 毒液、缠绕标记（M4-5）：画在卡的右上角 */}
+                            {(c.venom || c.constriction) && (
+                                <foreignObject x={x + CARD_W - 330} y={ACTION_SLOT_TOP + 30} width={300} height={150} className="zb-tokens">
+                                    <CardTokens c={c} size={130} />
+                                </foreignObject>
+                            )}
                         </g>
                     );
                 })}

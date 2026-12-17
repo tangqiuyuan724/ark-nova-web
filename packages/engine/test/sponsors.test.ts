@@ -258,14 +258,15 @@ describe("手动结算", () => {
         expect(validateMove(r2.state, seat, { t: "endTurn" })).toBeNull();
     });
 
-    it("打出有能力的动物也排手动结算；宠物不用", () => {
+    it("基础版动物的能力都自动了（M4-5）：打出鸭嘴兽不排手动结算", () => {
         const s = started(2, "manual");
         const seat = s.turn!;
         putCard(s, seat, "animals", 2);
         me(s).money = 100;
-        give(s, seat, "405"); // 耳廓狐，有能力
-        const r = go(s, { t: "animals", x: 0, play: { card: "405", from: "hand", at: "0,4" } });
-        expect(decisions(r.state, "manual")).toMatchObject([{ card: "405" }]);
+        give(s, seat, "449"); // 鸭嘴兽，毒液
+        const r = go(s, { t: "animals", x: 0, play: { card: "449", from: "hand", at: "0,4" } });
+        expect(decisions(r.state, "manual")).toEqual([]);
+        expect(r.events).toContainEqual(expect.objectContaining({ type: "ability", card: "449", keyword: "VENOM" }));
     });
 
     it("工具箱：加减数值（不能减成负数、声望不出轨道、X 标记不超 5）", () => {

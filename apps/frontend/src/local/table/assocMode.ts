@@ -27,12 +27,12 @@ import {
 } from "@ark/engine";
 
 import { send } from "../localGame";
-import { clearAct, setAct, useAct, type ActMode, type SupportDraft } from "./actMode";
+import { clearAct, inHypnosis, setAct, useAct, type ActMode, type SupportDraft } from "./actMode";
 
 export type AssocAct = Extract<ActMode, { kind: "association" }>;
 
 export const assocUpgraded = (state: GameState, seat: Seat) => isUpgraded(state, seat, "association");
-export const assocStrength = (state: GameState, m: AssocAct) => strengthOf(state, m.seat, "association", m.x);
+export const assocStrength = (state: GameState, m: AssocAct) => inHypnosis(state, m, "association", () => strengthOf(state, m.seat, "association", m.x));
 
 /** 挑齐了的保护项目 → 一项任务；没挑齐是 null */
 export function draftTask(d: SupportDraft | null): AssociationTask | null {
@@ -44,9 +44,10 @@ export function draftTask(d: SupportDraft | null): AssociationTask | null {
 }
 
 /** 做这一项的指令：行动刚开始是协会行动本身；II 面接着做是回答"接着做"的决定 */
-export function taskMove(m: AssocAct, t: AssociationTask): Move {
+export function taskMove(m: AssocAct, t0: AssociationTask): Move {
+    const t: AssociationTask = m.tokenFirst && t0.task === "project" ? { ...t0, support: { ...t0.support, order: ["token"] } } : t0;
     if (m.decision !== null) return { t: "decide", id: m.decision, choice: { kind: "moreAssociation", task: t } };
-    return { t: "association", x: m.x, tasks: [t] };
+    return { t: "association", x: m.x, tasks: [t], ...(m.hypnosis ? { hypnosis: true } : {}) };
 }
 
 /** 捐 1 次 / 不做了（只有"接着做"的时候有） */
@@ -240,3 +241,9 @@ export const TASK_NAME: Record<AssociationTaskType, string> = { reputation: "声
 
 /** 动物多大（放归野外的档按大小分） */
 export const animalSize = (id: string) => animalById(id)?.size ?? 0;
+
+/** 保护项目的标记奖励先拿 / 后拿（12-17 22:46） */
+export function setTokenFirst(on: boolean) {
+    const m = useAct.getState().mode;
+    if (m?.kind === "association") setAct({ ...m, tokenFirst: on });
+}

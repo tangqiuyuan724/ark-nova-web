@@ -28,6 +28,7 @@ export * from "./bonuses.js";
 export * from "./projects.js";
 export * from "./association.js";
 export * from "./sponsors.js";
+export * from "./order.js";
 export * from "./manual.js";
 export * from "./tracks.js";
 export * from "./endGame.js";

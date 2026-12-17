@@ -6,10 +6,41 @@
 import { abilityLabel, BUILDINGS, decisionWait, type Decision, type DecisionWait, type GameState, type Seat } from "@ark/engine";
 import { create } from "zustand";
 
-import { buildingLabel, cardName } from "../labels";
+import { ACTION_LABEL, buildingLabel, cardName } from "../labels";
 
-export const useFocus = create<{ id: string | null }>(() => ({ id: null }));
+/**
+ * id：点过的那个；seen：上一回桌面上正在做的那个；seenPending：那时候还排着的别的决定；
+ * base：一个决定带出了新决定（12-17 22:32）时，那之前就排着的那些——带出来的（不在 base 里的）都做完以前，
+ * 只能做带出来的，按钮那一排别的点不了（12-17 22:52）
+ */
+export interface FocusState {
+    id: string | null;
+    seen: string | null;
+    seenPending: string[];
+    base: string[] | null;
+}
+export const useFocus = create<FocusState>(() => ({ id: null, seen: null, seenPending: [], base: null }));
 export const setFocus = (id: string | null) => useFocus.setState({ id });
+/** 桌面上正在做的是这个（ZooTable 每次记下）；带出来的都做完了就解锁 */
+export function markSeen(state: GameState, seat: Seat, id: string | null) {
+    const f = useFocus.getState();
+    const mine = myDecisions(state, seat);
+    const lock = lockedOf(mine, f);
+    const base = lock === null ? null : (f.base ?? f.seenPending);
+    const seenPending = mine.filter((d) => d.id !== id).map((d) => d.id);
+    if (f.seen !== id || f.base !== base || f.seenPending.join() !== seenPending.join()) useFocus.setState({ seen: id, seenPending, base });
+}
+
+/** 带出来的、还没做完的那几个；没有是 null（不锁） */
+function lockedOf(mine: Decision[], f: FocusState): Decision[] | null {
+    const base = f.base ?? (f.seen !== null && !mine.some((d) => d.id === f.seen) ? f.seenPending : null);
+    if (base === null) return null;
+    const fresh = mine.filter((d) => !base.includes(d.id));
+    return fresh.length > 0 ? fresh : null;
+}
+
+/** 决定的编号是 d 加顺序号：越大越新 */
+const seq = (id: string) => Number(id.slice(1)) || 0;
 
 /** seat 现在要做的决定 */
 export function myDecisions(state: GameState, seat: Seat | null): Decision[] {
@@ -28,22 +59,40 @@ export const WAIT_TEXT: Record<DecisionWait, string> = {
     finalDiscard: "先弃一张终局计分卡",
     ability: "动物能力做完才能打",
     associationEffects: "这次任务带来的先做完",
+    actionNotDone: "这次行动带来的先做完",
 };
 export const blockedWhy = (state: GameState, d: Decision): string | undefined => {
     const w = decisionWait(state, d);
     return w === null ? undefined : WAIT_TEXT[w];
 };
 
-/** 正在做的那个：点过的还在就是它，不然是排在最前面、现在能做的 */
-export function focusedDecision(state: GameState, seat: Seat | null, id: string | null): Decision | null {
+/**
+ * 正在做的那个：
+ *  1. 刚做完的那个带出来了新决定（保护点奖励拿了伙伴动物园、3 格饲养区……）：只能做带出来的，
+ *     点过的是其中一个就是它，不然是其中最新的（12-17 22:32、22:52）；
+ *  2. 点过的还在就是它；
+ *  3. 不然是排在最前面、现在能做的
+ */
+export function focusedDecision(state: GameState, seat: Seat | null, f: Partial<FocusState> = {}): Decision | null {
+    const full: FocusState = { id: null, seen: null, seenPending: [], base: null, ...f };
     const mine = myDecisions(state, seat);
-    const picked = id === null ? undefined : mine.find((d) => d.id === id && !decisionBlocked(state, d));
-    return picked ?? mine.find((d) => !decisionBlocked(state, d)) ?? null;
+    const ok = (d: Decision) => !decisionBlocked(state, d);
+    const lock = lockedOf(mine, full)?.filter(ok) ?? [];
+    if (lock.length > 0) return lock.find((d) => d.id === full.id) ?? lock.reduce((a, b) => (seq(b.id) > seq(a.id) ? b : a));
+    const picked = full.id === null ? undefined : mine.find((d) => d.id === full.id && ok(d));
+    return picked ?? mine.find(ok) ?? null;
 }
 
 export function useFocused(state: GameState, seat: Seat | null): Decision | null {
-    const id = useFocus((s) => s.id);
-    return focusedDecision(state, seat, id);
+    const f = useFocus();
+    return focusedDecision(state, seat, f);
+}
+
+/** 现在锁着时，这个决定点不了（不是带出来的那几个之一） */
+export function useLockedOut(state: GameState, seat: Seat | null): (d: Decision) => boolean {
+    const f = useFocus();
+    const lock = lockedOf(myDecisions(state, seat), f);
+    return (d) => lock !== null && !lock.some((x) => x.id === d.id);
 }
 
 /** 按钮上的字：短 */
@@ -88,6 +137,10 @@ export function decisionShort(d: Decision): string {
             return "终局计分";
         case "moveIn":
             return `搬进${buildingLabel(d.building)}`;
+        case "pilfer":
+            return "被偷";
+        case "extraAction":
+            return d.from ? abilityLabel(d.from.keyword, d.from.value) : `再做一次${ACTION_LABEL[d.cards[0]]}`;
         default:
             return d.kind;
     }
