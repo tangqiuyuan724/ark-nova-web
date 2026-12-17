@@ -26,7 +26,7 @@ const CARD_H = (CARD_W * 410) / 295;
 /** 行动卡露出来的高度：整张都露（你 12-17 说的，下半截写着这张卡怎么用） */
 const CARD_SHOW = CARD_H;
 /** 行动卡下面写强度的那一条有多高 */
-const STR_ROW = 230;
+const STR_ROW = 150;
 
 function kindOf(b: PlacedBuilding): string {
     const info = BUILDINGS[b.type];

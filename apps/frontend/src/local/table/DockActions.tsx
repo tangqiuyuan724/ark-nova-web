@@ -1,4 +1,5 @@
 // 底部悬浮框的行动栏（12-17 13:18）：所有做决定的按钮都在这里，旁边是行动卡、X 标记（ActionStrip）。
+//   - 好几个待决定：最上面一排按钮挑先做哪个（12-17 21:49，decisionFocus.ts）
 //   - 正在做行动：行动面板（图标和强度、选项、确定、取消）。放建筑在单独的小窗里（PlaceWindow，12-17 18:07）
 //   - 开局留牌："留下这 4 张"
 //   - 协会板上没有能拿的大学、伙伴动物园：跳过
@@ -16,6 +17,7 @@ import { ActPanel, useActingFor } from "./ActPanel";
 import { useAct } from "./actMode";
 import { boardPickSkip } from "./boardHot";
 import { usePlacingFor } from "./PlacePanel";
+import { decisionBlocked, decisionShort, myDecisions, setFocus, useFocused } from "./decisionFocus";
 
 export interface DockActions {
     /** 行动栏里的东西；什么都没有是 null（悬浮框就不留这一栏） */
@@ -34,7 +36,31 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
     // 放建筑时（赞助商牌带的建筑也是）行动面板先收起来，只看放建筑的小窗
     const placing = usePlacingFor(me, actor);
     const doing = useActingFor(me, actor) && !toolkit && !placing;
-    const skip = boardPickSkip(state, actor);
+    const focused = useFocused(state, actor);
+    const skip = boardPickSkip(state, actor, focused?.id ?? null);
+    // 好几个待决定：一排按钮挑先做哪个（12-17 21:49）
+    const decisions = watching || auto ? [] : myDecisions(state, actor);
+    const switcher =
+        decisions.length > 1 && actor !== null ? (
+            <div className="hd-pending" role="group" aria-label="先做哪个">
+                {decisions.map((d) => {
+                    const on = d.id === focused?.id;
+                    const blocked = decisionBlocked(state, d);
+                    return (
+                        <button
+                            key={d.id}
+                            className={`lp-btn${on ? " lp-btn-on" : " lp-btn-ghost"}`}
+                            aria-pressed={on}
+                            disabled={blocked}
+                            title={blocked ? "动物能力做完才能打" : undefined}
+                            onClick={() => setFocus(d.id)}
+                        >
+                            {decisionShort(d)}
+                        </button>
+                    );
+                })}
+            </div>
+        ) : null;
     const canEnd = actor !== null && !auto && validateMove(state, actor, { t: "endTurn" }) === null;
     const strip = actor !== null && state.phase === "actions";
 
@@ -45,15 +71,16 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
         </button>
     );
     const buttons = keepAction !== null || skip !== null || canEnd || (!strip && undoButton !== null);
-    if (!panel && !buttons && !strip) return { node: null, urgent: false };
+    if (!panel && !buttons && !strip && !switcher) return { node: null, urgent: false };
 
     const color = actor !== null ? playerColor(actor) : undefined;
     return {
-        urgent: panel || keepAction !== null || skip !== null,
+        urgent: panel || keepAction !== null || skip !== null || switcher !== null,
         node: (
             <>
-                {(panel || buttons) && (
+                {(panel || buttons || switcher) && (
                     <div className="hd-decide" style={color ? ({ "--who": color } as React.CSSProperties) : undefined}>
+                        {switcher}
                         {panel && (
                             <div className="lp-act">
                                 <ActPanel state={state} />

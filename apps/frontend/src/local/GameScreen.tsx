@@ -3,6 +3,7 @@
 //   左边大栏：公共的（展示区、协会板和保护项目、公共信息）在上，某个人的动物园（地图、手牌、打出的牌）在下，
 //             最下面"能做的"（万能按钮，还没搬到桌面上的操作先在这里点）
 //   右边窄栏：每个人的概况（点了看他的动物园，分数在卡片上）、日志（M2-6 去掉了单独的分数栏）
+//   "所有人的动物园"打开（12-17 21:49）：左边一个接一个摆所有人的地图、动物、赞助商，自己的在最上面；日志跟着拉长
 //   做行动时的面板（这次多强、按钮、取消）在顶上那条里（M2-6）
 import { BREAK_TRACK_LENGTH, seatsToAct, toPlayerView, type Seat } from "@ark/engine";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -63,7 +64,28 @@ export function GameScreen() {
     const needList = actor !== null && state.pending.some((d) => d.seat === actor && !onTable.includes(d.kind));
     const color = playerColor(seat);
     const aside = useRef<HTMLElement>(null);
+    const main = useRef<HTMLDivElement>(null);
     useFitSticky(aside);
+
+    // 同时看所有人的动物园（12-17 21:49）：自己的在最上面，往下按出牌顺序；日志跟着拉长到和左边一样高
+    const [allZoos, setAllZoos] = useState(() => readFlag(ALL_ZOOS_KEY));
+    const toggleAllZoos = (on: boolean) => {
+        setAllZoos(on);
+        writeFlag(ALL_ZOOS_KEY, on);
+    };
+    const self = viewer !== "all" && viewer !== "public" ? viewer : (actor ?? state.turn ?? state.turnOrder[0]);
+    const zooOrder = useMemo(() => {
+        const order = state.turnOrder;
+        const i = Math.max(0, order.indexOf(self));
+        return [...order.slice(i), ...order.slice(0, i)];
+    }, [state.turnOrder, self]);
+    useLongLog(allZoos, main, aside);
+    // 看所有人时点右边的人：滚到他的动物园
+    const pickPlayer = (s: Seat) => {
+        if (!allZoos) return setFocus(s);
+        const el = document.getElementById(`da-zoo-${s}`);
+        if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 12, behavior: "smooth" });
+    };
 
     // 打完了自动打开成绩表；撤销回打完之前就关掉
     const ended = state.phase === "ended";
@@ -83,20 +105,28 @@ export function GameScreen() {
                 </div>
             )}
             <div className="da">
-                <div className="da-main">
+                <div className="da-main" ref={main}>
                     <PublicBoard state={state} view={view} seat={seat} actor={actor} names={names} displayPick={picks.display} />
 
-                    <section className="lp-panel da-mine" style={{ "--who": color } as React.CSSProperties} aria-label={`${names[seat]}的动物园`}>
-                        <div className="da-zoo">
-                            <h2 className="lp-h">
-                                <span style={{ color }}>{names[seat]}</span>的动物园
-                            </h2>
-                            <ZooTable state={state} view={view} seat={seat} actor={actor} color={color} />
-                        </div>
-                        <div className="da-side">
-                            <Tableau p={me} pick={picks.zoo} />
-                        </div>
-                    </section>
+                    {(allZoos ? zooOrder : [seat]).map((s) => (
+                        <section
+                            key={s}
+                            id={`da-zoo-${s}`}
+                            className="lp-panel da-mine"
+                            style={{ "--who": playerColor(s) } as React.CSSProperties}
+                            aria-label={`${names[s]}的动物园`}
+                        >
+                            <div className="da-zoo">
+                                <h2 className="lp-h">
+                                    <span style={{ color: playerColor(s) }}>{names[s]}</span>的动物园
+                                </h2>
+                                <ZooTable state={state} view={view} seat={s} actor={actor} color={playerColor(s)} />
+                            </div>
+                            <div className="da-side">
+                                <Tableau p={view.players[s]} pick={s === seat ? picks.zoo : undefined} />
+                            </div>
+                        </section>
+                    ))}
 
                     <details className="da-dev" key={needList ? "need" : "free"} open={needList}>
                         <summary>全部走法（试规则用）</summary>
@@ -107,7 +137,11 @@ export function GameScreen() {
                 <aside className="da-aside" ref={aside}>
                     <SignBar state={state} actor={actor} names={names} onShowResult={() => setShowResult(true)} />
                     <section className="lp-panel">
-                        <PlayerMini view={view} names={names} focus={seat} onPick={setFocus} />
+                        <PlayerMini view={view} names={names} focus={seat} onPick={pickPlayer} />
+                        <label className="da-all">
+                            <input type="checkbox" checked={allZoos} onChange={(e) => toggleAllZoos(e.target.checked)} />
+                            所有人的动物园
+                        </label>
                         {viewer === "all" && acting.length > 1 && (
                             <p className="da-acting" aria-label="替谁操作">
                                 {acting.map((s) => (
@@ -137,6 +171,47 @@ export function GameScreen() {
             {ended && showResult && <ResultSheet result={state.result!} names={names} onClose={() => setShowResult(false)} />}
         </>
     );
+}
+
+const ALL_ZOOS_KEY = "ark-all-zoos";
+function readFlag(key: string): boolean {
+    try {
+        return localStorage.getItem(key) === "1";
+    } catch {
+        return false;
+    }
+}
+function writeFlag(key: string, on: boolean) {
+    try {
+        localStorage.setItem(key, on ? "1" : "0");
+    } catch {
+        /* 存不了就算了 */
+    }
+}
+
+/** 看所有人的动物园时，日志框拉长：右边那栏和左边一样高（日志以外的部分高度不变） */
+function useLongLog(on: boolean, main: React.RefObject<HTMLElement | null>, aside: React.RefObject<HTMLElement | null>) {
+    useLayoutEffect(() => {
+        const m = main.current;
+        const a = aside.current;
+        const log = a?.querySelector<HTMLElement>(".lp-log");
+        if (!m || !a || !log) return;
+        if (!on) {
+            log.style.maxHeight = "";
+            return;
+        }
+        const fit = () => {
+            const rest = a.offsetHeight - log.offsetHeight;
+            log.style.maxHeight = `${Math.max(200, m.offsetHeight - rest)}px`;
+        };
+        fit();
+        const ro = new ResizeObserver(fit);
+        ro.observe(m);
+        return () => {
+            ro.disconnect();
+            log.style.maxHeight = "";
+        };
+    }, [on, main, aside]);
 }
 
 /**

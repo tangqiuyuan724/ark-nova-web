@@ -25,6 +25,7 @@ import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMov
 import { startSponsorPlace, usePlace } from "./placeMode";
 import { abilityDecision, abilityMove, togglePick } from "./abilityMode";
 import { sendChecked } from "./confirm";
+import { useFocused } from "./decisionFocus";
 
 export interface CardPick {
     /** 能点（描绿边） */
@@ -51,6 +52,8 @@ const NONE: Picks = { display: () => null, hand: () => null };
 export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Picks {
     const act = useAct((s) => s.mode);
     const place = usePlace((s) => s.mode);
+    // 好几个待决定时只亮正在做的那个（12-17 21:49）
+    const focus = useFocused(state, actor)?.id ?? null;
     return useMemo(() => {
         if (actor === null || seat !== actor || place !== null) return NONE;
         const p = state.players[actor];
@@ -99,7 +102,7 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                     onClick: () => {
                         if (c.building) {
                             const decision = m.kind === "playSponsor" ? { id: m.decision, kind: "playSponsor" as const } : undefined;
-                            startSponsorPlace(actor, card, from, UNIQUE_BUILDING_OF[card], m.kind === "sponsors" ? m.x : 0, decision);
+                            startSponsorPlace(actor, card, from, UNIQUE_BUILDING_OF[card], m.kind === "sponsors" ? m.x : 0, decision, state);
                         } else if (send(actor, sponsorMove(m, { card, from })) && m.kind === "sponsors") clearAct();
                     },
                 };
@@ -184,7 +187,7 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                         ready: true,
                         badge: `付 ${level} 元`,
                         onClick: () => {
-                            if (c.building) startSponsorPlace(actor, card, "hand", UNIQUE_BUILDING_OF[card], 0, { id: m.decision, kind: "sponsorForMoney" });
+                            if (c.building) startSponsorPlace(actor, card, "hand", UNIQUE_BUILDING_OF[card], 0, { id: m.decision, kind: "sponsorForMoney" }, state);
                             else send(actor, { t: "decide", id: m.decision, choice: { kind: "sponsorForMoney", play: { card, from: "hand" } } });
                         },
                     };
@@ -248,7 +251,7 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
         }
 
         // 从展示区拿 1 张的决定（建造盖到的奖励、声望 13 格……）
-        const take = state.pending.find((d) => d.seat === actor && d.kind === "takeFromDisplay");
+        const take = state.pending.find((d) => d.seat === actor && d.kind === "takeFromDisplay" && d.id === focus);
         // （回答别的决定、开着工具箱的时候也能点：这几样不占展示区）
         if ((!m || m.kind === "decide" || (m.kind === "toolkit" && m.sub === null)) && take?.kind === "takeFromDisplay") {
             return {
@@ -262,5 +265,5 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
             };
         }
         return NONE;
-    }, [state, seat, actor, act, place]);
+    }, [state, seat, actor, act, place, focus]);
 }

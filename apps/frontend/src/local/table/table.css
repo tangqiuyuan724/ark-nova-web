@@ -91,12 +91,12 @@
 .zb-str {
   fill: #fff;
   stroke: var(--who);
-  stroke-width: 14;
+  stroke-width: 10;
 }
 .zb-str-n {
   fill: var(--ink);
   font-family: Espera, sans-serif;
-  font-size: 120px;
+  font-size: 80px;
   text-anchor: middle;
   dominant-baseline: middle;
 }
@@ -2033,13 +2033,14 @@
   text-align: center;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--paper);
-  border: 1px solid var(--line);
+  /* 澳洲图标的红（12-17 21:49） */
+  background: #f03c59;
+  border: 1px solid #f03c59;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
-  color: var(--ink);
+  color: #fff;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
 }
 
@@ -2050,4 +2051,33 @@
 .tw-projects .tb-cards {
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* 好几个待决定：挑先做哪个（12-17 21:49） */
+.hd-pending {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+}
+.hd-pending .lp-btn {
+  padding: 5px 14px;
+  font-size: 14px;
+}
+
+/* 同时看所有人的动物园（12-17 21:49） */
+.da-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.hd-pending .lp-btn-ghost {
+  border: 1px solid var(--line);
 }

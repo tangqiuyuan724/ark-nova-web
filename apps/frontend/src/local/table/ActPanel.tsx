@@ -17,10 +17,10 @@ import {
     type Seat,
 } from "@ark/engine";
 
-import { buildingLabel, cardName, CONTINENT_LABEL, DECISION_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
+import { buildingLabel, cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
-import { modeForDecision, setAct, setSub, TABLE_DECISIONS } from "./actMode";
+import { setSub } from "./actMode";
 import {
     finalScoreMove,
     manual,
@@ -82,26 +82,7 @@ export function ActPanel({ state }: { state: GameState }) {
     return (
         <div className="zt-bar">
             <Body state={state} m={m} />
-            <OtherDecisions state={state} m={m} />
         </div>
-    );
-}
-
-/** 同时还有别的决定要做（"先做哪个都行"）：列出来，点了切过去 */
-function OtherDecisions({ state, m }: { state: GameState; m: ActMode }) {
-    const cur = "decision" in m ? m.decision : null;
-    const others = state.pending.filter((d) => d.seat === m.seat && d.id !== cur && (TABLE_DECISIONS as readonly string[]).includes(d.kind));
-    if (others.length === 0) return null;
-    return (
-        <p className="zt-others">
-            还要做：
-            {others.map((d) => (
-                <button key={d.id} className="lp-btn lp-btn-ghost" onClick={() => setAct(modeForDecision(state, m.seat, d.id))}>
-                    {DECISION_LABEL[d.kind]}
-                    {d.kind === "manual" ? `「${cardName(d.card)}」` : ""}
-                </button>
-            ))}
-        </p>
     );
 }
 

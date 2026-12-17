@@ -66,12 +66,23 @@ export function startBuild(seat: Seat) {
     setMode({ kind: "build", seat, x: takePreX(), planned: [], anchors: [], type: null, rot: 0 });
 }
 
-export function startFree(seat: Seat, decision: string, size: number) {
-    setMode({ kind: "free", seat, decision, type: `enclosure${size}` as BuildingType, rot: 0 });
+/** 建筑固定的几种：方向挑第一个哪里能放下的（12-17 21:49：以前固定是第 0 个，那个方向哪都放不下时地图上一格都不亮，放不了） */
+const withWorkingRot = (mode: PlaceMode, state?: GameState): PlaceMode => ({ ...mode, rot: (state && workingRots(state, mode)[0]) ?? 0 });
+
+export function startFree(seat: Seat, decision: string, size: number, state?: GameState) {
+    setMode(withWorkingRot({ kind: "free", seat, decision, type: `enclosure${size}` as BuildingType, rot: 0 }, state));
 }
 
-export function startSponsorPlace(seat: Seat, card: string, from: "hand" | number, type: BuildingType, x: number, decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" }) {
-    setMode({ kind: "sponsor", seat, type, rot: 0, card, from, x, ...(decision ? { decision } : {}) });
+export function startSponsorPlace(
+    seat: Seat,
+    card: string,
+    from: "hand" | number,
+    type: BuildingType,
+    x: number,
+    decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" },
+    state?: GameState,
+) {
+    setMode(withWorkingRot({ kind: "sponsor", seat, type, rot: 0, card, from, x, ...(decision ? { decision } : {}) }, state));
 }
 
 /** 动物能力免费放建筑：放得下的只有一种就直接选上（方向挑一个放得下的） */

@@ -9,8 +9,9 @@ import { useMemo } from "react";
 import { CONTINENT_LABEL, UNIVERSITY_LABEL } from "../labels";
 import { send } from "../localGame";
 import { useAct } from "./actMode";
+import { useFocused } from "./decisionFocus";
 import type { AssocHot, Hot } from "./AssocBoard";
-import { answerDonate, askingDonate, boardPickDecision, doTask, pickProject, projectCardCheck, takeUniMove, takeZooMove, taskState } from "./assocMode";
+import { answerDonate, askingDonate, doTask, pickProject, projectCardCheck, takeUniMove, takeZooMove, taskState } from "./assocMode";
 import type { CardPick } from "./picks";
 import type { ConservationHot } from "./Tracks";
 
@@ -25,6 +26,8 @@ const NONE: BoardHot = { assoc: {}, cons: {}, project: () => null };
 
 export function useBoardHot(state: GameState, actor: Seat | null): BoardHot {
     const act = useAct((s) => s.mode);
+    // 好几个待决定时只亮正在做的那个（12-17 21:49，decisionFocus.ts）
+    const focus = useFocused(state, actor)?.id ?? null;
     return useMemo(() => {
         if (actor === null) return NONE;
         const m = act && act.seat === actor ? act : null;
@@ -60,7 +63,7 @@ export function useBoardHot(state: GameState, actor: Seat | null): BoardHot {
         // 奖励板块：拿一所大学 / 一个伙伴动物园
         // 回答别的决定、开着工具箱的时候也能点（不冲突）
         const free = m === null || m.kind === "decide" || m.kind === "toolkit";
-        const pick = free ? boardPickDecision(state, actor) : null;
+        const pick = free ? focusedBoardPick(state, actor, focus) : null;
         if (pick) {
             const tryHot = (move: Move, title: string): Hot | null => (validateMove(state, actor, move) === null ? { title, onClick: () => void send(actor, move) } : null);
             return {
@@ -73,7 +76,7 @@ export function useBoardHot(state: GameState, actor: Seat | null): BoardHot {
         }
 
         // 保护点 5、8 格：拿板块还是 5 元
-        const tile = free ? state.pending.find((d) => d.seat === actor && d.kind === "conservationTile") : undefined;
+        const tile = free ? state.pending.find((d) => d.seat === actor && d.kind === "conservationTile" && d.id === focus) : undefined;
         if (tile?.kind === "conservationTile") {
             const move = (t: number | null): Move => ({ t: "decide", id: tile.id, choice: { kind: "conservationTile", tile: t } });
             return {
@@ -85,12 +88,18 @@ export function useBoardHot(state: GameState, actor: Seat | null): BoardHot {
             };
         }
         return NONE;
-    }, [state, actor, act]);
+    }, [state, actor, act, focus]);
 }
 
 /** 拿大学 / 伙伴动物园的决定里，板上一个都拿不了时的"跳过" */
-export function boardPickSkip(state: GameState, actor: Seat | null): { move: Move; label: string } | null {
-    const pick = boardPickDecision(state, actor);
+/** 正在做的那个是"拿大学 / 伙伴动物园"就是它 */
+function focusedBoardPick(state: GameState, actor: Seat | null, focus: string | null) {
+    const d = state.pending.find((x) => x.seat === actor && x.id === focus);
+    return d && (d.kind === "takeUniversity" || d.kind === "takePartnerZoo") ? { id: d.id, kind: d.kind } : null;
+}
+
+export function boardPickSkip(state: GameState, actor: Seat | null, focus: string | null): { move: Move; label: string } | null {
+    const pick = focusedBoardPick(state, actor, focus);
     if (!pick || actor === null) return null;
     const move = pick.kind === "takePartnerZoo" ? takeZooMove(pick.id, null) : takeUniMove(pick.id, null);
     if (validateMove(state, actor, move) !== null) return null;

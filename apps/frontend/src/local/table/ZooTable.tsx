@@ -41,6 +41,7 @@ import {
     usePlace,
 } from "./placeMode";
 import { Building, ZooBoard } from "./ZooBoard";
+import { useFocused } from "./decisionFocus";
 
 export function ZooTable({ state, view, seat, actor, color }: { state: GameState; view: GameState; seat: Seat; actor: Seat | null; color: string }) {
     const place = usePlace((s) => s.mode);
@@ -51,41 +52,32 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
     const active = place !== null && place.seat === seat && mine ? place : null;
     const acting = act !== null && act.seat === seat && mine ? act : null;
 
-    // 有"免费饲养区"的决定：自动进放置
-    const free = mine ? state.pending.find((d) => d.seat === seat && d.kind === "freeEnclosure") : undefined;
+    // 待决定（12-17 21:49）：好几个的时候在底部悬浮框里挑先做哪个（decisionFocus.ts），桌面上只做"正在做的那个"：
+    //  - 免费饲养区、动物能力免费放建筑：进放建筑（放完一个排出新的接着放）
+    //  - 再打一只动物、接着抽、弃牌、手动结算、升级行动卡……：进对应的行动面板
+    //  - 别的（协会板、保护点轨、展示区上点的）：退出上面两种，桌面上亮那个决定能点的东西
+    // 只有自己的动物园管这个（同时看所有人的动物园时，别人那几张不动）
+    const focus = useFocused(state, mine ? seat : null);
+    const focusKey = focus ? `${focus.id}:${focus.kind}` : "";
     useEffect(() => {
-        const m = usePlace.getState().mode;
-        if (free?.kind === "freeEnclosure" && (m === null || m.kind !== "free" || m.decision !== free.id)) startFree(seat, free.id, free.size);
-        if (!free && m?.kind === "free") clearPlace();
-    }, [free, seat]);
+        if (!mine) return;
+        const pm = usePlace.getState().mode;
+        if (focus?.kind === "freeEnclosure") {
+            if (pm?.kind !== "free" || pm.decision !== focus.id) startFree(seat, focus.id, focus.size, state);
+        } else if (focus?.kind === "placeBuilding") {
+            if (pm?.kind !== "ability" || pm.decision !== focus.id) startAbilityPlace(seat, focus.id, focus.buildings, state);
+        } else if (pm?.kind === "free" || pm?.kind === "ability" || (pm?.kind === "sponsor" && pm.decision && pm.decision.id !== focus?.id)) clearPlace();
 
-    // 动物能力免费放建筑（姿态、炫耀，M4-3）：自动进放置；放完一个排出新的接着放，不放了就退出
-    const freeBuilding = mine ? state.pending.find((d) => d.seat === seat && d.kind === "placeBuilding") : undefined;
-    useEffect(() => {
-        const m = usePlace.getState().mode;
-        if (freeBuilding?.kind === "placeBuilding" && (m === null || m.kind !== "ability" || m.decision !== freeBuilding.id)) startAbilityPlace(seat, freeBuilding.id, freeBuilding.buildings, state);
-        if (!freeBuilding && m?.kind === "ability") clearPlace();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [freeBuilding?.id, seat]);
-
-    // 要在桌面上接着做的决定（再打一只动物、接着抽、弃牌、手动结算、升级行动卡……）：自动进对应的模式。
-    // 正在做的那个决定还在就不动（面板上"先做别的"切过去的也不会被拉回来）；做完了换下一个，都做完了退出
-    const tableIds = mine
-        ? state.pending
-              .filter((d) => d.seat === seat && (TABLE_DECISIONS as readonly string[]).includes(d.kind))
-              .map((d) => d.id)
-              .join(",")
-        : "";
-    useEffect(() => {
-        if (!mine) return; // 看别人的动物园时不动（操作的人的模式留着）
         const m = useAct.getState().mode;
         const cur = m !== null && "decision" in m && m.decision !== null ? m.decision : null;
-        if (cur !== null && m!.seat === seat && state.pending.some((d) => d.id === cur && d.seat === seat)) return;
-        const next = modeForDecision(state, seat);
-        if (next) setAct(next);
-        else if (cur !== null) clearAct();
+        if (focus && (TABLE_DECISIONS as readonly string[]).includes(focus.kind)) {
+            if (cur !== focus.id || m?.seat !== seat) {
+                const next = modeForDecision(state, seat, focus.id);
+                if (next) setAct(next);
+            }
+        } else if (cur !== null) clearAct();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tableIds]);
+    }, [focusKey, mine, seat]);
 
     // 换人、撤销、做完了以后，对不上的状态清掉
     useEffect(() => {
