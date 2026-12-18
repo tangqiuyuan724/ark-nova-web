@@ -1078,3 +1078,11 @@
 .lp-endbanner b {
   font-weight: 800;
 }
+
+/* 开局设置的勾选项（海洋世界，M7-1） */
+.lp-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}

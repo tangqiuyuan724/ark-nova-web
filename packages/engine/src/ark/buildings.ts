@@ -13,6 +13,8 @@ export type BuildingType =
     | "pettingZoo"
     | "reptileHouse"
     | "largeBirdAviary"
+    | "smallAquarium"
+    | "largeAquarium"
     | UniqueBuildingType;
 
 /** 独特建筑：名字就是"unique" + 赞助商牌的编号 */
@@ -55,6 +57,8 @@ export interface BuildingInfo {
     minBorder?: number;
     /** 独特建筑：不用挨着别的建筑（园区边门） */
     ignoreAdjacency?: boolean;
+    /** 海洋世界才有（水族馆，M7-1）：没开海洋世界造不了 */
+    marine?: boolean;
 }
 
 /** 独特建筑的共同部分。只能转、不能翻（你 12-17 05:16 确认的） */
@@ -106,6 +110,20 @@ export const BUILDINGS: Record<BuildingType, BuildingInfo> = {
         standard: false,
         special: true,
     },
+    // ---------- 海洋世界的水族馆（M7-1）：建造 I 就能造，每种一个，要挨着至少 1 格水域；放海洋动物 ----------
+    // 小水族馆 2 格；大水族馆 5 格，形状网上找不到图，先借爬行馆的（《实现计划-M7》2.1 节，有图再改）
+    smallAquarium: { size: 2, shape: [P(0, 0), P(1, 0)], allowMirror: true, unique: true, needsBuildII: false, standard: false, special: true, water: 1, marine: true },
+    largeAquarium: {
+        size: 5,
+        shape: [P(0, 0), P(2, -1), P(1, 0), P(0, 1), P(2, 0)],
+        allowMirror: true,
+        unique: true,
+        needsBuildII: false,
+        standard: false,
+        special: true,
+        water: 1,
+        marine: true,
+    },
     // ---------- 独特建筑（卡面画的形状，平顶六角格，和地图同一套坐标） ----------
     unique243: uniqueBuilding("243", [P(0, 0), P(1, -1), P(2, -1)], { rock: 1 }), // 狐獴窝：三格折线
     unique244: uniqueBuilding("244", [P(0, 0), P(1, 0), P(2, -1), P(2, 0)], { water: 1 }), // 企鹅馆
@@ -125,8 +143,13 @@ export const BUILDINGS: Record<BuildingType, BuildingInfo> = {
 };
 
 export const BUILDING_TYPES = Object.keys(BUILDINGS) as BuildingType[];
-/** 建造行动能造的（独特建筑除外） */
+/** 建造行动能造的（独特建筑除外；水族馆要开了海洋世界，见 buildableTypes） */
 export const BUILDABLE_TYPES = BUILDING_TYPES.filter((t) => BUILDINGS[t].sponsor === undefined);
+/** 这一局建造行动能造的：没开海洋世界不能造水族馆 */
+export const buildableTypes = (marine: boolean | undefined): BuildingType[] => BUILDABLE_TYPES.filter((t) => marine === true || BUILDINGS[t].marine !== true);
+/** 两种水族馆 */
+export const AQUARIUMS: readonly BuildingType[] = ["smallAquarium", "largeAquarium"];
+export const isAquarium = (t: string): boolean => t === "smallAquarium" || t === "largeAquarium";
 /** 赞助商牌编号 → 它带的独特建筑 */
 export const UNIQUE_BUILDING_OF: Record<string, BuildingType> = Object.fromEntries(
     BUILDING_TYPES.filter((t) => BUILDINGS[t].sponsor !== undefined).map((t) => [BUILDINGS[t].sponsor!, t]),

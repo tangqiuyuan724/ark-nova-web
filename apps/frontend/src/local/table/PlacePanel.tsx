@@ -7,7 +7,7 @@
 //  - 动物能力免费放建筑：上面写还剩几个（12-17 21:31）
 import {
     abilityLabel,
-    BUILDABLE_TYPES,
+    buildableTypes,
     BUILDINGS,
     BUILD_COST_PER_HEX,
     engineerExtra,
@@ -127,7 +127,7 @@ function PlaceBody({ state, mode }: { state: GameState; mode: PlaceMode }) {
     if (mode.kind === "manual") {
         return (
             <>
-                <Palette state={state} mode={mode} types={BUILDABLE_TYPES.filter((t) => placeableType(state, mode, t))} />
+                <Palette state={state} mode={mode} types={buildableTypes(state.options.marine).filter((t) => placeableType(state, mode, t))} />
                 {turn && <div className="zt-row">{turn}</div>}
             </>
         );
@@ -150,7 +150,7 @@ function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<Plac
     // 能造的：行动卡、格数、独特建筑、这次造过没有都对得上，而且地图上（算上这次已经放上去的）有地方放
     const types = useMemo(() => {
         const has = (t: BuildingType) => p.buildings.some((b) => b.type === t);
-        return BUILDABLE_TYPES.filter((t) => {
+        return buildableTypes(state.options.marine).filter((t) => {
             const info = BUILDINGS[t];
             if (info.needsBuildII && !upgraded) return false;
             if (info.unique && has(t)) return false;

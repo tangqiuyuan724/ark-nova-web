@@ -85,7 +85,8 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
             {p.buildings
                 .filter((b) => BUILDINGS[b.type].special)
                 .flatMap((b) => {
-                    const n = p.animals.filter((a) => a.housing === b.type).reduce((sum, a) => sum + a.tokens, 0);
+                    // 海洋动物拆到另一个水族馆的标记也画上（M7-1）
+                    const n = p.animals.reduce((sum, a) => sum + (a.housing === b.type ? a.tokens : 0) + (a.split?.housing === b.type ? a.split.tokens : 0), 0);
                     return b.hexes.slice(0, n).map((h) => {
                         const c = hexCenter(map, h);
                         return (

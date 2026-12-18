@@ -6,6 +6,8 @@ import type { CardId, FinalScoringId, SetupOptions } from "./types.js";
 function sourcesFor(options: SetupOptions): Set<CardSource> {
     const s = new Set<CardSource>(["Base"]);
     if (options.promo === true) s.add("Promo");
+    // 海洋世界（M7）：海洋动物、赞助商、保护项目、终局计分卡都加进去
+    if (options.marine === true) s.add("Marine World");
     return s;
 }
 
@@ -19,12 +21,14 @@ export function zooDeckCards(options: SetupOptions): CardId[] {
     ];
 }
 
-/** 基础保护项目 12 张 */
-export function baseProjectCards(): CardId[] {
-    return PROJECTS.filter((p) => p.type === "Base").map((p) => p.id);
+/** 基础保护项目 12 张；开了海洋世界 13 张（多 133 海洋动物） */
+export function baseProjectCards(options: SetupOptions): CardId[] {
+    const sources = sourcesFor(options);
+    return PROJECTS.filter((p) => p.type === "Base" && sources.has(p.source)).map((p) => p.id);
 }
 
-/** 终局计分卡 11 张 */
-export function finalScoringCards(): FinalScoringId[] {
-    return END_GAMES.filter((e) => e.source === "Base").map((e) => e.id);
+/** 终局计分卡 11 张；开了海洋世界 17 张 */
+export function finalScoringCards(options: SetupOptions): FinalScoringId[] {
+    const sources = sourcesFor(options);
+    return END_GAMES.filter((e) => sources.has(e.source)).map((e) => e.id);
 }

@@ -33,7 +33,12 @@ export interface LocalStart {
     seed: string;
     /** 开局分地图（M5-6）；没有是都用地图 A（旧存档） */
     maps?: MapOptions;
+    /** 海洋世界扩展（M7） */
+    marine?: boolean;
 }
+
+/** 开局设置 → 引擎的开局选项 */
+const setupOf = (start: LocalStart) => ({ playerCount: start.playerCount, ...start.maps, ...(start.marine === true ? { marine: true } : {}) });
 
 /** 走过的一步：谁、什么指令、引擎说发生了什么、执行之前的局面（本地撤销时退回去；联机的没有） */
 export interface Step {
@@ -180,7 +185,7 @@ export function savedGame(): { start: LocalStart; moves: number; stale: boolean 
 
 export function newGame(start: LocalStart) {
     stopAuto();
-    const state = createGame({ playerCount: start.playerCount, ...start.maps }, start.seed);
+    const state = createGame(setupOf(start), start.seed);
     set({ start, state, steps: [], notice: null, viewer: "all", picked: null, online: null });
     save();
 }
@@ -196,7 +201,7 @@ export function resume(): boolean {
         return false;
     }
     stopAuto();
-    let state = createGame({ playerCount: file.start.playerCount, ...file.start.maps }, file.start.seed);
+    let state = createGame(setupOf(file.start), file.start.seed);
     const steps: Step[] = [];
     let notice: Notice | null = null;
     for (const [i, { seat, move }] of file.moves.entries()) {

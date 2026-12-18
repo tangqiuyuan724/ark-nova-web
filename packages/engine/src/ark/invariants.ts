@@ -32,7 +32,7 @@ export function cardLocations(state: GameState): CardId[] {
 export function checkInvariants(state: GameState): string[] {
     const problems: string[] = [];
     const all = cardLocations(state);
-    const expected = [...zooDeckCards(state.options), ...baseProjectCards()];
+    const expected = [...zooDeckCards(state.options), ...baseProjectCards(state.options)];
     if (all.length !== expected.length) problems.push(`牌数不对：现在 ${all.length} 张，应该 ${expected.length} 张`);
     if (new Set(all).size !== all.length) problems.push("有牌同时出现在两个地方");
     const expectedSet = new Set(expected);
@@ -75,8 +75,8 @@ export function checkInvariants(state: GameState): string[] {
         if (p.animals.some((a) => a.shared && a.housing !== "standard")) problems.push(`${who} 有住特殊饲养区的动物记着"和别的动物住一起"`);
         const occupied = p.buildings.filter((bl) => BUILDINGS[bl.type].standard && bl.occupied).length;
         if (standardAnimals > occupied) problems.push(`${who} 标准饲养区里的动物（${standardAnimals}）比有动物的饲养区（${occupied}）多`);
-        for (const h of ["pettingZoo", "reptileHouse", "largeBirdAviary"] as const) {
-            const used = p.animals.filter((a) => a.housing === h).reduce((s, a) => s + a.tokens, 0);
+        for (const h of ["pettingZoo", "reptileHouse", "largeBirdAviary", "smallAquarium", "largeAquarium"] as const) {
+            const used = p.animals.reduce((s, a) => s + (a.housing === h ? a.tokens : 0) + (a.split?.housing === h ? a.split.tokens : 0), 0);
             const has = p.buildings.some((bl) => bl.type === h);
             if (p.animals.some((a) => a.housing === h) && !has) problems.push(`${who} 有动物住在没造的 ${h}`);
             if (used > BUILDINGS[h].size) problems.push(`${who} 的 ${h} 放了 ${used} 个标记，超了`);

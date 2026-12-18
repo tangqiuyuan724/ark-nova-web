@@ -243,6 +243,8 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
     switch (e.type) {
         case "setup":
             return `开局，${who(e.startSeat)}先手`;
+        case "waveDiscarded":
+            return `补展示区翻出了带波浪的牌，弃掉展示区第 1 格「${cardName(e.card)}」`;
         case "mapChosen":
             return `${who(e.seat)}选了${mapName(e.map)}`;
         case "keptCards":

@@ -168,6 +168,7 @@ function WaitingRoom({ code, meta, me }: { code: string; meta: RoomMetaJson; me:
     const bots = players.filter((p) => p.bot).length;
     const spectators = Object.values(meta.spectators ?? {});
     const [promo, setPromo] = useState(false);
+    const [marine, setMarine] = useState(false);
     const [mapSetup, setMapSetup] = useState(DEFAULT_MAP_SETUP);
     const [botSpeed, setBotSpeed] = useState<BotSpeed>("normal");
     const [copied, setCopied] = useState(false);
@@ -261,6 +262,10 @@ function WaitingRoom({ code, meta, me }: { code: string; meta: RoomMetaJson; me:
                                 <small>水豚等 3 张，默认不加</small>
                             </span>
                         </label>
+                        <label className="room-opt">
+                            <input type="checkbox" checked={marine} onChange={(e) => setMarine(e.target.checked)} />
+                            <span>海洋世界</span>
+                        </label>
                         <div className="room-opt">
                             <span>地图</span>
                             <MapChooser setup={mapSetup} onChange={setMapSetup} />
@@ -293,7 +298,7 @@ function WaitingRoom({ code, meta, me }: { code: string; meta: RoomMetaJson; me:
                                 type="button"
                                 className="lp-btn lp-btn-main room-start"
                                 disabled={players.length < 2}
-                                onClick={() => void startGame({ promo, botSpeed, allowSpectate: meta.allowSpectate, ...mapOptions(mapSetup) })}
+                                onClick={() => void startGame({ promo, marine, botSpeed, allowSpectate: meta.allowSpectate, ...mapOptions(mapSetup) })}
                                 title={players.length < 2 ? "至少要 2 个人。可以加一个电脑" : undefined}
                             >
                                 {players.length < 2 ? "还差一个人" : `开局（${players.length} 人）`}

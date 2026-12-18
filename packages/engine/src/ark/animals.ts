@@ -6,7 +6,7 @@
 //    吸引力、保护点、声望
 //  - 两只一只一只打：第一只全部做完，再选第二只（第二只可以不打）
 // 牌上的能力（疾跑、狩猎……）：有效果文件的自动做（effects/abilities，M4 一步步加），还没有的排手动结算（manual.ts）。
-import { BUILDINGS, type BuildingType } from "./buildings.js";
+import { BUILDINGS, isAquarium, type BuildingType } from "./buildings.js";
 import { clone } from "./clone.js";
 import { ANIMALS_I_COUNT, ANIMALS_II_COUNT, ANIMALS_II_REPUTATION_MIN, PARTNER_ZOO_DISCOUNT } from "./constants.js";
 import { animalById, type AnimalCard, type ContinentTag, type SpecialEnclosureType, type Tag } from "./content/index.js";
@@ -20,7 +20,7 @@ import { finishAnimalsAction, iconsPlayed, playedIcons, runTriggerItem, triggerI
 import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
-import type { AnimalPlay, GameEvent, GameState, Housing, PlacedBuilding, PlayerState, RuleError, Seat } from "./types.js";
+import type { AnimalPlay, GameEvent, GameState, Housing, PlacedBuilding, PlayedAnimal, PlayerState, RuleError, Seat } from "./types.js";
 import { adjacentTerrain, enclosureSize, touchesFeature, TOWER_APPEAL } from "./zoo.js";
 import { instituteConnected } from "./mapAbilities.js";
 import { conditionSkips, isLarge, isSmall, LARGE_ANIMAL_DISCOUNT, owns, SMALL_ANIMAL_DISCOUNT, wazaAllows } from "./effects/sponsors/rules.js";
@@ -34,8 +34,33 @@ export const SPECIAL_HOUSING: Partial<Record<SpecialEnclosureType, Housing & Bui
     "Large Bird Aviary": "largeBirdAviary",
 };
 
-/** 特殊饲养区能放几个玩家标记：和建筑的格数一样（萌宠园 3、爬行馆 5、鸟禽馆 5） */
+/** 卡面上的特殊饲养区能住哪几种建筑：水族馆（海洋世界）大、小两种都行 */
+export function enclosureTypesFor(t: SpecialEnclosureType): BuildingType[] {
+    if (t === "Aquarium") return ["smallAquarium", "largeAquarium"];
+    const b = SPECIAL_HOUSING[t];
+    return b === undefined ? [] : [b];
+}
+
+/** 特殊饲养区能放几个玩家标记：和建筑的格数一样（萌宠园 3、爬行馆 5、鸟禽馆 5、小水族馆 2、大水族馆 5） */
 export const specialCapacity = (housing: Housing) => (housing === "standard" ? 0 : BUILDINGS[housing].size);
+
+/** 另一种水族馆 */
+const otherAquarium = (t: BuildingType): Housing => (t === "smallAquarium" ? "largeAquarium" : "smallAquarium");
+
+/**
+ * 海洋动物住进水族馆（M7-1）：先放这个水族馆，放不下的挪到另一个水族馆（两个都造了才行）。
+ * here：放这个的几个；there：放另一个的几个。这个一个空位都没有、或者两个加起来也放不下是 null
+ */
+export function aquariumFit(p: PlayerState, card: AnimalCard, type: BuildingType): { here: number; there: number } | null {
+    const tokens = specialTokens(card, type);
+    if (tokens === null) return null;
+    const freeHere = specialCapacity(type as Housing) - tokensUsed(p, type as Housing);
+    if (tokens <= freeHere) return { here: tokens, there: 0 };
+    const other = otherAquarium(type);
+    if (freeHere <= 0 || !p.buildings.some((b) => b.type === other)) return null;
+    const freeThere = specialCapacity(other) - tokensUsed(p, other);
+    return freeHere + freeThere >= tokens ? { here: freeHere, there: tokens - freeHere } : null;
+}
 
 export function animalsCount(upgraded: boolean, strength: number): number {
     const i = Math.min(strength, 5) - 1;
@@ -144,6 +169,16 @@ export function validateHousing(p: PlayerState, card: AnimalCard, at: HexId): Ru
         if (card.canBeInStandardEnclosure === false) return "wrong-enclosure";
         if (building.occupied) return "enclosure-occupied";
         if (enclosureSize(p, building) < card.size) return "enclosure-too-small";
+    } else if (isAquarium(building.type)) {
+        // 水族馆（M7-1）：放不下可以拆一部分到另一个水族馆；要挨着岩石的，两个都要挨着
+        if (specialTokens(card, building.type) === null) return "wrong-enclosure";
+        const fit = aquariumFit(p, card, building.type);
+        if (fit === null) return "enclosure-full";
+        if (fit.there > 0) {
+            const other = p.buildings.find((b) => b.type === otherAquarium(building.type))!;
+            const err = checkRockWater(p, other, card);
+            if (err !== null) return err;
+        }
     } else {
         const tokens = specialTokens(card, building.type);
         if (tokens === null) return "wrong-enclosure";
@@ -163,12 +198,13 @@ export function checkRockWater(p: PlayerState, building: PlacedBuilding, card: A
 
 /** 这只动物住进这种特殊饲养区要占几个标记；不能住就是 null */
 export function specialTokens(card: AnimalCard, type: BuildingType): number | null {
-    const e = (card.specialEnclosures ?? []).find((s) => SPECIAL_HOUSING[s.type] === type);
+    const e = (card.specialEnclosures ?? []).find((s) => enclosureTypesFor(s.type).includes(type));
     return e === undefined ? null : e.size;
 }
 
+/** 这个特殊饲养区里已经放了几个标记（拆到这里的海洋动物也算，M7-1） */
 export const tokensUsed = (p: PlayerState, housing: Housing) =>
-    p.animals.filter((a) => a.housing === housing).reduce((s, a) => s + a.tokens, 0);
+    p.animals.reduce((s, a) => s + (a.housing === housing ? a.tokens : 0) + (a.split?.housing === housing ? a.split.tokens : 0), 0);
 
 export const buildingAt = (p: PlayerState, at: HexId) => p.buildings.find((b) => b.hexes.includes(at));
 
@@ -192,14 +228,21 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
         const building = buildingAt(p, play.at!)!;
         let housing: Housing = "standard";
         let tokens = 0;
+        let split: PlayedAnimal["split"];
         if (BUILDINGS[building.type].standard) {
             building.occupied = true;
             // 观测塔（地图 1，M5-6）的 +2 吸引力是先后那一排里的一样（"tower"，12-18 12:15），下面一起结算
+        } else if (isAquarium(building.type)) {
+            // 水族馆（M7-1）：放不下的拆到另一个水族馆
+            housing = building.type as Housing;
+            const fit = aquariumFit(p, card, building.type)!;
+            tokens = fit.here;
+            if (fit.there > 0) split = { housing: otherAquarium(building.type), tokens: fit.there };
         } else {
             housing = building.type as Housing;
             tokens = specialTokens(card, building.type)!;
         }
-        p.animals.push({ card: play.card, housing, tokens });
+        p.animals.push({ card: play.card, housing, tokens, ...(split ? { split } : {}) });
         events.push({ type: "animalPlayed", seat, card: play.card, from: play.from, cost, housing, at: play.at });
     }
     // 牌上的图标打出了：别人的赞助商牌马上触发（M5-1）；自己的放进下面的先后里（M5-2）
@@ -271,7 +314,7 @@ export function animalEffectItems(card: AnimalCard): string[] {
 /** 能不能把这只动物搬进刚造好的这个特殊饲养区 */
 export function validateMoveIn(p: PlayerState, cardId: string, building: PlacedBuilding): RuleError | null {
     const a = p.animals.find((x) => x.card === cardId);
-    if (a === undefined || a.housing !== "standard") return "cannot-move-animal";
+    if (a === undefined || !canMoveFrom(p, a.housing, building.type)) return "cannot-move-animal";
     const card = animalById(cardId)!;
     const tokens = specialTokens(card, building.type);
     if (tokens === null) return "cannot-move-animal";
@@ -279,12 +322,27 @@ export function validateMoveIn(p: PlayerState, cardId: string, building: PlacedB
     return checkRockWater(p, building, card);
 }
 
-/** 造好以后能把动物搬进去的特殊饲养区（规则书第 12 页）。水族馆（海洋世界）M7 加进来 */
-export const MOVE_IN_BUILDINGS: readonly BuildingType[] = ["reptileHouse", "largeBirdAviary"];
+/** 造好以后能把动物搬进去的特殊饲养区（规则书第 12 页）；水族馆（海洋世界规则书，M7-1） */
+export const MOVE_IN_BUILDINGS: readonly BuildingType[] = ["reptileHouse", "largeBirdAviary", "smallAquarium", "largeAquarium"];
 
-/** 标准饲养区里能搬进这个特殊饲养区的动物（一只一只看，不管别的搬不搬） */
+/**
+ * 从哪儿能搬进刚造好的这个：
+ *  - 一般是标准饲养区；
+ *  - 水族馆：只有造第一个水族馆时能搬（另一个已经造了就不能搬），爬行馆里的海龟也能搬过来；
+ *  - 爬行馆：水族馆里能住爬行馆的（海龟）也能搬过来
+ */
+function canMoveFrom(p: PlayerState, from: Housing, to: BuildingType): boolean {
+    if (isAquarium(to)) {
+        if (p.buildings.some((b) => b.type === otherAquarium(to))) return false;
+        return from === "standard" || from === "reptileHouse";
+    }
+    if (to === "reptileHouse") return from === "standard" || from === "smallAquarium" || from === "largeAquarium";
+    return from === "standard";
+}
+
+/** 能搬进这个特殊饲养区的动物（一只一只看，不管别的搬不搬） */
 export function movableInto(p: PlayerState, building: PlacedBuilding): string[] {
-    return p.animals.filter((a) => a.housing === "standard" && validateMoveIn(p, a.card, building) === null).map((a) => a.card);
+    return p.animals.filter((a) => a.housing !== building.type && validateMoveIn(p, a.card, building) === null).map((a) => a.card);
 }
 
 /** 这几只一起搬进去行不行（按顺序一只只搬，后面的要算上前面占掉的标记） */
@@ -330,7 +388,7 @@ export function moveInPendingChoice(state: GameState, seat: Seat, building: Plac
 /** 这只动物搬走时能挑的标准饲养区（不止一个才要玩家挑；和别的动物住一起的不翻，没得挑） */
 export function moveOutChoices(p: PlayerState, cardId: string): PlacedBuilding[] {
     const a = p.animals.find((x) => x.card === cardId);
-    if (a === undefined || a.shared) return [];
+    if (a === undefined || a.shared || a.housing !== "standard") return [];
     return flipChoices(p, animalById(cardId)!);
 }
 
@@ -342,9 +400,12 @@ export function moveAnimalIn(state: GameState, seat: Seat, cardId: string, build
     const p = state.players[seat];
     const a = p.animals.find((x) => x.card === cardId)!;
     const card = animalById(cardId)!;
+    const fromStandard = a.housing === "standard";
     a.housing = building.type as Housing;
     a.tokens = specialTokens(card, building.type)!;
-    const flipped = a.shared ? null : flipEnclosureFor(p, card, from); // 和别的动物住一起的没翻过饲养区，也不翻回去
+    delete a.split;
+    // 和别的动物住一起的没翻过饲养区，也不翻回去；从特殊饲养区（爬行馆、水族馆）搬过来的不翻
+    const flipped = a.shared || !fromStandard ? null : flipEnclosureFor(p, card, from);
     delete a.shared;
     events.push({ type: "animalMoved", seat, card: cardId, housing: a.housing, flipped });
 }

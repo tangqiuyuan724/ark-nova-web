@@ -17,7 +17,7 @@
 //  - 主行动做完：结束回合
 import { animalPlayOptions, animalsCount, movableInto, validateMoveInAll } from "./animals.js";
 import { associationTaskCandidates, donationCost, moreAssociationTasks, validateAssociation } from "./association.js";
-import { BUILD_COST_PER_HEX, BUILDABLE_TYPES, BUILDINGS, UNIQUE_BUILDING_OF } from "./buildings.js";
+import { BUILD_COST_PER_HEX, BUILDINGS, buildableTypes, UNIQUE_BUILDING_OF } from "./buildings.js";
 import { cardsTable } from "./cardsAction.js";
 import { clone } from "./clone.js";
 import { combinations } from "./combinations.js";
@@ -220,7 +220,7 @@ export function singleBuildOptions(state: GameState, seat: Seat): BuildSpec[] {
     const strength = strengthOf(state, seat, "build", 0);
     const upgraded = isUpgraded(state, seat, "build");
     const out: BuildSpec[] = [];
-    for (const building of BUILDABLE_TYPES) {
+    for (const building of buildableTypes(state.options.marine)) {
         const info = BUILDINGS[building];
         if (info.size > strength || info.size * BUILD_COST_PER_HEX > p.money) continue;
         if (info.needsBuildII && !upgraded) continue;

@@ -61,9 +61,9 @@ export function createGame(options: SetupOptions, seed: string): GameState {
     let deck: string[];
     [deck, rng] = shuffle(zooDeckCards(options), rng);
     let baseAll: string[];
-    [baseAll, rng] = shuffle(baseProjectCards(), rng);
+    [baseAll, rng] = shuffle(baseProjectCards(options), rng);
     let finals: string[];
-    [finals, rng] = shuffle(finalScoringCards(), rng);
+    [finals, rng] = shuffle(finalScoringCards(options), rng);
 
     // 先手随机，顺时针
     let startSeat: number;

@@ -46,8 +46,9 @@ describe("张数", () => {
         expect(SPONSORS).toHaveLength(82);
         expect(countBySource(SPONSORS)).toEqual({ Base: 64, "Marine World": 16, Promo: 2 });
     });
-    it("保护项目 32 张、终局计分卡 17 张、地图 25 张、行动卡 50 面", () => {
-        expect(PROJECTS).toHaveLength(32);
+    it("保护项目 33 张（E神 32 张 + 海洋世界 133）、终局计分卡 17 张、地图 25 张、行动卡 50 面", () => {
+        expect(PROJECTS).toHaveLength(33);
+        expect(PROJECTS.filter((p) => p.source === "Marine World").map((p) => p.id)).toEqual(["133"]);
         expect(END_GAMES).toHaveLength(17);
         expect(MAPS).toHaveLength(25);
         expect(ACTION_CARDS).toHaveLength(50);

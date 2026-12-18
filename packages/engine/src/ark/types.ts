@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 28;
+export const CONTRACT_VERSION = 29;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -149,8 +149,8 @@ export interface ActionCardState {
     constriction?: boolean;
 }
 
-/** 动物住在哪：标准饲养区，或者三种特殊饲养区之一 */
-export type Housing = "standard" | "pettingZoo" | "reptileHouse" | "largeBirdAviary";
+/** 动物住在哪：标准饲养区，或者特殊饲养区之一（M7-1 多了两种水族馆） */
+export type Housing = "standard" | "pettingZoo" | "reptileHouse" | "largeBirdAviary" | "smallAquarium" | "largeAquarium";
 
 /** 打进动物园的一只动物 */
 export interface PlayedAnimal {
@@ -165,6 +165,11 @@ export interface PlayedAnimal {
      * 标准饲养区里的动物数 = 翻到有动物的饲养区数 + 这种的数；放归野外时它也不翻回去
      */
     shared?: boolean;
+    /**
+     * 海洋世界（M7-1）：大、小水族馆都有时，一只海洋动物的标记可以拆到两个水族馆里。
+     * housing / tokens 是住进去的那个，split 是放不下、挪到另一个水族馆的几个
+     */
+    split?: { housing: Housing; tokens: number };
 }
 
 export interface WorkerState {
@@ -961,6 +966,8 @@ export type GameEvent =
     /** 休息。displayDiscarded：展示区第 1、2 格弃掉的牌（本来就翻开着，大家都看过） */
     | { type: "break"; calledBy: Seat; displayDiscarded: CardId[] }
     | { type: "displayRefilled"; cards: (CardId | null)[] }
+    /** 补展示区翻出带波浪的牌，展示区最下面那张弃掉（海洋世界，M7-1） */
+    | { type: "waveDiscarded"; card: CardId }
     | { type: "xTokenAction"; seat: Seat; card: ActionType }
     /** 机灵、推动挪了一张行动卡（M4-4） */
     | { type: "actionCardMoved"; seat: Seat; card: ActionType; to: 1 | 5; why: string }

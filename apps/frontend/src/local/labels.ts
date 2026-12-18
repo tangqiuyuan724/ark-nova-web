@@ -119,6 +119,8 @@ export const HOUSING_LABEL: Record<Housing, string> = {
     pettingZoo: "萌宠园",
     reptileHouse: "爬行馆",
     largeBirdAviary: "鸟禽馆",
+    smallAquarium: "小水族馆",
+    largeAquarium: "大水族馆",
 };
 
 export const PHASE_LABEL: Record<Phase, string> = {
@@ -140,6 +142,8 @@ const BASIC_BUILDING_LABEL: Record<Exclude<BuildingType, `unique${number}`>, str
     pettingZoo: "萌宠园",
     reptileHouse: "爬行馆",
     largeBirdAviary: "鸟禽馆",
+    smallAquarium: "小水族馆",
+    largeAquarium: "大水族馆",
 };
 
 /** 建筑的名字；独特建筑用那张赞助商牌的名字 */

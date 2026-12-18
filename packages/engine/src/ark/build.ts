@@ -40,6 +40,8 @@ export function applyBuild(state: GameState, seat: Seat, x: number, builds: Buil
 
 function runBuild(state: GameState, seat: Seat, strength: number, builds: BuildSpec[], events: GameEvent[]): RuleError | null {
     if (builds.length === 0) return "nothing-to-do";
+    // 水族馆只有开了海洋世界才能造（M7-1）
+    if (state.options.marine !== true && builds.some((b) => BUILDINGS[b.building]?.marine === true)) return "wrong-choice";
     const upgraded = isUpgraded(state, seat, "build");
     const p = state.players[seat];
     // 工程师（217，M5-3）：多造 1 个和这次某个一样的建筑（特殊饲养区除外），照常付钱，不占强度、不算建造 I 的那 1 个

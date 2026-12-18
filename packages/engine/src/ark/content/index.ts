@@ -16,6 +16,7 @@ import type {
     MapBoard,
     ProjectCard,
     SponsorCard,
+    Tag,
 } from "./types.js";
 
 export * from "./types.js";
@@ -27,7 +28,30 @@ for (const [id, fix] of Object.entries({ "256": { appeal: 4 }, "261": { appeal: 
     const c = SPONSORS.find((x) => x.id === id);
     if (c) Object.assign(c, fix);
 }
-export const PROJECTS = projectsJson as ProjectCard[];
+/**
+ * 海洋世界的保护项目（M7-0）：E神的数据里没有，照网上找到的录（《实现计划-M7-海洋世界》2.1 节）。
+ * 133 海洋动物：基础项目、收集类，和 108～112 一样，三档 5 / 4 / 2 个图标给 5 / 4 / 2 保护点
+ */
+const tiers = (tag: Tag, rows: [number, number][]): ProjectCard["slots"] =>
+    rows.map(([need, cp], i) => ({ position: i + 1, bonuses: [{ bonusType: "Conservation Point", bonusRequirement: tag, bonusValue: cp }], indicator: need }) as ProjectCard["slots"][number]);
+const MARINE_PROJECTS: ProjectCard[] = [
+    {
+        id: "133",
+        name: "SEA ANIMALS",
+        nameKey: "SEA ANIMALS",
+        type: "Base",
+        tag: "seaAnimal",
+        slots: tiers("seaAnimal", [
+            [5, 5],
+            [4, 4],
+            [2, 2],
+        ]),
+        placeBonuses: [],
+        description: { effectType: "conservation", effectDesc: "project.desc_112" },
+        source: "Marine World",
+    } as ProjectCard,
+];
+export const PROJECTS = [...(projectsJson as ProjectCard[]), ...MARINE_PROJECTS];
 export const END_GAMES = endgamesJson as EndGameCard[];
 export const MAPS = mapsJson as MapBoard[];
 export const ACTION_CARDS = actionCardsJson as ActionCard[];

@@ -14,11 +14,12 @@ export function StartScreen() {
     const [names, setNames] = useState<string[]>([...DEFAULT_NAMES]);
     const [seed, setSeed] = useState(randomSeed);
     const [mapSetup, setMapSetup] = useState(DEFAULT_MAP_SETUP);
+    const [marine, setMarine] = useState(false);
     const saved = savedGame();
 
     const start = () => {
         const list = names.slice(0, count).map((n, i) => n.trim() || DEFAULT_NAMES[i]);
-        newGame({ playerCount: count, names: list, seed: seed.trim() || randomSeed(), maps: mapOptions(mapSetup) });
+        newGame({ playerCount: count, names: list, seed: seed.trim() || randomSeed(), maps: mapOptions(mapSetup), ...(marine ? { marine: true } : {}) });
     };
 
     return (
@@ -80,6 +81,14 @@ export function StartScreen() {
                 <div className="lp-field">
                     <span className="lp-field-label">地图</span>
                     <MapChooser setup={mapSetup} onChange={setMapSetup} />
+                </div>
+
+                <div className="lp-field">
+                    <span className="lp-field-label">扩展</span>
+                    <label className="lp-check">
+                        <input type="checkbox" checked={marine} onChange={(e) => setMarine(e.target.checked)} />
+                        海洋世界
+                    </label>
                 </div>
 
                 <div className="lp-field">

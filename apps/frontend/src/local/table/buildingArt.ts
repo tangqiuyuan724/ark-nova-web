@@ -39,6 +39,9 @@ const TERRAIN = {
 
 /** 独特建筑：铺什么地形、第一格贴哪个图标 */
 const UNIQUE: Record<string, { terrain: keyof typeof TERRAIN; icon: Cell }> = {
+    // 海洋世界的水族馆（M7-1）：图集里没有，铺水、第一格贴水族馆赞助商的图标
+    smallAquarium: { terrain: "water", icon: [8, -2] },
+    largeAquarium: { terrain: "water", icon: [8, -2] },
     unique243: { terrain: "sand", icon: [1, 4] }, // 狐獴窝
     unique244: { terrain: "water", icon: [7, -3] }, // 企鹅馆
     unique245: { terrain: "water", icon: [8, -2] }, // 水族馆
@@ -119,4 +122,10 @@ export function artFor(type: BuildingType, hexes: readonly HexId[], occupied: bo
 /** 板块在图集里的那几格（没有动物的那面；放建筑小窗里画建筑的样子用，12-17 22:36）；图集里没有的返回 null */
 export function atlasCells(type: BuildingType): readonly Cell[] | null {
     return TILES[type]?.empty ?? null;
+}
+
+/** 铺地形加图标的建筑（独特建筑、水族馆）：放建筑小窗里画样子用；不是这种的返回 null */
+export function tiledArt(type: BuildingType): { terrain: Cell; icon: Cell } | null {
+    const u = UNIQUE[type];
+    return u ? { terrain: TERRAIN[u.terrain], icon: u.icon } : null;
 }
