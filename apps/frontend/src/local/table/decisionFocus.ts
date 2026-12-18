@@ -113,6 +113,7 @@ export function decisionShort(d: Decision): string {
         case "incomeEffects":
             return "休息收入";
         case "sponsorEffects":
+        case "projectEffects":
             return `「${cardName(d.card)}」`;
         case "laterReputation":
             return `${d.why}的声望 +${d.amount}`;

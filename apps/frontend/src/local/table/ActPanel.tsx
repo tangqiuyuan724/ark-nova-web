@@ -66,7 +66,7 @@ import {
 } from "./actMode";
 import { ACTION_ICON, CardTokens, Ico } from "./Icon";
 import { EffectOrder } from "./effectStage";
-import { IncomeItemText } from "./effectText";
+import { IncomeItemText, ProjectItemText } from "./effectText";
 import { abilityDecision, abilityMove, pickedMove, skipMove, type AbilityAct } from "./abilityMode";
 import { FloatWindow } from "./FloatWindow";
 import {
@@ -718,6 +718,26 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                         <Ico name="action-sponsors" size={24} />「{cardName(d.card)}」
                     </Title>
                     <EffectOrder items={d.items} order={undefined} card={d.card} seat={m.seat} always onClick={(item) => sendChecked(state, m.seat, { t: "decide", id: d.id, choice: { kind: "sponsorEffect", item } })} />
+                </>
+            );
+        }
+        case "projectEffects": {
+            // 刚支持的保护项目还没拿的几样：点哪样马上拿哪样，只剩一样自动拿（12-18 14:31）
+            if (d?.kind !== "projectEffects") return null;
+            return (
+                <>
+                    <Title>
+                        <Ico name="action-association" size={24} />「{cardName(d.card)}」
+                    </Title>
+                    <EffectOrder
+                        items={d.items}
+                        order={undefined}
+                        card={d.card}
+                        seat={m.seat}
+                        always
+                        render={(item) => <ProjectItemText state={state} seat={m.seat} card={d.card} slot={d.slot} token={d.token} item={item} />}
+                        onClick={(item) => sendChecked(state, m.seat, { t: "decide", id: d.id, choice: { kind: "projectEffect", item } })}
+                    />
                 </>
             );
         }

@@ -1,6 +1,6 @@
 // 先后那一排、休息收入那一排的按钮上写具体效果，括号里写是哪张牌（12-18 12:17）。
 // 拿多少用引擎在拷贝上试做一遍算出来（engine 的 preview.ts），和真结算一样
-import { abilityLabel, isAbilityDecision, previewIncomeItem, previewPlayItem, zooMap, type Decision, type EffectPreview, type GameState, type Seat } from "@ark/engine";
+import { abilityLabel, isAbilityDecision, MIGRATION_CP, previewIncomeItem, previewPlayItem, projectById, RELEASE_PLAY_REPUTATION, zooMap, type Decision, type EffectPreview, type GameState, type Seat } from "@ark/engine";
 import type { ReactNode } from "react";
 
 import { useLocalGame } from "../localGame";
@@ -79,3 +79,28 @@ export function IncomeItemText({ state, seat, item }: { state: GameState; seat: 
         </>
     );
 }
+
+/** 支持保护项目时那一排的一样（12-18 14:31）：那一档的奖励、地图左边标记的奖励、打出放归野外项目的声望、迁徙记录的保护点 */
+export function ProjectItemText({ state, seat, card, slot, token, item }: { state: GameState; seat: Seat; card: string; slot: number; token: number; item: string }) {
+    if (item === "token") return <span className="et-parts">{MAP_BONUS_LABEL[zooMap(state.players[seat].map).leftSide[token].bonus]}<span className="et-src">（地图左边）</span></span>;
+    if (item === "play")
+        return (
+            <>
+                <Ico name="reputation" size={18} n={`+${RELEASE_PLAY_REPUTATION}`} />
+                <span className="et-src">（打出放归野外项目）</span>
+            </>
+        );
+    if (item === "migration")
+        return (
+            <>
+                <Ico name="conservation" size={18} n={`+${MIGRATION_CP}`} />
+                <span className="et-src">（{cardName("224")}）</span>
+            </>
+        );
+    const b = projectById(card)?.slots[slot]?.bonuses[Number(item.slice("bonus:".length))];
+    if (!b) return <>{item}</>;
+    return <Ico name={b.bonusType === "Conservation Point" ? "conservation" : "reputation"} size={18} n={`+${b.bonusValue}`} />;
+}
+
+/** 摆着等点先后时每一样怎么写（assocMode 是 .ts，在这里造好给它） */
+export const projectItemRender = (state: GameState, seat: Seat, card: string, slot: number, token: number) => (item: string) => <ProjectItemText state={state} seat={seat} card={card} slot={slot} token={token} item={item} />;

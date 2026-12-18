@@ -169,6 +169,8 @@ function choice(c: DecisionChoice): string {
             return "先结算收入的这一样";
         case "sponsorEffect":
             return "接着结算";
+        case "projectEffect":
+            return "接着拿";
         case "placeBuilding":
             return c.building === undefined || c.hexes === undefined ? "不放了" : `免费放${buildingLabel(c.building)} ${hexes(c.hexes)}`;
         case "takeBaseProject":

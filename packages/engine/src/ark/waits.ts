@@ -31,7 +31,7 @@ export function decisionWait(state: GameState, d: Decision): DecisionWait | null
     if (d.kind === "playAnimal" && others.some((x) => tierOf(x) === 0 && x.kind !== "discardFinalScoring")) return "actionNotDone";
     // 上一样带出来的决定（排在它前面的）做完才点下一样（12-18 00:53）；赞助商、休息收入的那一排也是（12-18 13:23）
     if (d.kind === "animalEffects" && state.pending.slice(0, state.pending.indexOf(d)).some((x) => x.seat === d.seat && tierOf(x) === 0)) return "ability";
-    if ((d.kind === "sponsorEffects" || d.kind === "incomeEffects") && state.pending.slice(0, state.pending.indexOf(d)).some((x) => x.seat === d.seat && tierOf(x) === 0)) return "broughtOut";
+    if ((d.kind === "sponsorEffects" || d.kind === "incomeEffects" || d.kind === "projectEffects") && state.pending.slice(0, state.pending.indexOf(d)).some((x) => x.seat === d.seat && tierOf(x) === 0)) return "broughtOut";
     // 协会 II 接着做：这次任务带出来的决定（保护点奖励、地图左边标记的免费饲养区、拿大学……）都答完才能接着做（12-17 22:02）
     if (d.kind === "moreAssociation" && others.some((x) => tierOf(x) === 0)) return "associationEffects";
     // 赞助商 II 再打一张：刚打出那张带出来的效果都做完（包括机灵这种"做完以后"的挪卡）才决定接着打还是结束（12-18 11:15）

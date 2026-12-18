@@ -195,6 +195,7 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     animalEffects: "刚打出的动物：接着结算哪一样",
     incomeEffects: "休息收入：先结算哪一样",
     sponsorEffects: "刚打出的赞助商：接着结算哪一样",
+    projectEffects: "刚支持的保护项目：接着拿哪一样",
     moveActionCard: "挪一张行动卡",
     extraAction: "再做一个行动",
     pickPlayer: "挑一个人",

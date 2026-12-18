@@ -4,12 +4,13 @@
 //    自己的赞助商牌被它的图标触发的，玩家一个个点，点到只剩一样就打出去
 // 一排按钮只展示效果，不标序号（12-17 23:37）
 import { abilityLabel, animalById, inOrder, sponsorById, type Seat } from "@ark/engine";
+import type { ReactNode } from "react";
 import { create } from "zustand";
 
 import { cardName } from "../labels";
 import { useLocalGame } from "../localGame";
 import { PlayItemText, visibleItems } from "./effectText";
-import { Ico } from "./Icon";
+import { Ico, type IconName } from "./Icon";
 
 export interface EffectStage {
     seat: Seat;
@@ -17,16 +18,20 @@ export interface EffectStage {
     items: string[];
     /** 发出去：first 是点的那一样，马上结算它，剩下的引擎排成"接着结算哪一样"（12-18 13:10）；不写是按默认顺序全结算 */
     send(first?: string): boolean;
+    /** 保护项目（12-18 14:31）：标题图标、每一样怎么写、退回去的按钮上写什么；不写是赞助商的 */
+    icon?: IconName;
+    render?: (item: string) => ReactNode;
+    back?: string;
 }
 
 export const useEffectStage = create<{ stage: EffectStage | null }>(() => ({ stage: null }));
 export const clearStage = () => useEffectStage.setState({ stage: null });
 
 /** 只有一样就直接发出去；好几样先摆着等玩家点 */
-export function stageOrSend(seat: Seat, card: string, items: string[], send: (first?: string) => boolean): boolean {
+export function stageOrSend(seat: Seat, card: string, items: string[], send: (first?: string) => boolean, extra: Pick<EffectStage, "icon" | "render" | "back"> = {}): boolean {
     const state = useLocalGame.getState().state;
     if ((state ? visibleItems(state, seat, card, items) : items).length < 2) return send();
-    useEffectStage.setState({ stage: { seat, card, items, send } });
+    useEffectStage.setState({ stage: { seat, card, items, send, ...extra } });
     return true;
 }
 
@@ -61,6 +66,7 @@ export function EffectOrder({
     onClick,
     seat,
     always,
+    render,
 }: {
     items: string[];
     order: string[] | undefined;
@@ -69,6 +75,8 @@ export function EffectOrder({
     seat?: Seat;
     /** 引擎排的"接着结算哪一样"的决定：只剩一样能点也要出按钮（拿不到东西的不列，剩下的总要点一下） */
     always?: boolean;
+    /** 每一样怎么写（保护项目用）；不写是 EffectLabel */
+    render?: (item: string) => ReactNode;
 }) {
     const state = useLocalGame((s) => s.state);
     const shown = state ? visibleItems(state, seat ?? state.turn ?? 0, card, items) : items;
@@ -78,7 +86,7 @@ export function EffectOrder({
         <div className="zt-options zt-order" aria-label="先后">
             {inOrder(order, shown).map((item) => (
                 <button key={item} type="button" className={`zt-pick${chosen.includes(item) ? " on" : ""}`} aria-pressed={chosen.includes(item)} disabled={chosen.includes(item)} onClick={() => onClick(item)}>
-                    <EffectLabel item={item} card={card} seat={seat} />
+                    {render ? render(item) : <EffectLabel item={item} card={card} seat={seat} />}
                 </button>
             ))}
         </div>
@@ -90,12 +98,12 @@ export function StagedEffects({ stage }: { stage: EffectStage }) {
     return (
         <>
             <p className="zt-title">
-                <Ico name="action-sponsors" size={24} />「{cardName(stage.card)}」
+                <Ico name={stage.icon ?? "action-sponsors"} size={24} />「{cardName(stage.card)}」
             </p>
-            <EffectOrder items={stage.items} order={undefined} card={stage.card} onClick={chooseStaged} seat={stage.seat} />
+            <EffectOrder items={stage.items} order={undefined} card={stage.card} onClick={chooseStaged} seat={stage.seat} render={stage.render} />
             <div className="zt-row">
                 <button className="lp-btn" onClick={clearStage}>
-                    换一张
+                    {stage.back ?? "换一张"}
                 </button>
             </div>
         </>

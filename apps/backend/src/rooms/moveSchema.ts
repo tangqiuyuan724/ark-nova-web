@@ -53,7 +53,7 @@ const AssociationTask = z.discriminatedUnion("task", [
             token: Small(0, 6),
             release: Id.optional(),
             order: Order.optional(),
-            wildcard: Id.optional(), enclosure: Hex.optional(),
+            wildcard: Id.optional(), enclosure: Hex.optional(), first: z.string().max(20).optional(),
         }),
     }),
 ]);
@@ -79,6 +79,7 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("laterReputation") }),
     z.strictObject({ kind: z.literal("incomeEffect"), item: z.string().max(20) }),
     z.strictObject({ kind: z.literal("sponsorEffect"), item: z.string().max(20) }),
+    z.strictObject({ kind: z.literal("projectEffect"), item: z.string().max(20) }),
     z.strictObject({ kind: z.literal("freeEnclosure"), hexes: Hexes.nullable() }),
     z.strictObject({ kind: z.literal("playSponsor"), play: SponsorPlay.nullable() }),
     z.strictObject({ kind: z.literal("manualDone") }),

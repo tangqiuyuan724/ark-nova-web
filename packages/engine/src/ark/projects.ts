@@ -17,7 +17,7 @@ import { zooMap } from "./content/maps/index.js";
 import { CONTINENT_TAGS, projectIconCount } from "./icons.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { MIGRATION_CP, owns, WILDCARD_SPONSORS } from "./effects/sponsors/rules.js";
-import type { GameEvent, GameState, PlayerState, ProjectState, ProjectSupport, RuleError, Seat } from "./types.js";
+import type { CardId, GameEvent, GameState, PlayerState, ProjectState, ProjectSupport, RuleError, Seat } from "./types.js";
 
 /** 场上的项目（上方 + 下方基础项目）里找这张 */
 export function projectOnBoard(state: GameState, card: string): ProjectState | undefined {
@@ -44,6 +44,7 @@ export function validateSupport(state: GameState, seat: Seat, s: ProjectSupport,
 
     if (!Number.isInteger(s.slot) || s.slot < 0 || s.slot >= card.slots.length) return "wrong-choice";
     if (checkOrder(s.order, projectEffectItems(card, s.slot)) !== null) return "wrong-choice";
+    if (s.first !== undefined && (s.order !== undefined || !projectSupportItems(p, card, s).includes(s.first))) return "wrong-choice";
     if (s.wildcard !== undefined) {
         if (card.type !== "Base" || !(WILDCARD_SPONSORS as readonly string[]).includes(s.wildcard) || !owns(p, s.wildcard)) return "wrong-choice";
         if ((p.sponsorTokens?.[s.wildcard] ?? 0) < 1) return "wrong-choice";
@@ -99,7 +100,9 @@ export function checkCondition(p: PlayerState, card: ProjectCard, s: ProjectSupp
 export function supportProject(state: GameState, seat: Seat, s: ProjectSupport, events: GameEvent[]) {
     const p = state.players[seat];
     const card = projectById(s.card)!;
-    let target = s.from === "board" ? projectOnBoard(state, s.card)! : playNewProject(state, seat, s, card, events);
+    // 点一样拿一样（12-18 14:31）：打出放归野外项目的 +声望、迁徙记录的 +1 保护点也进那一排，这里先不拿
+    const stepwise = s.first !== undefined;
+    let target = s.from === "board" ? projectOnBoard(state, s.card)! : playNewProject(state, seat, s, card, events, stepwise);
 
     target.tokens[s.slot] = seat;
     p.leftTaken.push(s.token);
@@ -111,19 +114,39 @@ export function supportProject(state: GameState, seat: Seat, s: ProjectSupport, 
         events.push({ type: "sponsorTokenUsed", seat, card: s.wildcard });
     }
     // 迁徙记录（224）：支持放归野外 +1 保护点（M5-3）
-    if (card.type === "Release" && owns(p, "224")) gainConservation(state, seat, MIGRATION_CP, "赞助商 224", events);
+    if (!stepwise && card.type === "Release" && owns(p, "224")) gainConservation(state, seat, MIGRATION_CP, "赞助商 224", events);
 
+    if (stepwise) {
+        const items = projectSupportItems(p, card, s);
+        runProjectItems(state, seat, s.card, s.slot, s.token, [s.first!], events);
+        continueProjectEffects(state, seat, s.card, s.slot, s.token, items.filter((i) => i !== s.first), events);
+        return;
+    }
     // 那一档的奖励、地图左边标记的奖励按自己挑的顺序拿（12-17 22:46）
-    const why = `保护项目 ${s.card}`;
-    const bonuses = card.slots[s.slot].bonuses;
-    for (const item of inOrder(s.order, projectEffectItems(card, s.slot))) {
-        if (item === "token") takeMapBonus(state, seat, zooMap(p.map).leftSide[s.token].bonus, "地图左边的奖励", events);
+    runProjectItems(state, seat, s.card, s.slot, s.token, inOrder(s.order, projectEffectItems(card, s.slot)), events);
+}
+
+/** 按顺序拿这几样："bonus:N" 那一档的奖励、"token" 地图左边标记的奖励、"play" 打出放归野外项目的声望、"migration" 迁徙记录的保护点 */
+export function runProjectItems(state: GameState, seat: Seat, cardId: CardId, slot: number, token: number, items: readonly string[], events: GameEvent[]) {
+    const p = state.players[seat];
+    const card = projectById(cardId)!;
+    const why = `保护项目 ${cardId}`;
+    for (const item of items) {
+        if (item === "token") takeMapBonus(state, seat, zooMap(p.map).leftSide[token].bonus, "地图左边的奖励", events);
+        else if (item === "play") gainReputation(state, seat, RELEASE_PLAY_REPUTATION, "打出放归野外项目", events);
+        else if (item === "migration") gainConservation(state, seat, MIGRATION_CP, "赞助商 224", events);
         else {
-            const b = bonuses[Number(item.slice("bonus:".length))];
+            const b = card.slots[slot].bonuses[Number(item.slice("bonus:".length))];
             if (b.bonusType === "Conservation Point") gainConservation(state, seat, b.bonusValue, why, events);
             else gainReputation(state, seat, b.bonusValue, why, events);
         }
     }
+}
+
+/** 还剩的几样：只剩一样直接拿，好几样排成决定等玩家点（12-18 14:31） */
+export function continueProjectEffects(state: GameState, seat: Seat, card: CardId, slot: number, token: number, rest: string[], events: GameEvent[]) {
+    if (rest.length === 1) runProjectItems(state, seat, card, slot, token, rest, events);
+    else if (rest.length > 1) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "projectEffects", card, slot, token, items: rest });
 }
 
 /** 支持这一档时拿的几样（按默认顺序）：那一档的每个奖励、地图左边标记的奖励 */
@@ -131,8 +154,16 @@ export function projectEffectItems(card: ProjectCard, slot: number): string[] {
     return [...(card.slots[slot]?.bonuses ?? []).map((_, i) => `bonus:${i}`), "token"];
 }
 
+/** 一样一样点时的那一排（12-18 14:31）：再加上新打出的放归野外项目的声望、迁徙记录的保护点 */
+export function projectSupportItems(p: PlayerState, card: ProjectCard, s: Pick<ProjectSupport, "slot" | "from">): string[] {
+    const items = projectEffectItems(card, s.slot);
+    if (card.type === "Release" && s.from !== "board") items.push("play");
+    if (card.type === "Release" && owns(p, "224")) items.push("migration");
+    return items;
+}
+
 /** 从手牌或展示区打出一张新项目牌，放到协会板上方最左边；挤掉最右边那张 */
-function playNewProject(state: GameState, seat: Seat, s: ProjectSupport, card: ProjectCard, events: GameEvent[]): ProjectState {
+function playNewProject(state: GameState, seat: Seat, s: ProjectSupport, card: ProjectCard, events: GameEvent[], deferReputation = false): ProjectState {
     const p = state.players[seat];
     const b = state.board;
     let cost = 0;
@@ -153,7 +184,7 @@ function playNewProject(state: GameState, seat: Seat, s: ProjectSupport, card: P
         b.discard.push(discarded);
     }
     events.push({ type: "projectPlayed", seat, card: s.card, from, cost, discarded });
-    if (card.type === "Release") gainReputation(state, seat, RELEASE_PLAY_REPUTATION, "打出放归野外项目", events);
+    if (card.type === "Release" && !deferReputation) gainReputation(state, seat, RELEASE_PLAY_REPUTATION, "打出放归野外项目", events);
     return placed;
 }
 

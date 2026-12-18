@@ -79,6 +79,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "animalEffects":
         case "incomeEffects":
         case "sponsorEffects":
+        case "projectEffects":
         case "playSponsor":
         case "moreAssociation":
         case "manual":

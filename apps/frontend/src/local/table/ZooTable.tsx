@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { send } from "../localGame";
 import { animalOptions, clearAct, modeForDecision, placeAnimal, setAct, TABLE_DECISIONS, useAct } from "./actMode";
+import { clearStage, useEffectStage } from "./effectStage";
 import { useCardControls } from "./cardControls";
 import { MAP_BONUS_LABEL } from "../labels";
 import { releaseEnclosures, setDraft } from "./assocMode";
@@ -89,6 +90,8 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         if (p !== null && (p.seat !== actor || (p.kind === "build" && validateMainAction(state, p.seat, 0, "build") !== null))) clearPlace();
         const a = useAct.getState().mode;
         if (a !== null && a.seat !== actor) clearAct();
+        const st = useEffectStage.getState().stage;
+        if (st !== null && st.seat !== actor) clearStage();
         // 主行动的模式（协会刚开始时 decision 是 null，也算）：主行动做过了就退出
         const mainMode = a !== null && (!("decision" in a) || (a.kind === "association" && a.decision === null));
         const card = a && (a.kind === "animals" || a.kind === "cards" || a.kind === "sponsors" || a.kind === "association") ? a.kind : undefined;

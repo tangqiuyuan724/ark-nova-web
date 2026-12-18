@@ -12,6 +12,7 @@ import {
     isUpgraded,
     moreAssociationTasks,
     projectById,
+    projectSupportItems,
     reputationRange,
     strengthOf,
     validateMove,
@@ -29,6 +30,9 @@ import {
 } from "@ark/engine";
 
 import { send } from "../localGame";
+import { sendChecked } from "./confirm";
+import { clearStage, stageOrSend } from "./effectStage";
+import { projectItemRender } from "./effectText";
 import { clearAct, inHypnosis, setAct, useAct, type ActMode, type SupportDraft } from "./actMode";
 
 export type AssocAct = Extract<ActMode, { kind: "association" }>;
@@ -69,7 +73,7 @@ export function draftTask(d: SupportDraft | null, state?: GameState, seat?: Seat
 
 /** 做这一项的指令：行动刚开始是协会行动本身；II 面接着做是回答"接着做"的决定 */
 export function taskMove(m: AssocAct, t0: AssociationTask): Move {
-    const t: AssociationTask = m.tokenFirst && t0.task === "project" ? { ...t0, support: { ...t0.support, order: ["token"] } } : t0;
+    const t: AssociationTask = m.tokenFirst && t0.task === "project" && t0.support.first === undefined ? { ...t0, support: { ...t0.support, order: ["token"] } } : t0;
     if (m.decision !== null) return { t: "decide", id: m.decision, choice: { kind: "moreAssociation", task: t } };
     return { t: "association", x: m.x, tasks: [t], ...(m.hypnosis ? { hypnosis: true } : {}) };
 }
@@ -231,9 +235,32 @@ export function pickProject(state: GameState, card: string, from: SupportDraft["
     setDraftAndMaybeGo(state, { ...m, draft: autoRelease(state, m.seat, draft) });
 }
 
-/** 换上挑到一半的项目；挑齐了马上做 */
+/**
+ * 换上挑到一半的项目；挑齐了马上做。
+ * 要拿的有好几样（那一档的奖励、地图左边标记的奖励、打出放归野外项目的声望……）：先摆出那一排，点哪样先拿哪样（12-18 14:31）
+ */
 function setDraftAndMaybeGo(state: GameState, m: AssocAct) {
     const t = draftTask(m.draft, state, m.seat);
+    if (t !== null && t.task === "project" && validateMove(state, m.seat, taskMove(m, t)) === null) {
+        const s = t.support;
+        const items = projectSupportItems(state.players[m.seat], projectById(s.card)!, s);
+        setAct(m);
+        stageOrSend(
+            m.seat,
+            s.card,
+            items,
+            (first) => {
+                const task: AssociationTask = first === undefined ? t : { task: "project", support: { ...s, first } };
+                return sendChecked(state, m.seat, taskMove(m, task), () => {
+                    clearStage();
+                    if (m.decision === null) clearAct();
+                    else setAct({ ...m, draft: null });
+                });
+            },
+            { icon: "action-association", render: projectItemRender(state, m.seat, s.card, s.slot, s.token), back: "换一档" },
+        );
+        return;
+    }
     if (t !== null && validateMove(state, m.seat, taskMove(m, t)) === null) {
         setAct({ ...m, draft: null });
         doTask(state, t);

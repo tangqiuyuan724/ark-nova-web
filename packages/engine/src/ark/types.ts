@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 27;
+export const CONTRACT_VERSION = 28;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -68,6 +68,8 @@ export interface SetupOptions {
     chooseMaps?: boolean;
     /** 加入推广牌（水豚等），默认不加 */
     promo?: boolean;
+    /** 海洋世界扩展（M7），默认不加 */
+    marine?: boolean;
 }
 
 export type Phase =
@@ -417,6 +419,16 @@ export type Decision =
           card: CardId;
           items: string[];
       }
+    | {
+          id: string;
+          seat: Seat;
+          /** 刚支持的保护项目还没拿的几样（12-18 14:31）：点一样拿一样 */
+          kind: "projectEffects";
+          card: CardId;
+          slot: number;
+          token: number;
+          items: string[];
+      }
     // ---------- 动物能力排出来的决定（M4-2）。card、keyword、value：哪只动物的哪个能力（日志、面板标题用） ----------
     | (AbilitySource & {
           id: string;
@@ -667,6 +679,11 @@ export interface ProjectSupport {
     order?: string[];
     /** 支持基础项目时拿掉哪张赞助商牌（全球繁育计划 215 / 育种计划 218）上的 1 个标记，当任一图标（M5-3） */
     wildcard?: CardId;
+    /**
+     * 先拿哪一样（12-18 14:31：点一样马上拿一样），剩下的排成"接着拿哪一样"的决定；和 order 二选一。
+     * 写了它，打出放归野外项目的 +声望（"play"）、迁徙记录的 +1 保护点（"migration"）也在这一排里
+     */
+    first?: string;
 }
 
 /** 打一张赞助商牌：哪张、从哪来（手牌 / 展示区第几格）；带独特建筑的写上放哪几格 */
@@ -832,6 +849,8 @@ export type DecisionChoice =
     | { kind: "incomeEffect"; item: string }
     /** 刚打出的赞助商接着结算哪一样 */
     | { kind: "sponsorEffect"; item: string }
+    /** 刚支持的保护项目接着拿哪一样 */
+    | { kind: "projectEffect"; item: string }
     /** 姿态、炫耀：放哪种、哪几格；都不写是不放了 */
     | { kind: "placeBuilding"; building?: BuildingType; hexes?: HexId[] }
     /** 执着：拿哪张基础保护项目；null 是不拿 */

@@ -15,6 +15,7 @@ import { gainMoney, gainReputation } from "./resources.js";
 import { takeBonusTile } from "./tiles.js";
 import { CONSERVATION_TILE_MONEY } from "./tracks.js";
 import type { ContinentTag } from "./content/index.js";
+import { continueProjectEffects, runProjectItems } from "./projects.js";
 import { continueSponsorEffects, playSponsor, runSponsorItems, validateSponsorPlay } from "./sponsors.js";
 import { sponsorById } from "./content/index.js";
 import { refillDisplay } from "./display.js";
@@ -132,6 +133,9 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
         case "sponsorEffects":
             if (choice.kind !== "sponsorEffect") return "wrong-choice";
             return d.items.includes(choice.item) ? null : "wrong-choice";
+        case "projectEffects":
+            if (choice.kind !== "projectEffect") return "wrong-choice";
+            return d.items.includes(choice.item) ? null : "wrong-choice";
         case "animalEffects":
             if (choice.kind !== "animalEffect") return "wrong-choice";
             return d.items.includes(choice.item) ? null : "wrong-choice";
@@ -191,6 +195,14 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         const before = state.pending.length;
         runSponsorItems(state, seat, d.card, [choice.item], events);
         continueSponsorEffects(state, seat, d.card, d.items.filter((i) => i !== choice.item), events);
+        state.pending.splice(at, 0, ...state.pending.splice(before));
+        return afterDecide(state, events);
+    }
+    if (d.kind === "projectEffects" && choice.kind === "projectEffect") {
+        // 刚支持的保护项目（12-18 14:31）：拿点的这一样；它带出来的决定（地图左边的免费饲养区这些）和剩下的放回原来的位置
+        const before = state.pending.length;
+        runProjectItems(state, seat, d.card, d.slot, d.token, [choice.item], events);
+        continueProjectEffects(state, seat, d.card, d.slot, d.token, d.items.filter((i) => i !== choice.item), events);
         state.pending.splice(at, 0, ...state.pending.splice(before));
         return afterDecide(state, events);
     }
