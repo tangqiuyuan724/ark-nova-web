@@ -84,3 +84,21 @@ describe("动物 II 强度 5 先开始（12-18 02:08）", () => {
         expect(t.state.pending.filter((x) => x.seat === me)).toEqual([]);
     });
 });
+
+describe("打动物要等别的带出来的（12-18 11:18）", () => {
+    it("动物 II 强度 5 先 +1 声望碰到声望轨的「抽 1 张」：抽完才能挑动物", () => {
+        const s = started(2, "steps-rep-bonus");
+        const me = s.turn!;
+        putCard(s, me, "cards", 0, true); // 卡牌卡升级了声望才能过 9
+        putCard(s, me, "animals", 4, true);
+        // 声望从 9 加到 10（10 格是抽 1 张，声望轨的奖励）
+        s.players[me].reputation = 9;
+        const r = go(s, me, { t: "animals", x: 0 });
+        const draw = r.state.pending.find((x) => x.seat === me && x.kind === "drawCards");
+        const play = r.state.pending.find((x) => x.seat === me && x.kind === "playAnimal")!;
+        expect(draw).toBeDefined();
+        expect(decisionWait(r.state, play)).toBe("actionNotDone");
+        const ans = getLegalMoves(r.state, me).filter((m) => m.t === "decide");
+        expect(ans.every((m) => m.t === "decide" && m.id === draw!.id)).toBe(true);
+    });
+});

@@ -47,7 +47,7 @@ describe("先做哪个", () => {
         const s = started("focus-a");
         const seat = s.turn!;
         const ds: Decision[] = [
-            { id: "d1", seat, kind: "playAnimal", remaining: 1 } as Decision,
+            { id: "d1", seat, kind: "upgradeAction" },
             { id: "d2", seat, kind: "freeEnclosure", size: 2 },
             { id: "d3", seat, kind: "conservationTile", space: 5 } as Decision,
         ];

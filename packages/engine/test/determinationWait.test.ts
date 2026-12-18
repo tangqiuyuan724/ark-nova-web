@@ -27,3 +27,31 @@ describe("果断最后做", () => {
         expect(decisionWait(s, find(s))).toBe(null);
     });
 });
+
+describe("赞助商 II 再打一张（12-18 11:15）", () => {
+    it("刚打出的赞助商带出机灵：先挪卡，再决定接着打还是结束", () => {
+        const s = started(2, "ps-wait");
+        const me = s.turn!;
+        s.pending.push({ id: "dps", seat: me, kind: "playSponsor", budget: 2 }, { id: "dc", seat: me, kind: "moveActionCard", cards: [...ACTION_TYPES], to: [1], card: "214", keyword: "CLEVER" });
+        expect(decisionWait(s, s.pending.find((d) => d.id === "dps")!)).toBe("actionNotDone");
+        expect(decisionWait(s, s.pending.find((d) => d.id === "dc")!)).toBe(null);
+        s.pending = s.pending.filter((d) => d.id !== "dc");
+        expect(decisionWait(s, s.pending.find((d) => d.id === "dps")!)).toBe(null);
+    });
+
+    it("赞助商卡上有乘数标记：挪卡、再打一张、再做一次不会互相卡住", () => {
+        const s = started(2, "ps-wait-2");
+        const me = s.turn!;
+        s.pending.push(
+            { id: "dps", seat: me, kind: "playSponsor", budget: 2 },
+            { id: "dc", seat: me, kind: "moveActionCard", cards: [...ACTION_TYPES], to: [1], card: "214", keyword: "CLEVER" },
+            { id: "dm", seat: me, kind: "extraAction", cards: ["sponsors"], xToken: false, remaining: 1, xUsed: false },
+        );
+        const wait = (id: string) => decisionWait(s, s.pending.find((d) => d.id === id)!);
+        expect([wait("dc"), wait("dps"), wait("dm")]).toEqual([null, "actionNotDone", "actionNotDone"]);
+        s.pending = s.pending.filter((d) => d.id !== "dc");
+        expect([wait("dps"), wait("dm")]).toEqual([null, "actionNotDone"]);
+        s.pending = s.pending.filter((d) => d.id !== "dps");
+        expect(wait("dm")).toBe(null);
+    });
+});
