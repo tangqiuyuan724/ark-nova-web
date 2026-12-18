@@ -1,9 +1,11 @@
 // 海洋世界的能力要选的（M7-2）：一种决定 "marine"，按 keyword 分开做。选项都是字符串（marine.ts 的 marineOptions）
 import { animalById } from "../../../content/index.js";
 import { BUILD_COST_PER_HEX, BUILDINGS } from "../../../buildings.js";
-import { gainAppeal, gainMoney, gainReputation, gainXTokens } from "../../../resources.js";
+import { gainAppeal, gainConservation, gainMoney, gainReputation, gainXTokens } from "../../../resources.js";
+import { donate } from "../../../association.js";
+import type { AnimalCard } from "../../../content/index.js";
 import type { AssociationTaskType, DecisionChoice, GameEvent, GameState, Seat } from "../../../types.js";
-import { GLIDE_REWARD, marineOptions, tagsOn, TRADE_MONEY } from "../marine.js";
+import { EXPEDITION_SCUBA, GLIDE_REWARD, marineOptions, scubaReveal, tagsOn, TRADE_MONEY } from "../marine.js";
 import { abilityWhy, type AbilityDecision } from "../types.js";
 import { requeue, type AbilityDecisionHandler } from "./types.js";
 
@@ -16,7 +18,7 @@ export function setSymbiosisRunner(f: typeof runBorrowed) {
 }
 
 /** 能不能选 null（不做了 / 到此为止）：滑翔"拿什么"那一步每个图标都要拿一样，不能停 */
-const canStop = (d: MarineDecision) => !(d.keyword === "GLIDE" && d.step === "reward");
+const canStop = (d: MarineDecision) => !(d.keyword === "GLIDE" && d.step === "reward") && d.keyword !== "EXPEDITION";
 
 /** 再排一次同样的（还有能选的才排）；返回排了没有 */
 function again(state: GameState, seat: Seat, d: MarineDecision, patch: Partial<MarineDecision>): boolean {
@@ -120,6 +122,24 @@ export const marine: AbilityDecisionHandler<"marine"> = {
                 p.buildings.splice(i, 1);
                 events.push({ type: "buildingRemoved", seat, building: b.type, hexes: [...b.hexes] });
                 gainMoney(state, seat, BUILDINGS[b.type].size * BUILD_COST_PER_HEX, why, events);
+                return;
+            }
+            case "EXPEDITION": {
+                if (opt === "scuba") {
+                    scubaReveal({ state, seat, card: { id: d.card } as AnimalCard, keyword: "SCUBA_DIVE", value: EXPEDITION_SCUBA, events }, EXPEDITION_SCUBA);
+                    return;
+                }
+                const card = arg;
+                p.sponsors = p.sponsors.filter((c) => c !== card);
+                if (p.sponsorTokens) delete p.sponsorTokens[card];
+                state.board.discard.push(card);
+                events.push({ type: "sponsorSentAway", seat, card, by: d.card });
+                gainConservation(state, seat, 1, why, events);
+                return;
+            }
+            case "DONATE": {
+                if (opt === null) return;
+                donate(state, seat, events);
                 return;
             }
             case "SYMBIOSIS": {

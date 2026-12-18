@@ -9,7 +9,7 @@ import { MOVE_IN_BUILDINGS, movableInto } from "./animals.js";
 import { BUILD_COST_PER_HEX, BUILDINGS, FULL_MAP_APPEAL } from "./buildings.js";
 import { scratchFor } from "./clone.js";
 import { takeMapBonus } from "./bonuses.js";
-import { gainAppeal, gainMoney } from "./resources.js";
+import { gainAppeal, gainMoney, gainXTokens } from "./resources.js";
 import { owns } from "./effects/sponsors/rules.js";
 import { neighbors } from "./hex.js";
 import type { BuildingType } from "./buildings.js";
@@ -88,7 +88,14 @@ export function engineerExtra(p: PlayerState, builds: readonly BuildSpec[]): Bui
  */
 export function afterBuilding(state: GameState, seat: Seat, b: BuildSpec, events: GameEvent[]) {
     const p = state.players[seat];
-    if (b.building === "pavilion") gainAppeal(state, seat, 1, "休憩亭", events);
+    if (b.building === "pavilion") {
+        gainAppeal(state, seat, 1, "休憩亭", events);
+        // 园艺师（276，M7-3）：造休憩亭拿 1 个 X 标记，每次行动最多 1 个
+        if (owns(p, "276") && !p.gardenerUsed) {
+            p.gardenerUsed = true;
+            gainXTokens(state, seat, 1, "赞助商 276", events);
+        }
+    }
     if (MOVE_IN_BUILDINGS.includes(b.building)) {
         const placed = p.buildings.find((x) => x.type === b.building && x.hexes.join() === b.hexes.join());
         if (placed && movableInto(p, placed).length > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "moveIn", building: b.building, hexes: [...b.hexes] });

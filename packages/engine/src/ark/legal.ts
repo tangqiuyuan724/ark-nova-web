@@ -105,7 +105,7 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                     return [{ t: "decide", id: d.id, choice: { kind: "manualDone" } }];
                 case "moreAssociation": {
                     const out: Move[] = moreAssociationTasks(state, seat, d).map((task) => ({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task } }));
-                    if (!d.donated && state.players[seat].money >= donationCost(state)) out.push({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task: null, donate: true } });
+                    if (!d.donated && state.players[seat].money >= donationCost(state, seat)) out.push({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task: null, donate: true } });
                     out.push({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task: null } });
                     return out;
                 }
@@ -293,7 +293,7 @@ function associationMoves(state: GameState, seat: Seat): Move[] {
         const move: Move = { t: "association", x: 0, tasks: [t] };
         if (validateAssociation(state, seat, 0, [t]) !== null) continue;
         out.push(move);
-        if (upgraded && p.money >= donationCost(state) && validateAssociation(state, seat, 0, [t], true) === null) {
+        if (upgraded && p.money >= donationCost(state, seat) && validateAssociation(state, seat, 0, [t], true) === null) {
             out.push({ ...move, donate: true });
         }
     }

@@ -49,7 +49,7 @@ export function useBoardHot(state: GameState, actor: Seat | null): BoardHot {
                             : null /* 保护项目点项目牌，不点这一栏 */,
                     zoo: (c) => hotOf({ task: "partnerZoo", continent: c }, `伙伴动物园：${CONTINENT_LABEL[c]}（任务强度 3）`),
                     uni: (u) => hotOf({ task: "university", university: u }, `${UNIVERSITY_LABEL[u]}（任务强度 4）`),
-                    donate: asking ? { on: false, title: `捐 1 次：${donationCost(state)} 元，+1 保护点`, onClick: () => answerDonate(true) } : null,
+                    donate: asking ? { on: false, title: `捐 1 次：${donationCost(state, m.seat)} 元，+1 保护点`, onClick: () => answerDonate(true) } : null,
                 },
                 cons: {},
                 project: (card) => {

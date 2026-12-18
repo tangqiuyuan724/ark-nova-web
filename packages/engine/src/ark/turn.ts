@@ -84,6 +84,7 @@ const RUNNING = new WeakMap<GameState, { card: ActionType; repeats: number; xUse
 export function beginMainAction(state: GameState, seat: Seat, card: ActionType, x: number, events: GameEvent[]): number {
     const strength = strengthOf(state, seat, card, x);
     state.players[seat].xTokens -= x;
+    delete state.players[seat].gardenerUsed; // 园艺师每次行动最多 1 个 X（M7-3）
     events.push({ type: "action", seat, card, strength, x });
     const slot = cardState(state, seat, card);
     const b = borrowed(seat, card);
@@ -215,6 +216,7 @@ export function applyEndTurn(state: GameState, seat: Seat): GameEvent[] {
     delete state.venomCleared;
     delete state.harborUsed;
     delete state.players[seat].camouflage; // 伪装只管这回合（M7-2）
+    delete state.players[seat].gardenerUsed;
     refillDisplay(state, events);
     checkEndAtTurnEnd(state, seat, events);
     const order = state.turnOrder;

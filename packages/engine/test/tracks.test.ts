@@ -357,12 +357,12 @@ describe("休息（规则书第 18 页）", () => {
         const s = breakReady();
         const seat = s.turn!;
         trimHands(s);
-        // 基础版的收入 M5-1 都自动了，这里用一张海洋世界的（M7 才做）
-        me(s).sponsors.push("265");
-        expect(s.board.deck).not.toContain("265"); // 没开海洋世界，牌库里本来就没有
+        // 基础版的收入 M5-1 都自动了，这里用一张海洋世界的吉祥物雕像（M7-3-2 才做）
+        me(s).sponsors.push("274");
+        expect(s.board.deck).not.toContain("274"); // 没开海洋世界，牌库里本来就没有
         me(s).actionSlots[2].multipliers = 1;
         const r = applyMove(s, seat, { t: "endTurn" });
-        expect(r.state.pending).toMatchObject([{ seat, kind: "manual", card: "265" }]);
+        expect(r.state.pending).toMatchObject([{ seat, kind: "manual", card: "274" }]);
         expect(r.state.players[seat].actionSlots.every((c) => c.multipliers === undefined)).toBe(true);
         const r2 = applyMove(r.state, seat, { t: "manual", op: { op: "money", delta: 3 } });
         expect(r2.state.phase).toBe("break");

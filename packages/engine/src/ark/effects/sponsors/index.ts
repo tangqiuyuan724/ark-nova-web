@@ -11,6 +11,7 @@ import { OWN_ZOO_EFFECTS } from "./ownZoo.js";
 import { PROMO_EFFECTS } from "./promo.js";
 import { RULE_EFFECTS } from "./ruleEffects.js";
 import { WAZA_EFFECTS } from "./waza.js";
+import { MARINE_SPONSOR_EFFECTS } from "./marine.js";
 import type { SponsorEffect, SponsorEffectType, TriggerChip } from "./types.js";
 
 export * from "./types.js";
@@ -20,9 +21,10 @@ export { finishAnimalsAction, wazaReveal } from "./waza.js";
 export * from "./rules.js";
 export { connectedHexes, splitHexes, distinctKinds, nativeAppeal, PATENTS_MAX, RESEARCH_OTHERS_MONEY } from "./immediate.js";
 export { VETERINARIAN_MONEY } from "./cardFace.js";
+export { EUROPE_CONFERENCE_TIERS, FARM_CAT_TIERS, FRANCHISE_MONEY, HORSE_WHISPERER_MONEY, MARINE_BIOLOGIST_MONEY } from "./marine.js";
 
 /** 一张牌可能好几个文件各管一类（比如 201 的收入在 income.ts，打出时在别处），合在一起 */
-const FILES: Record<string, SponsorEffect>[] = [INCOME_EFFECTS, ANY_ZOO_EFFECTS, OWN_ZOO_EFFECTS, RULE_EFFECTS, WAZA_EFFECTS, IMMEDIATE_EFFECTS, ENDGAME_EFFECTS, CARD_FACE_EFFECTS, PROMO_EFFECTS];
+const FILES: Record<string, SponsorEffect>[] = [INCOME_EFFECTS, ANY_ZOO_EFFECTS, OWN_ZOO_EFFECTS, RULE_EFFECTS, WAZA_EFFECTS, IMMEDIATE_EFFECTS, ENDGAME_EFFECTS, CARD_FACE_EFFECTS, PROMO_EFFECTS, MARINE_SPONSOR_EFFECTS];
 export const SPONSOR_EFFECTS: Record<string, SponsorEffect[]> = {};
 for (const file of FILES)
     for (const [id, effect] of Object.entries(file)) (SPONSOR_EFFECTS[id] ??= []).push(effect);

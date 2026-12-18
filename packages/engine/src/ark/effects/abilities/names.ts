@@ -80,6 +80,10 @@ export const ABILITY_NAME: Record<string, string> = {
     CONSERVATION_POINT: "保护点",
     REEF_MONEY: "钱",
     TAKE_CARD_IN_RANGE: "声望范围内拿 1 张",
+    // 海洋世界的赞助商借用这套决定的（M7-3）
+    EXPEDITION: "考察或蛙潜 3",
+    DONATE: "捐赠",
+    HORSE_WHISPERER: "从弃牌堆找萌宠",
 };
 
 /** 一个能力的中文名，带上牌上印的数（"疾跑 3"、"标志性动物：欧洲"）；不认识的关键词原样返回 */

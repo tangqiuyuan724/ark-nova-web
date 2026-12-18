@@ -11,6 +11,14 @@
 // 004 的四条：所有水域格都相连、所有岩石格都相连、所有边界格都盖住了、整张地图都盖住了
 //   "都相连"：没被盖住的那种格子都挨着你的建筑（盖住的不算，12-18 01:59）；"边界格""地图"只算能建造的格子（水域、岩石盖不了）
 //
+// 海洋世界的终局计分卡（M7-3，档位照 E神数据）：
+//  012 设计动物园：动物园里不同形状的建筑几种（转过、翻过一样的算一种；贩售亭、休憩亭、1 格饲养区都是 1 格，算一种）
+//  013 专门栖息地动物园：挑一种你没支持过那种基础保护项目的大洲，数那种图标（自动挑最多的）
+//  014 专门物种动物园：同上，动物类目
+//  015 野餐区：贩售亭 + 休憩亭几套（不用挨着）
+//  016 无障碍动物园：动物园里的牌上一共几个打出条件
+//  017 国际动物园：每种大洲图标比右手边的人多，+1（你的伙伴动物园上的图标算两个），最多 4
+//
 // 赞助商：
 //  201 科学实验室：研究图标 3 / 6 个 → 1 / 2 保护点
 //  208 科学图书馆、261 导游学校参观：5 种不同的动物类目图标 → 1 保护点
@@ -30,11 +38,12 @@
 //  243 狐獴窝 / 244 企鹅池 / 247 狒狒岩：食草 / 鸟 / 灵长图标 ≥ 6 → 1 保护点
 //  245 水族馆 / 246 空中索道：水域 / 岩石图标 ≥ 6 → 1 保护点
 //  251 北极熊馆：熊图标 3 / 6 个 → 1 / 2 保护点
-import { animalById, END_GAMES } from "./content/index.js";
+import { animalById, END_GAMES, projectById, sponsorById } from "./content/index.js";
 import type { MapHex } from "./content/maps/index.js";
 import { splitHexes } from "./effects/sponsors/immediate.js";
 import { ARCADE_END_APPEAL } from "./effects/sponsors/promo.js";
-import { neighbors, type HexId } from "./hex.js";
+import { neighbors, orientations, type HexId } from "./hex.js";
+import { BUILDINGS } from "./buildings.js";
 import { ANIMAL_CATEGORIES, CONTINENT_TAGS, iconCount } from "./icons.js";
 import type { FinalScoreItem, GameState, PlayerState, Seat } from "./types.js";
 import { coveredHexes, isBorder, mapHexes } from "./zoo.js";
@@ -136,10 +145,58 @@ export function scoreFinalCard(state: GameState, seat: Seat, card: string): Fina
             return tiered(iconCount(p, "rock"));
         case "011":
             return tiered(iconCount(p, "water"));
+        case "012":
+            return tiered(new Set(p.buildings.map((b) => shapeKey(b.type))).size);
+        case "013":
+            return tiered(Math.max(0, ...unsupportedBase(state, seat, CONTINENT_TAGS).map((t) => iconCount(p, t))));
+        case "014":
+            return tiered(Math.max(0, ...unsupportedBase(state, seat, ANIMAL_CATEGORIES).map((t) => iconCount(p, t))));
+        case "015":
+            return tiered(Math.min(p.buildings.filter((b) => b.type === "kiosk").length, p.buildings.filter((b) => b.type === "pavilion").length));
+        case "016":
+            return tiered(conditionCount(p));
+        case "017": {
+            const other = state.players[rightHand(state, seat)];
+            const mine = (t: (typeof CONTINENT_TAGS)[number]) => iconCount(p, t) + p.partnerZoos.filter((c) => c === t).length;
+            const n = other.seat === seat ? 0 : CONTINENT_TAGS.filter((t) => mine(t) > iconCount(other, t)).length;
+            return { source: card, kind: "final", count: n, conservation: Math.min(n, FINAL_SCORING_MAX_PER_CARD), appeal: 0 };
+        }
         default:
             return { source: card, kind: "final", count: 0, conservation: 0, appeal: 0 };
     }
 }
+
+/** 建筑的形状：转过、翻过一样的算同一种（设计动物园 012） */
+const shapeKey = (type: keyof typeof BUILDINGS): string => orientations(BUILDINGS[type].shape, true).sort()[0];
+
+/** 这几种图标里，seat 没支持过那种基础保护项目的（专门栖息地 / 专门物种动物园 013、014） */
+function unsupportedBase<T extends string>(state: GameState, seat: Seat, tags: readonly T[]): T[] {
+    const supported = new Set<string>();
+    for (const pr of [...state.board.projects, ...state.board.baseProjects]) {
+        const card = projectById(pr.card);
+        if (card?.type === "Base" && pr.tokens.includes(seat)) supported.add(card.tag);
+    }
+    return tags.filter((t) => !supported.has(t));
+}
+
+/** 动物园里的牌（动物、赞助商）上一共几个打出条件（无障碍动物园 016）。岩石、水域是饲养区要求，不是条件 */
+export function conditionCount(p: PlayerState): number {
+    const animals = p.animals.reduce((s, a) => s + (animalById(a.card)?.requirements?.length ?? 0), 0);
+    return animals + p.sponsors.reduce((s, id) => s + (sponsorById(id)?.requirements?.length ?? 0), 0);
+}
+
+/** 挨着至少 3 个空的能建造格子的贩售亭几个（农场猫 267） */
+export function lonelyKiosks(p: PlayerState): number {
+    const covered = coveredHexes(p);
+    const map = mapHexes(p);
+    return p.buildings.filter((b) => b.type === "kiosk" && neighbors(b.hexes[0]).filter((n) => {
+        const h = map.get(n);
+        return h !== undefined && buildable(h) && !covered.has(n);
+    }).length >= 3).length;
+}
+
+/** 农场猫终局最多几个保护点 */
+export const FARM_CAT_END_MAX = 3;
 
 /** 终局给吸引力的赞助商（其余给保护点；桌上牌右边的牌子用吸引力图标） */
 export const SPONSOR_END_APPEAL: readonly string[] = ["214", "217", "219", "257", "281"];
@@ -153,6 +210,19 @@ export function scoreSponsorEnd(p: PlayerState, card: string, state?: GameState)
             if (state === undefined) return null;
             const n = state.players.filter((q) => q.seat !== p.seat && q.appeal < p.appeal).length;
             return item(n, 0, n * ARCADE_END_APPEAL);
+        }
+        // 海洋世界（M7-3）
+        case "265": {
+            const n = p.buildings.filter((b) => b.type === "kiosk").length;
+            return item(n, n >= 5 ? 1 : 0);
+        }
+        case "267": {
+            const n = lonelyKiosks(p);
+            return item(n, Math.min(n, FARM_CAT_END_MAX));
+        }
+        case "268": {
+            const n = p.donations ?? 0;
+            return item(n, n >= 3 ? 1 : 0);
         }
         case "201": {
             const n = iconCount(p, "science");

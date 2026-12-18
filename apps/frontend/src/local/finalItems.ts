@@ -85,6 +85,25 @@ function what(it: FinalScoreItem): string {
             return `${n} 个孤立的放置奖励格`;
         case "260":
             return `${n} 组 6 格连着的空地`;
+        // 海洋世界（M7-3）
+        case "012":
+            return `${n} 种不同形状的建筑`;
+        case "013":
+            return `没支持过的大洲里最多的一种 ${n} 个图标`;
+        case "014":
+            return `没支持过的动物类目里最多的一种 ${n} 个图标`;
+        case "015":
+            return `${n} 套贩售亭 + 休憩亭`;
+        case "016":
+            return `牌上一共 ${n} 个打出条件`;
+        case "017":
+            return `${n} 种大洲比右手边的人多`;
+        case "265":
+            return `${n} 个贩售亭`;
+        case "267":
+            return `${n} 个挨着 3 格空地的贩售亭`;
+        case "268":
+            return `捐了 ${n} 次`;
         default:
             return String(n);
     }

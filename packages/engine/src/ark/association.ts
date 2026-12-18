@@ -7,7 +7,7 @@
 //  - II 面一项一项做（12-17）：指令里先做一项（以前一次带好几项、带捐赠的写法也还认），做完排一个 moreAssociation 决定：
 //    接着做别的任务、捐 1 次、或者不做了。还有能做的任务、或者还能捐，才排这个决定。
 //    这次任务带出来的决定（保护点奖励、免费饲养区……）都答完才能接着做；捐了就结束（12-17 22:02，decide.ts 的 decisionWait）
-import { CONTINENT_TAGS, UNIVERSITY_SCIENCE_ICONS } from "./icons.js";
+import { CONTINENT_TAGS, iconCount, UNIVERSITY_SCIENCE_ICONS } from "./icons.js";
 import { iconsPlayed } from "./effects/sponsors/index.js";
 import { owns, VETERINARIAN_PROJECT_STRENGTH, WILDCARD_SPONSORS } from "./effects/sponsors/rules.js";
 import { projectById } from "./content/index.js";
@@ -23,9 +23,22 @@ import type { AssociationTask, AssociationTaskType, Decision, DecisionChoice, Ga
 
 export const ALL_UNIVERSITIES: readonly UniversityId[] = ["handLimit", "science2", "science1reputation2"];
 
-/** 下一次捐赠多少钱 */
-export function donationCost(state: GameState): number {
-    return DONATION_COSTS[state.options.playerCount][state.board.donations] ?? DONATION_AFTER;
+/** 下一次捐赠多少钱；给了 seat 就算上出版物（273，M7-3）：每个研究图标少 1 元，最少 0 */
+export function donationCost(state: GameState, seat?: Seat): number {
+    const base = DONATION_COSTS[state.options.playerCount][state.board.donations] ?? DONATION_AFTER;
+    if (seat === undefined || !state.players[seat].sponsors.includes("273")) return base;
+    return Math.max(0, base - iconCount(state.players[seat], "science"));
+}
+
+/** 捐一次（已经查过钱够）：付钱、捐赠轨往前一格、+1 保护点；记下这个人捐了几次（欧洲会议 268 终局要数，M7-3） */
+export function donate(state: GameState, seat: Seat, events: GameEvent[]) {
+    const p = state.players[seat];
+    const cost = donationCost(state, seat);
+    p.money -= cost;
+    state.board.donations += 1;
+    p.donations = (p.donations ?? 0) + 1;
+    events.push({ type: "donated", seat, cost });
+    gainConservation(state, seat, 1, "捐赠", events);
 }
 
 /** 这项任务要放几个工人：0 = 做不了 */
@@ -104,7 +117,7 @@ export function moreAssociationTasks(state: GameState, seat: Seat, d: Pick<MoreD
 
 /** 还有能做的任务、或者还能捐，排一个"接着做"的决定 */
 function queueMoreAssociation(state: GameState, seat: Seat, remaining: number, done: AssociationTaskType[], donated: boolean) {
-    const canDonate = !donated && state.players[seat].money >= donationCost(state);
+    const canDonate = !donated && state.players[seat].money >= donationCost(state, seat);
     if (!canDonate && moreAssociationTasks(state, seat, { remaining, done }).length === 0) return;
     state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "moreAssociation", remaining, done: [...done], donated });
 }
@@ -116,7 +129,7 @@ export function validateMoreAssociation(state: GameState, seat: Seat, d: MoreDec
     }
     if (choice.donate === true) {
         if (d.donated) return "wrong-choice";
-        return state.players[seat].money >= donationCost(state) ? null : "not-enough-money";
+        return state.players[seat].money >= donationCost(state, seat) ? null : "not-enough-money";
     }
     return null;
 }
@@ -131,7 +144,7 @@ export function applyMoreAssociation(state: GameState, seat: Seat, d: MoreDecisi
     if (choice.donate === true) runAssociation(state, seat, true, [], true, events);
 }
 
-function runAssociation(state: GameState, seat: Seat, upgraded: boolean, tasks: AssociationTask[], donate: boolean, events: GameEvent[]): RuleError | null {
+function runAssociation(state: GameState, seat: Seat, upgraded: boolean, tasks: AssociationTask[], doDonate: boolean, events: GameEvent[]): RuleError | null {
     const p = state.players[seat];
     for (const t of tasks) {
         const workers = workersNeeded(state, seat, t.task);
@@ -145,13 +158,9 @@ function runAssociation(state: GameState, seat: Seat, upgraded: boolean, tasks: 
         events.push({ type: "associationTask", seat, task: t.task, workers });
         doTask(state, seat, t, events);
     }
-    if (donate) {
-        const cost = donationCost(state);
-        if (p.money < cost) return "not-enough-money";
-        p.money -= cost;
-        state.board.donations += 1;
-        events.push({ type: "donated", seat, cost });
-        gainConservation(state, seat, 1, "捐赠", events);
+    if (doDonate) {
+        if (p.money < donationCost(state, seat)) return "not-enough-money";
+        donate(state, seat, events);
     }
     return null;
 }

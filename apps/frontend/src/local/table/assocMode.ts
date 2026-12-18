@@ -105,7 +105,7 @@ export function moreTasks(state: GameState, m: AssocAct): AssociationTask[] | nu
 /** 现在问不问捐不捐：接着做的时候，没有能做的任务了（或者点了"结束"），这次还没捐过，钱够 */
 export function askingDonate(state: GameState, m: AssocAct): boolean {
     if (m.decision === null || m.donated) return false;
-    if (state.players[m.seat].money < donationCost(state)) return false;
+    if (state.players[m.seat].money < donationCost(state, m.seat)) return false;
     return m.askDonate || (moreTasks(state, m)?.length ?? 0) === 0;
 }
 
@@ -113,7 +113,7 @@ export function askingDonate(state: GameState, m: AssocAct): boolean {
 export function finishAssoc(state: GameState) {
     const m = useAct.getState().mode;
     if (m?.kind !== "association" || m.decision === null) return;
-    if (!m.donated && state.players[m.seat].money >= donationCost(state) && !m.askDonate) {
+    if (!m.donated && state.players[m.seat].money >= donationCost(state, m.seat) && !m.askDonate) {
         setAct({ ...m, askDonate: true, draft: null });
         return;
     }

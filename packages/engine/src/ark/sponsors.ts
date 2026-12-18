@@ -24,7 +24,7 @@ import { sponsorLevel } from "./mapAbilities.js";
 /**
  * 卡面左边"声望"条件的数字（至少这么多声望）。E神的数据里没有这个数，是对着卡面读的
  */
-export const SPONSOR_REPUTATION_MIN: Record<string, number> = { "227": 6, "228": 3, "243": 3, "244": 3, "245": 3, "263": 6 };
+export const SPONSOR_REPUTATION_MIN: Record<string, number> = { "227": 6, "228": 3, "243": 3, "244": 3, "245": 3, "263": 6, "275": 6, "278": 6 };
 /** 卡面左边"吸引力"条件：吸引力最多 25（卡面写着 max. 25） */
 export const SPONSOR_APPEAL_MAX = 25;
 
@@ -70,6 +70,9 @@ export function meetsSponsorConditions(state: GameState, seat: Seat, card: Spons
             if (p.reputation < (SPONSOR_REPUTATION_MIN[card.id] ?? 0)) return false;
         } else if (req === "appeal") {
             if (p.appeal > SPONSOR_APPEAL_MAX) return false;
+        } else if (req === "kiosk") {
+            // 加盟店（265，M7-3）：动物园里至少有几个贩售亭
+            if (p.buildings.filter((b) => b.type === "kiosk").length < n) return false;
         } else if (req === "Partner Zoo") {
             if (p.partnerZoos.length < n) return false;
         } else if (iconCount(p, req as Tag) < n) {

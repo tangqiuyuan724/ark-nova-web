@@ -401,7 +401,7 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
                 ) : asking ? (
                     <>
                         <button className="lp-btn lp-btn-main" onClick={() => answerDonate(true)}>
-                            捐 <Ico name="money" size={18} n={donationCost(state)} /> → <Ico name="conservation" size={18} n="+1" />
+                            捐 <Ico name="money" size={18} n={donationCost(state, m.seat)} /> → <Ico name="conservation" size={18} n="+1" />
                         </button>
                         <button className="lp-btn" onClick={() => answerDonate(false)}>
                             不捐
@@ -497,6 +497,12 @@ function MarineBody({
         if (o === "reputation") return <Ico name="reputation" size={18} n={`+${GLIDE_REWARD.reputation}`} />;
         if (o === "appeal") return <Ico name="appeal" size={18} n={`+${GLIDE_REWARD.appeal}`} />;
         if (o === "kiosk") return <>免费建{buildingLabel("kiosk")}</>;
+        if (o === "donate")
+            return (
+                <>
+                    捐 <Ico name="money" size={18} n={donationCost(state, m.seat)} /> → <Ico name="conservation" size={18} n="+1" />
+                </>
+            );
         if (o === "x2money")
             return (
                 <>
@@ -523,6 +529,7 @@ function MarineBody({
         EXTRA_SHIFT: "不收",
         CUT_DOWN: "不拆",
         SYMBIOSIS: "不用",
+        DONATE: "不捐",
     };
     const sub = d.keyword === "GLIDE" && d.step === "reward" ? `还要拿 ${d.acc ?? 1} 样` : d.remaining !== undefined && d.remaining > 1 ? `还能 ${d.remaining} 次` : undefined;
     return (

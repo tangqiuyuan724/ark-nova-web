@@ -4,6 +4,7 @@
 //  - 珊瑚礁住客：打出一只珊瑚礁住客时，动物园里每只珊瑚礁住客（连同它自己）的珊瑚礁效果各触发一次，放在打动物的那一排里由玩家点先后
 import { animalById, sponsorById, type AnimalCard, type Tag } from "../../content/index.js";
 import { BUILD_COST_PER_HEX, BUILDINGS } from "../../buildings.js";
+import { donationCost } from "../../association.js";
 import { drawFromDeck } from "../../deck.js";
 import { iconCount } from "../../icons.js";
 import { revealUntil } from "../../mapAbilities.js";
@@ -17,6 +18,8 @@ import { amount, offerCards, queueAbilityDecision, why, type AbilityContext, typ
 export const TRADE_MONEY = 5;
 /** 标示的牌被别人拿走、打出时，标记的主人拿几元 */
 export const MARK_MONEY = 2;
+/** 海洋科考队（270）的蛙潜翻几张 */
+export const EXPEDITION_SCUBA = 3;
 /** 滑翔：每个海洋类图标选一样 */
 export const GLIDE_REWARD = { reputation: 1, appeal: 2 } as const;
 
@@ -101,14 +104,18 @@ const scubaDive: AbilityEffect = {
     keyword: "SCUBA_DIVE",
     play(ctx) {
         const p = ctx.state.players[ctx.seat];
-        const x = iconCount(p, "seaAnimal") + iconCount(p, "reptile");
-        if (x <= 0) return;
-        const looked = takeFromDeck(ctx.state, x, ctx.events);
-        if (looked.length === 0) return;
-        ctx.events.push({ type: "lookedAtCards", seat: ctx.seat, card: ctx.card.id, keyword: ctx.keyword, cards: [...looked], from: "deck", privateTo: null });
-        offerCards(ctx, looked, 1, { sponsorsOnly: true, shown: true });
+        scubaReveal(ctx, iconCount(p, "seaAnimal") + iconCount(p, "reptile"));
     },
 };
+
+/** 蛙潜 n：翻开牌库顶 n 张，挑 1 张赞助商进手牌，其余弃掉（海洋科考队 270 是固定的蛙潜 3） */
+export function scubaReveal(ctx: AbilityContext, n: number) {
+    if (n <= 0) return;
+    const looked = takeFromDeck(ctx.state, n, ctx.events);
+    if (looked.length === 0) return;
+    ctx.events.push({ type: "lookedAtCards", seat: ctx.seat, card: ctx.card.id, keyword: ctx.keyword, cards: [...looked], from: "deck", privateTo: null });
+    offerCards(ctx, looked, 1, { sponsorsOnly: true, shown: true });
+}
 
 /** 从牌库顶拿 n 张（不够就洗弃牌堆） */
 function takeFromDeck(state: GameState, n: number, events: GameEvent[]): CardId[] {
@@ -181,6 +188,12 @@ export function marineOptions(state: GameState, seat: Seat, keyword: string, ste
             return (Object.entries(p.workersOnTask) as [AssociationTaskType, number][]).flatMap(([t, n]) => (n > 0 ? [`task:${t}`] : []));
         case "CUT_DOWN":
             return p.buildings.filter((x) => BUILDINGS[x.type].standard && !x.occupied).map((x) => `hex:${x.hexes[0]}`);
+        // 海洋科考队（270，M7-3）：派遣动物园里的一张人物赞助商（弃掉）+1 保护点，或者蛙潜 3
+        case "EXPEDITION":
+            return [...p.sponsors.filter((c) => sponsorById(c)?.type === "HUMAN").map((c) => `send:${c}`), "scuba"];
+        // 出版物（273，M7-3）：可以捐一次
+        case "DONATE":
+            return p.money >= donationCost(state, seat) ? ["donate"] : [];
         case "SYMBIOSIS":
             return p.animals.flatMap((a) => {
                 const c = animalById(a.card)!;

@@ -210,6 +210,10 @@ export interface PlayerState {
     sponsorUnder?: Record<CardId, CardId[]>;
     /** 世界动物园协会特别任务（227）标了哪种（M5-3） */
     wazaSize?: "small" | "large";
+    /** 捐过几次（欧洲会议 268 终局要数，M7-3） */
+    donations?: number;
+    /** 园艺师（276，M7-3）：这次行动已经因为造休憩亭拿过 X 标记了 */
+    gardenerUsed?: boolean;
     /** 伪装（海洋世界，M7-2）：这回合再打动物时还能少几个条件；回合结束清掉 */
     camouflage?: number;
     /** 伙伴动物园（大洲），协会行动拿（M1-5） */
@@ -959,6 +963,8 @@ export type GameEvent =
     | { type: "traded"; seat: Seat; dir: "x2money" | "money2x" }
     | { type: "workerReturned"; seat: Seat; task: AssociationTaskType }
     | { type: "buildingRemoved"; seat: Seat; building: BuildingType; hexes: HexId[] }
+    /** 海洋科考队（270，M7-3）：派遣（弃掉）动物园里的一张人物赞助商 */
+    | { type: "sponsorSentAway"; seat: Seat; card: CardId; by: CardId }
     /**
      * 从没翻开的基础保护项目里拿了一张进手牌：支配拿的是「灵长类」，大家都知道；执着拿的哪张只有本人看得到（privateTo）
      */

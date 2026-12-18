@@ -228,6 +228,12 @@ export function marineOptionText(o: string): string {
             return `+${GLIDE_REWARD.appeal} 吸引力`;
         case "kiosk":
             return "免费建 1 个贩售亭";
+        case "send":
+            return `派遣「${cardName(arg)}」+1 保护点`;
+        case "scuba":
+            return "蛙潜 3";
+        case "donate":
+            return "捐 1 次";
     }
     return o;
 }
@@ -354,6 +360,8 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
             return e.dir === "x2money" ? `${who(e.seat)}用 1 个 X 标记换 ${TRADE_MONEY} 元` : `${who(e.seat)}用 ${TRADE_MONEY} 元换 1 个 X 标记`;
         case "workerReturned":
             return `${who(e.seat)}从协会任务「${TASK_NAME[e.task]}」收回 1 个工人`;
+        case "sponsorSentAway":
+            return `${who(e.seat)}派遣了「${cardName(e.card)}」（${cardName(e.by)}）`;
         case "buildingRemoved":
             return `${who(e.seat)}拆掉${buildingLabel(e.building)} ${hexes(e.hexes)}`;
         case "tookBaseProject":
