@@ -1,6 +1,8 @@
 node_modules
 dist
 build
+# 上面那行会把建造行动卡的图片文件夹也忽略掉，这两个要进 git（12-18 22:04）
+!apps/frontend/public/img/actions/*/build/
 .DS_Store
 *.tsbuildinfo
 
