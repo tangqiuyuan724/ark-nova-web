@@ -22,7 +22,7 @@ import {
 import { useMemo } from "react";
 
 import { send } from "../localGame";
-import { animalOptions, placeAnimal, cardsInfo, cardsMove, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, useAct, useHarbor, type Pick } from "./actMode";
+import { animalOptions, animalPickCost, placeAnimal, cardsInfo, cardsMove, clearAct, setActSlots, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, useAct, useHarbor, type Pick } from "./actMode";
 import { freeTokens, pickProject, projectCardCheck, releaseChoices, setDraft } from "./assocMode";
 import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMoveIn } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
@@ -80,7 +80,7 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
             const pickOf = (from: Pick["from"], card: string): CardPick | null => {
                 if (!opts.some((o) => o.card === card && o.from === from)) return null;
                 const on = m.pick?.card === card && m.pick.from === from;
-                return { ready: true, on, badge: `${animalCost(p, animalById(card)!, from)} 元`, onClick: () => setPick(on ? null : { card, from }) };
+                return { ready: true, on, badge: `${animalPickCost(state, m, card, from)} 元`, onClick: () => setPick(on ? null : { card, from }) };
             };
             // 挑好的是群集动物：右边动物那一列里能和它住一起的食草动物也亮（地图上亮的是能住的空饲养区）
             const pick = m.pick;
@@ -118,7 +118,7 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                     onClick: () => {
                         if (c.building) {
                             const decision = m.kind === "playSponsor" ? { id: m.decision, kind: "playSponsor" as const } : undefined;
-                            startSponsorPlace(actor, card, from, UNIQUE_BUILDING_OF[card], m.kind === "sponsors" ? m.x : 0, decision, state, m.kind === "sponsors" && m.hypnosis === true);
+                            startSponsorPlace(actor, card, from, UNIQUE_BUILDING_OF[card], m.kind === "sponsors" ? m.x : 0, decision, state, m.kind === "sponsors" && m.hypnosis === true, m.kind === "sponsors" ? m.extra : undefined);
                         } else {
                             // 几样效果的先后（M5-2）：只有一样直接打出去，好几样先摆着等点
                             stageOrSend(actor, card, sponsorPlayItems(state, actor, sponsorById(card)!), (first) =>
@@ -139,17 +139,26 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
 
         if (m && m.kind === "cards" && m.snap) {
             const slots = snapSlots(state, m);
+            // 精选牌 II 强度 5（M7-5-2）：能精选 2 张，先点的那张记下，再点第二张一起发
+            const two = cardsInfo(state, m).snapTwo;
+            const first = two ? m.slots[0] : undefined;
             return {
-                display: (i) =>
-                    slots.includes(i)
-                        ? {
-                              ready: true,
-                              badge: "精选",
-                              onClick: () => {
-                                  if (send(actor, { t: "cards", x: m.x, snap: i })) clearAct();
-                              },
-                          }
-                        : null,
+                display: (i) => {
+                    if (first !== undefined) {
+                        if (i === first) return { ready: true, on: true, badge: "取消", onClick: () => setActSlots([]) };
+                        const move = cardsMove(m, { snap: first, snapAlso: i });
+                        return validateMove(state, actor, move) === null ? { ready: true, badge: "再精选这张", onClick: () => void (send(actor, move) && clearAct()) } : null;
+                    }
+                    if (!slots.includes(i)) return null;
+                    if (two) return { ready: true, badge: "精选", onClick: () => setActSlots([i]) };
+                    return {
+                        ready: true,
+                        badge: "精选",
+                        onClick: () => {
+                            if (send(actor, { t: "cards", x: m.x, snap: i })) clearAct();
+                        },
+                    };
+                },
                 hand: () => null,
             };
         }

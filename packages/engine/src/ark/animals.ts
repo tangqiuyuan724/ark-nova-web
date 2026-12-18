@@ -26,6 +26,8 @@ import { adjacentTerrain, enclosureSize, touchesFeature, TOWER_APPEAL } from "./
 import { instituteConnected } from "./mapAbilities.js";
 import { conditionSkips, isLarge, isSmall, LARGE_ANIMAL_DISCOUNT, owns, SMALL_ANIMAL_DISCOUNT, wazaAllows } from "./effects/sponsors/rules.js";
 import { hasKept, IGNORE_TILE_CONDITIONS, useKept } from "./marineBoard.js";
+import { useVariant, variantNow, variantUsed } from "./variants.js";
+import { marineOptions } from "./effects/abilities/marine.js";
 
 const CONTINENTS: readonly ContinentTag[] = ["africa", "americas", "asia", "australia", "europe"];
 
@@ -83,6 +85,7 @@ export function validateAnimals(state: GameState, seat: Seat, x: number, play: A
     // 在拷贝上先把声望加上（声望范围会变大），再查第一只。动物 II 强度 ≥ 5 的 +1 声望总是拿（12-18 00:49：不用选）
     const copy = clone(state);
     beginMainAction(copy, seat, "animals", x, []);
+    copy.actionAnimals = [];
     if (upgraded && strength >= ANIMALS_II_REPUTATION_MIN) gainReputation(copy, seat, 1, "动物 II", []);
     return validateAnimalPlay(copy, seat, play, upgraded);
 }
@@ -95,9 +98,10 @@ export function applyAnimals(state: GameState, seat: Seat, x: number, play: Anim
     if (upgraded && strength >= ANIMALS_II_REPUTATION_MIN) gainReputation(state, seat, 1, "动物 II 强度 5", events);
     state.actionAnimals = []; // 记这次动物行动打了哪几只（世界动物园协会小型动物计划，M5-3）
     if (play !== undefined) playAnimal(state, seat, play, events);
-    const remaining = animalsCount(upgraded, strength) - (play !== undefined ? 1 : 0);
+    // 动物减条件（变体 1）：用了少一个条件，这次就只能打这 1 只
+    const remaining = variantUsed(state, IGNORE_USED) ? 0 : animalsCount(upgraded, strength) - (play !== undefined ? 1 : 0);
     if (remaining > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playAnimal", remaining });
-    else finishAnimalsAction(state, seat);
+    else afterAnimalsAction(state, seat);
     endMainAction(state, seat, "animals");
     return events;
 }
@@ -106,7 +110,8 @@ export function applyAnimals(state: GameState, seat: Seat, x: number, play: Anim
 
 /** 打这只动物要付多少钱：牌价 − 伙伴动物园折扣（不低于 0）+ 从展示区打的格子号 */
 export function animalCost(p: PlayerState, card: AnimalCard, from: "hand" | number): number {
-    const discount = card.tags.filter((t) => (CONTINENTS as readonly Tag[]).includes(t) && p.partnerZoos.includes(t as ContinentTag)).length;
+    // 每个伙伴动物园都算（重复协能拿重复的，M7-5-3：同一大洲有 2 个就便宜 2 次）
+    const discount = card.tags.filter((t) => (CONTINENTS as readonly Tag[]).includes(t)).reduce((n, t) => n + p.partnerZoos.filter((c) => c === t).length, 0);
     // 小型 / 大型动物专家（229 / 230）再便宜 3 / 4 元（M5-3）
     const expert = (owns(p, "229") && isSmall(card) ? SMALL_ANIMAL_DISCOUNT : 0) + (owns(p, "230") && isLarge(card) ? LARGE_ANIMAL_DISCOUNT : 0);
     const base = Math.max(0, card.price - PARTNER_ZOO_DISCOUNT * discount - expert);
@@ -121,9 +126,54 @@ export function animalCost(p: PlayerState, card: AnimalCard, from: "hand" | numb
 export function meetsConditions(state: GameState, seat: Seat, card: AnimalCard, animalsUpgraded: boolean): boolean {
     const p = state.players[seat];
     if (!wazaAllows(p, card)) return false;
-    // "忽略 3 个条件"板块（海洋世界，M7-4）留着就能用
+    // "忽略 3 个条件"板块（海洋世界，M7-4）留着就能用；动物减条件（变体 1，M7-5-2）：只打这 1 只就少 1 个
     const tile = hasKept(p, "ignore3") ? IGNORE_TILE_CONDITIONS : 0;
-    return missingConditions(p, card, animalsUpgraded) <= conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0) + (p.camouflage ?? 0) + tile;
+    const ignore = variantIgnoreReady(state, seat) ? 1 : 0;
+    return missingConditions(p, card, animalsUpgraded) <= conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0) + (p.camouflage ?? 0) + tile + ignore;
+}
+
+// ---------- 变体动物卡（M7-5-2） ----------
+
+/** 动物减条件用掉了（这次就只能打 1 只） */
+export const IGNORE_USED = "ignore";
+/** 动物 -2C：I 面第一只便宜几元；II 面每只多付几元 +1 吸引力 */
+export const DISCOUNT_ANIMALS = 2;
+export const BOOST_ANIMAL_COST = 2;
+/** 动物狩猎：手里没有动物牌，狩猎几张（I / II） */
+export const HUNTER_ANIMALS = { I: 4, II: 6 } as const;
+
+/** 动物减条件（变体 1）现在能用吗：这次的第一只、强度够打 2 只（I 面强度 5，II 面强度 3 起） */
+export function variantIgnoreReady(state: GameState, seat: Seat): boolean {
+    const v = state.variantAction;
+    if (variantNow(state, seat, "animals") !== 1 || v === undefined || variantUsed(state, IGNORE_USED)) return false;
+    return state.actionAnimals !== undefined && state.actionAnimals.length === 0 && animalsCount(v.upgraded, v.strength) >= 2;
+}
+
+/** 这一只实际付多少：牌价（animalCost），动物 -2C I 面的第一只少 2 元（不低于 0）；-2C II 面多付的另算 */
+export function animalPlayCost(state: GameState, seat: Seat, card: AnimalCard, from: "hand" | number): number {
+    const cost = animalCost(state.players[seat], card, from);
+    const v = state.variantAction;
+    const first = state.actionAnimals !== undefined && state.actionAnimals.length === 0; // 动物行动里的第一只（行动外打的不算）
+    return variantNow(state, seat, "animals") === 3 && v !== undefined && !v.upgraded && first ? Math.max(0, cost - DISCOUNT_ANIMALS) : cost;
+}
+
+/** 动物 -2C II 面能多付 2 元 +1 吸引力吗 */
+export const canBoostAnimal = (state: GameState, seat: Seat): boolean => variantNow(state, seat, "animals") === 3 && state.variantAction?.upgraded === true;
+
+/**
+ * 动物行动做完（打够了，或者不打了）：世界动物园协会小型动物计划（228）的再打一只；
+ * 变体（M7-5-2）：动物狩猎排"手里没动物就狩猎"，动物标记排"标示"
+ */
+export function afterAnimalsAction(state: GameState, seat: Seat) {
+    const v = variantNow(state, seat, "animals");
+    const up = state.variantAction?.upgraded === true;
+    if (v === 2) {
+        state.pending.push({ id: `d${state.decisionSeq++}`, seat, card: `V:animals_2`, keyword: "HUNTER", value: up ? HUNTER_ANIMALS.II : HUNTER_ANIMALS.I, kind: "marine", options: ["hunt"], after: true });
+    } else if (v === 4) {
+        const options = marineOptions(state, seat, "MARK");
+        if (options.length > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, card: `V:animals_4`, keyword: "MARK", value: 1, kind: "marine", options, remaining: 1, after: true });
+    }
+    finishAnimalsAction(state, seat);
 }
 
 /** "reputation_3" 条件要几点声望 */
@@ -163,7 +213,8 @@ export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPla
         if (state.board.display[play.from] !== play.card) return "empty-slot";
     }
     if (!meetsConditions(state, seat, card, animalsUpgraded)) return "condition-not-met";
-    if (p.money < animalCost(p, card, play.from)) return "not-enough-money";
+    if (play.boost === true && !canBoostAnimal(state, seat)) return "wrong-choice";
+    if (p.money < animalPlayCost(state, seat, card, play.from) + (play.boost === true ? BOOST_ANIMAL_COST : 0)) return "not-enough-money";
     const items = animalPlayItems(state, seat, card, play.share === undefined ? play.at : undefined);
     if (checkOrder(play.order, items) !== null) return "wrong-choice";
     if (play.first !== undefined && (play.order !== undefined || !items.includes(play.first))) return "wrong-choice";
@@ -228,10 +279,9 @@ export const buildingAt = (p: PlayerState, at: HexId) => p.buildings.find((b) =>
 export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, events: GameEvent[]) {
     const p = state.players[seat];
     const card = animalById(play.card)!;
-    state.actionAnimals?.push(play.card);
     // 要结算的几样在放进动物园之前算（和查指令时一样；探险家要看图标是不是第一次有，M5-3）
     const items = animalPlayItems(state, seat, card, play.share === undefined ? play.at : undefined);
-    const cost = animalCost(p, card, play.from);
+    const cost = animalPlayCost(state, seat, card, play.from) + (play.boost === true ? BOOST_ANIMAL_COST : 0);
     p.money -= cost;
     // 伪装（海洋世界，M7-2）、"忽略 3 个条件"板块（M7-4）：别的少条件的办法不够用时才用掉，先用伪装
     let short = missingConditions(p, card, isUpgraded(state, seat, "animals")) - conditionSkips(p, card) - (instituteConnected(p) ? 1 : 0);
@@ -241,7 +291,14 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
         short -= used;
         if (p.camouflage === 0) delete p.camouflage;
     }
+    // 动物减条件（变体 1，M7-5-2）：用了这次就只能打这 1 只
+    if (short > 0 && variantIgnoreReady(state, seat)) {
+        useVariant(state, IGNORE_USED);
+        short--;
+    }
     if (short > 0 && hasKept(p, "ignore3")) useKept(p, "ignore3", events);
+    // 动物标记 II（变体 4）：从展示区打带自己标记的牌 +1 声望（标示的 2 元照常在后面结算）
+    const markedByMe = play.from !== "hand" && (state.board.marks ?? []).some((m) => m.card === play.card && m.seat === seat);
     if (play.from === "hand") p.hand.splice(p.hand.indexOf(play.card), 1);
     else state.board.display[play.from] = null; // 回合结束才补
 
@@ -270,6 +327,9 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
         p.animals.push({ card: play.card, housing, tokens, ...(split ? { split } : {}) });
         events.push({ type: "animalPlayed", seat, card: play.card, from: play.from, cost, housing, at: play.at });
     }
+    state.actionAnimals?.push(play.card); // 记在付完钱以后（动物 -2C 只算第一只，变体 1 只看第一只）
+    if (play.boost === true) gainAppeal(state, seat, 1, "动物 -2C II", events);
+    if (markedByMe && variantNow(state, seat, "animals") === 4 && state.variantAction?.upgraded) gainReputation(state, seat, 1, "动物标记 II", events);
     // 牌上的图标打出了：别人的赞助商牌马上触发（M5-1）；自己的放进下面的先后里（M5-2）
     iconsPlayed(state, seat, playedIcons(play.card), events, true);
 

@@ -29,7 +29,9 @@ export const amount = (ctx: AbilityContext): number => (typeof ctx.value === "nu
 
 /** 日志里"为什么"那一栏：牌号 + 能力名，比如"动物 402的群居"（前端把"动物 402"换成牌名：动物「狮子」的群居） */
 export const abilityWhy = (s: AbilitySource): string =>
-    s.card === "map"
+    s.card.startsWith("V:")
+        ? `变体行动卡 ${s.card.slice(2)}的${abilityLabel(s.keyword, s.value)}`
+        : s.card === "map"
         ? `地图奖励的${abilityLabel(s.keyword, s.value)}`
         : s.card === "tile"
           ? `奖励板块的${abilityLabel(s.keyword, s.value)}`

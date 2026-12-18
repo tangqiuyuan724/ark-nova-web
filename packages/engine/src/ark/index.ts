@@ -40,3 +40,5 @@ export * from "./effects/sponsors/index.js";
 export * from "./preview.js";
 export * from "./marineBoard.js";
 export * from "./draft.js";
+export * from "./variants.js";
+export * from "./sponsorVariants.js";

@@ -5,6 +5,7 @@
 //  - 一张一张打：第一张做完再选第二张（排成决定）
 //  - 带独特建筑的（243~257）：放建筑这一步自动（照常的放置规则 + 卡上的要求，不要钱，盖到放置奖励照拿）
 //  - 牌上别的效果先手动结算（manual.ts），M4、M5 逐张变自动
+import { afterSponsorPlayed, applySponsorExtra, queueSponsorExtra, sponsorLevelNow, validateSponsorExtra } from "./sponsorVariants.js";
 import { BUILDINGS, UNIQUE_BUILDING_OF } from "./buildings.js";
 import { afterBuilding } from "./build.js";
 import { advanceBreak } from "./breakTrack.js";
@@ -28,32 +29,41 @@ export const SPONSOR_REPUTATION_MIN: Record<string, number> = { "227": 6, "228":
 /** 卡面左边"吸引力"条件：吸引力最多 25（卡面写着 max. 25） */
 export const SPONSOR_APPEAL_MAX = 25;
 
-export function validateSponsors(state: GameState, seat: Seat, x: number, play?: SponsorPlay, breakMoney?: boolean): RuleError | null {
+export function validateSponsors(state: GameState, seat: Seat, x: number, play?: SponsorPlay, breakMoney?: boolean, extra?: string): RuleError | null {
     const err = validateMainAction(state, seat, x, "sponsors");
     if (err !== null) return err;
     if ((play === undefined) === (breakMoney !== true)) return "wrong-choice"; // 二选一
-    if (breakMoney === true) return null;
     const upgraded = isUpgraded(state, seat, "sponsors");
     const strength = strengthOf(state, seat, "sponsors", x);
     const copy = clone(state);
     beginMainAction(copy, seat, "sponsors", x, []);
+    // 变体（M7-5-3）：打牌 / 休息之前先做的那一样
+    if (extra !== undefined) {
+        const e = validateSponsorExtra(copy, seat, extra, "before", breakMoney === true);
+        if (e !== null) return e;
+        applySponsorExtra(copy, seat, extra, []);
+    }
+    if (breakMoney === true) return null;
     return validateSponsorPlay(copy, seat, play!, upgraded, upgraded ? strength + 1 : strength);
 }
 
-export function applySponsors(state: GameState, seat: Seat, x: number, play?: SponsorPlay, breakMoney?: boolean): GameEvent[] {
+export function applySponsors(state: GameState, seat: Seat, x: number, play?: SponsorPlay, breakMoney?: boolean, extra?: string): GameEvent[] {
     const events: GameEvent[] = [];
     const upgraded = isUpgraded(state, seat, "sponsors");
     const strength = beginMainAction(state, seat, "sponsors", x, events);
+    if (extra !== undefined) applySponsorExtra(state, seat, extra, events);
     if (breakMoney === true) {
         const money = upgraded ? 2 * strength : strength;
         events.push({ type: "sponsorBreak", seat, steps: strength, money });
         advanceBreak(state, seat, strength, events);
         gainMoney(state, seat, money, "赞助商：推休息标记", events);
     } else {
+        const level = sponsorLevelNow(state, seat, play!.card); // 赞 4C II 的 −2 打完就用掉，先算
         playSponsor(state, seat, play!, events);
-        const budget = strength + 1 - sponsorLevel(state.players[seat], play!.card);
+        const budget = strength + 1 - level;
         if (upgraded && budget > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playSponsor", budget });
     }
+    queueSponsorExtra(state, seat, breakMoney === true);
     endMainAction(state, seat, "sponsors");
     return events;
 }
@@ -94,7 +104,7 @@ export function validateSponsorPlay(state: GameState, seat: Seat, play: SponsorP
         if (state.board.display[play.from] !== play.card) return "empty-slot";
         if (p.money < play.from + 1) return "not-enough-money";
     }
-    if (sponsorLevel(p, play.card) > budget) return "level-too-high";
+    if (sponsorLevelNow(state, seat, play.card) > budget) return "level-too-high";
     if (!meetsSponsorConditions(state, seat, card, sponsorsUpgraded)) return "condition-not-met";
     const items = sponsorPlayItems(state, seat, card);
     if (checkOrder(play.order, items) !== null) return "wrong-choice";
@@ -139,6 +149,7 @@ export function playSponsor(state: GameState, seat: Seat, play: SponsorPlay, eve
     if (tokens !== undefined) (p.sponsorTokens ??= {})[play.card] = tokens;
 
     if (sponsorNeedsManual(card)) queueManual(state, seat, play.card);
+    afterSponsorPlayed(state, seat);
     // 吸引力、保护点、声望、触发的效果：点一样马上结算一样（12-18 13:10），剩下的排成决定接着点；
     // 没点（只有一样、或者电脑）按 order 一起结算
     if (play.first !== undefined) {

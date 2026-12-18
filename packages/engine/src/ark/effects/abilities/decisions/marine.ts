@@ -8,6 +8,7 @@ import type { AnimalCard } from "../../../content/index.js";
 import type { AssociationTaskType, DecisionChoice, GameEvent, GameState, Seat } from "../../../types.js";
 import { EXPEDITION_SCUBA, GLIDE_REWARD, marineOptions, scubaReveal, tagsOn, TRADE_MONEY } from "../marine.js";
 import { abilityWhy, type AbilityDecision } from "../types.js";
+import { hunter } from "../hunter.js";
 import { requeue, type AbilityDecisionHandler } from "./types.js";
 
 type MarineDecision = Extract<AbilityDecision, { kind: "marine" }>;
@@ -68,6 +69,10 @@ export const marine: AbilityDecisionHandler<"marine"> = {
                 events.push({ type: "marked", seat, card });
                 return;
             }
+            case "HUNTER":
+                // 动物狩猎（变体动物 2，M7-5-2）：亮出手牌（没有动物），狩猎 4 / 6
+                if (opt === "hunt") hunter.play({ state, seat, card: { id: d.card } as AnimalCard, keyword: "HUNTER", value: d.value, events });
+                return;
             case "TRADE":
                 if (opt === "x2money") {
                     p.xTokens -= 1;

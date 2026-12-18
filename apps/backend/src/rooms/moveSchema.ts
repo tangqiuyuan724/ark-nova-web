@@ -47,16 +47,19 @@ const DrawBatch = {
 /** 住哪二选一：at（饲养区）或者 share（群集动物和哪只住一起，M4-3-1）；两样都写、都不写引擎会拒绝 */
 /** 收入和能力的先后（12-17 22:46） */
 const Order = z.array(z.string().max(20)).max(10);
-const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex.optional(), share: Id.optional(), order: Order.optional(), first: z.string().max(20).optional() });
+const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex.optional(), share: Id.optional(), order: Order.optional(), first: z.string().max(20).optional(), boost: z.boolean().optional() });
 
 const SponsorPlay = z.strictObject({ card: Id, from: From, building: Hexes.optional(), order: Order.optional(), first: z.string().max(20).optional() });
 
 const AssociationTask = z.discriminatedUnion("task", [
-    z.strictObject({ task: z.literal("reputation") }),
-    z.strictObject({ task: z.literal("partnerZoo"), continent: Continent }),
-    z.strictObject({ task: z.literal("university"), university: University }),
+    // extra：生人协 II 多放的工人（M7-5-3）
+    z.strictObject({ task: z.literal("reputation"), extra: Small(1, 2).optional() }),
+    z.strictObject({ task: z.literal("partnerZoo"), continent: Continent, extra: Small(1, 2).optional() }),
+    z.strictObject({ task: z.literal("university"), university: University, extra: Small(1, 2).optional() }),
+    z.strictObject({ task: z.literal("hire"), extra: Small(1, 2).optional() }),
     z.strictObject({
         task: z.literal("project"),
+        extra: Small(1, 2).optional(),
         support: z.strictObject({
             card: Id,
             from: z.union([z.literal("board"), z.literal("hand"), Slot]),
@@ -94,7 +97,7 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("freeEnclosure"), hexes: Hexes.nullable() }),
     z.strictObject({ kind: z.literal("playSponsor"), play: SponsorPlay.nullable() }),
     z.strictObject({ kind: z.literal("manualDone") }),
-    z.strictObject({ kind: z.literal("moreAssociation"), task: AssociationTask.nullable(), donate: z.boolean().optional() }),
+    z.strictObject({ kind: z.literal("moreAssociation"), task: AssociationTask.nullable(), donate: z.boolean().optional(), takeCard: z.boolean().optional() }),
     z.strictObject({ kind: z.literal("conservation2"), upgrade: Action.optional() }),
     z.strictObject({ kind: z.literal("conservationTile"), tile: Small(0, 1).nullable() }),
     // 声望 15 格（海洋世界，M7-4）
@@ -103,6 +106,7 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("takeUniversity"), university: University.nullable() }),
     z.strictObject({ kind: z.literal("takePartnerZoo"), continent: Continent.nullable() }),
     z.strictObject({ kind: z.literal("sponsorForMoney"), play: SponsorPlay.nullable() }),
+    z.strictObject({ kind: z.literal("sponsorExtra"), option: z.string().max(40).nullable() }),
     z.strictObject({ kind: z.literal("discardFinalScoring"), card: Id }),
     // M4-2 动物能力的决定
     z.strictObject({ kind: z.literal("chooseCards"), cards: z.array(Id).max(10) }),
@@ -135,10 +139,10 @@ export const MoveSchema = z.discriminatedUnion("t", [
     z.strictObject({ t: z.literal("keepCards"), keep: z.array(Id).max(8) }),
     // hypnosis：回答催眠，用对象的卡（M4-5）
     z.strictObject({ t: z.literal("build"), x: X, builds: z.array(BuildSpec).min(1).max(8), hypnosis: z.boolean().optional() }),
-    z.strictObject({ t: z.literal("cards"), x: X, snap: Slot.optional(), draw: z.strictObject(DrawBatch).optional(), hypnosis: z.boolean().optional() }),
+    z.strictObject({ t: z.literal("cards"), x: X, snap: Slot.optional(), snapAlso: Slot.optional(), draw: z.strictObject(DrawBatch).optional(), hypnosis: z.boolean().optional() }),
     z.strictObject({ t: z.literal("animals"), x: X, play: AnimalPlay.optional(), reputation: z.boolean().optional(), hypnosis: z.boolean().optional() }),
-    z.strictObject({ t: z.literal("association"), x: X, tasks: z.array(AssociationTask).max(4), donate: z.boolean().optional(), hypnosis: z.boolean().optional() }),
-    z.strictObject({ t: z.literal("sponsors"), x: X, play: SponsorPlay.optional(), breakMoney: z.boolean().optional(), hypnosis: z.boolean().optional() }),
+    z.strictObject({ t: z.literal("association"), x: X, tasks: z.array(AssociationTask).max(4), donate: z.boolean().optional(), pass: z.boolean().optional(), hypnosis: z.boolean().optional() }),
+    z.strictObject({ t: z.literal("sponsors"), x: X, play: SponsorPlay.optional(), breakMoney: z.boolean().optional(), extra: z.string().max(40).optional(), hypnosis: z.boolean().optional() }),
     z.strictObject({ t: z.literal("manual"), op: ManualOp }),
     z.strictObject({ t: z.literal("xToken"), card: Action }),
     z.strictObject({ t: z.literal("harbor"), card: Id }),

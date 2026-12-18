@@ -87,6 +87,9 @@ export function beginMainAction(state: GameState, seat: Seat, card: ActionType, 
     delete state.players[seat].gardenerUsed; // 园艺师每次行动最多 1 个 X（M7-3）
     events.push({ type: "action", seat, card, strength, x });
     const slot = cardState(state, seat, card);
+    // 变体行动卡（M7-5-2）：记下这次是哪张变体（催眠时是对象的那张），行动里排出来的决定也要用
+    if (slot.variant) state.variantAction = { seat, card, variant: slot.variant, upgraded: slot.upgraded, strength };
+    else delete state.variantAction;
     const b = borrowed(seat, card);
     if (b !== null) {
         // 催眠（M4-5）：用对象的卡做一次；不用倍数标记；他卡上的毒液拿掉（缠绕用完再拿）
@@ -215,6 +218,7 @@ export function applyEndTurn(state: GameState, seat: Seat): GameEvent[] {
     }
     delete state.venomCleared;
     delete state.harborUsed;
+    delete state.variantAction;
     delete state.players[seat].camouflage; // 伪装只管这回合（M7-2）
     delete state.players[seat].gardenerUsed;
     refillDisplay(state, events);

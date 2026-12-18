@@ -2,8 +2,10 @@
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
 import { dealStartingHands, setMap } from "./setup.js";
 import { applyDraftPick, validateDraftPick } from "./draft.js";
-import { continueAnimalEffects, moveAnimalIn, playAnimal, runAnimalItems, validateAnimalPlay, validateMoveInAll } from "./animals.js";
-import { finishAnimalsAction, isSmall, wazaReveal } from "./effects/sponsors/index.js";
+import { variantUsed } from "./variants.js";
+import { applySponsorExtra, sponsorExtraOptions, sponsorLevelNow, validateSponsorExtra } from "./sponsorVariants.js";
+import { afterAnimalsAction, continueAnimalEffects, IGNORE_USED, moveAnimalIn, playAnimal, runAnimalItems, validateAnimalPlay, validateMoveInAll } from "./animals.js";
+import { isSmall, wazaReveal } from "./effects/sponsors/index.js";
 import { takeMapBonus } from "./bonuses.js";
 import { DISPLAY_SIZE } from "./constants.js";
 import { animalById } from "./content/index.js";
@@ -101,6 +103,9 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return "wrong-choice"; // 开局选牌用 keepCards 指令
         case "draftPick":
             return validateDraftPick(d, choice);
+        case "sponsorExtra":
+            if (choice.kind !== "sponsorExtra") return "wrong-choice";
+            return choice.option === null ? null : validateSponsorExtra(state, seat, choice.option, "after", d.breakMoney);
         case "chooseMap":
             if (choice.kind !== "chooseMap") return "wrong-choice";
             return d.options.includes(choice.map) ? null : "not-in-options";
@@ -226,6 +231,11 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         applyAbilityDecision(state, seat, d, choice, events);
         return afterDecide(state, events);
     }
+    // 变体赞助商卡"行动之外"那一样，行动做完以后做（M7-5-3）
+    if (d.kind === "sponsorExtra" && choice.kind === "sponsorExtra") {
+        if (choice.option !== null) applySponsorExtra(state, seat, choice.option, events);
+        return afterDecide(state, events);
+    }
     // 轮抽变体行动卡（M7-5）
     if (d.kind === "draftPick" && choice.kind === "draftPick") {
         applyDraftPick(state, seat, d, choice.cards, events);
@@ -256,8 +266,9 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     }
     if (choice.kind === "discardCards") discardFromHand(state, seat, choice.cards, events);
     if (choice.kind === "playSponsor" && d.kind === "playSponsor" && choice.play !== null) {
+        const level = sponsorLevelNow(state, seat, choice.play.card); // 赞 4C II 的 −2 打完就用掉，先算（M7-5-3）
         playSponsor(state, seat, choice.play, events);
-        const budget = d.budget - sponsorLevel(state.players[seat], choice.play.card);
+        const budget = d.budget - level;
         if (budget > 0) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, budget });
     }
     if (choice.kind === "moreAssociation" && d.kind === "moreAssociation") applyMoreAssociation(state, seat, d, choice, events);
@@ -328,8 +339,8 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
             // 世界动物园协会小型动物计划（M5-3）：打了再从展示区拿 1 张小型动物（有的话）
             if (choice.play !== null && takeableSlots(state, DISPLAY_SIZE, true).length > 0)
                 state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "takeFromDisplay", range: DISPLAY_SIZE, smallAnimal: true });
-        } else if (choice.play !== null && d.remaining > 1) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining: d.remaining - 1 });
-        else finishAnimalsAction(state, seat);
+        } else if (choice.play !== null && d.remaining > 1 && !variantUsed(state, IGNORE_USED)) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining: d.remaining - 1 });
+        else afterAnimalsAction(state, seat);
     }
     if (choice.kind === "archaeologist" && choice.bonus !== null) takeMapBonus(state, seat, choice.bonus, "赞助商 221", events);
     if (choice.kind === "wazaSize") wazaReveal(state, seat, choice.size, events);

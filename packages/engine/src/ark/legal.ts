@@ -15,8 +15,8 @@
 //  - 终局计分：只列"终局计分卡给 0~4×张数个保护点、别的牌不给分"
 //  - 动物能力的决定（M4-2）：每一种回答（卖、压手牌是 0 ~ X 张的所有组合）；这时"再打一只动物"先不列
 //  - 主行动做完：结束回合
-import { animalPlayOptions, animalsCount, movableInto, validateMoveInAll } from "./animals.js";
-import { associationTaskCandidates, donationCost, moreAssociationTasks, validateAssociation } from "./association.js";
+import { animalPlayOptions, animalsCount, canBoostAnimal, movableInto, validateAnimalPlay, validateMoveInAll } from "./animals.js";
+import { actionDonationCost, associationTaskCandidates, moreAssociationTasks, validateAssociation } from "./association.js";
 import { BUILD_COST_PER_HEX, BUILDINGS, buildableTypes, UNIQUE_BUILDING_OF } from "./buildings.js";
 import { cardsTable } from "./cardsAction.js";
 import { clone } from "./clone.js";
@@ -32,10 +32,13 @@ import { gainReputation } from "./resources.js";
 import { validateSponsorPlay } from "./sponsors.js";
 import { applyMove, validateMove } from "./move.js";
 import { validateHarbor } from "./mapAbilities.js";
-import { isUpgraded, owesVenom, strengthOf, validateEndTurn, withBorrowed } from "./turn.js";
+import { beginMainAction, isUpgraded, owesVenom, strengthOf, validateEndTurn, withBorrowed } from "./turn.js";
 import { isKeepDecision, type ActionType, type AssociationTask, type Decision, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
-import { candidatePlacements, validatePlacement } from "./zoo.js";
+import { candidatePlacements, validatePlacement, mapHexes } from "./zoo.js";
 import { draftChoices } from "./draft.js";
+import { variantOfCard } from "./variants.js";
+import { sponsorExtraOptions } from "./sponsorVariants.js";
+import { buildLimit, TERRAIN_BUILD_HEXES, TERRAIN_BUILD_MONEY } from "./build.js";
 import { hasKept, overtimeTasks } from "./marineBoard.js";
 
 export { combinations } from "./combinations.js";
@@ -67,6 +70,8 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                 case "chooseMap":
                 case "draftPick":
                     return [];
+                case "sponsorExtra":
+                    return [null, ...sponsorExtraOptions(state, seat, "after", d.breakMoney)].map((option) => ({ t: "decide", id: d.id, choice: { kind: "sponsorExtra", option } }));
                 case "takeFromDisplay": {
                     const slots = takeableSlots(state, d.range, d.smallAnimal === true);
                     if (slots.length === 0) return [{ t: "decide", id: d.id, choice: { kind: "takeFromDisplay", slot: null } }];
@@ -111,7 +116,9 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                     return [{ t: "decide", id: d.id, choice: { kind: "manualDone" } }];
                 case "moreAssociation": {
                     const out: Move[] = moreAssociationTasks(state, seat, d).map((task) => ({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task } }));
-                    if (!d.donated && state.players[seat].money >= donationCost(state, seat)) out.push({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task: null, donate: true } });
+                    if (!d.donated && state.players[seat].money >= actionDonationCost(state, seat)) out.push({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task: null, donate: true } });
+                    // 果断协 II：拿 1 张牌代替捐赠（M7-5-3）
+                    if (!d.donated && d.canTakeCard) out.push({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task: null, takeCard: true } });
                     out.push({ t: "decide", id: d.id, choice: { kind: "moreAssociation", task: null } });
                     return out;
                 }
@@ -213,15 +220,23 @@ function mainActionMoves(state: GameState, seat: Seat, allCards: readonly Action
     }
     // 缠绕让强度不到 1 的卡：不花 X 标记做不了（M4-5）
     const cards = allCards.filter((c) => strengthOf(state, seat, c, 0) >= 1);
-    if (cards.includes("build")) for (const b of singleBuildOptions(state, seat)) moves.push({ t: "build", x: 0, builds: [b] });
+    if (cards.includes("build")) {
+        const singles = singleBuildOptions(state, seat);
+        for (const b of singles) moves.push({ t: "build", x: 0, builds: [b] });
+        for (const builds of variantExtraBuilds(state, seat, singles)) if (validateMove(state, seat, { t: "build", x: 0, builds }) === null) moves.push({ t: "build", x: 0, builds });
+    }
     if (cards.includes("animals")) moves.push(...animalMoves(state, seat));
     if (cards.includes("association")) moves.push(...associationMoves(state, seat));
     if (cards.includes("sponsors")) moves.push(...sponsorMoves(state, seat));
     if (cards.includes("cards")) {
         moves.push({ t: "cards", x: 0 });
-        if (cardsTable(isUpgraded(state, seat, "cards"), strengthOf(state, seat, "cards", 0)).snap) {
+        const table = cardsTable(isUpgraded(state, seat, "cards"), strengthOf(state, seat, "cards", 0), variantOfCard(state, seat, "cards"));
+        if (table.snap) {
             state.board.display.forEach((c, snap) => {
-                if (c !== null) moves.push({ t: "cards", x: 0, snap });
+                if (c === null) return;
+                moves.push({ t: "cards", x: 0, snap });
+                // 精选牌 II 强度 5（M7-5-2）：再精选 1 张
+                if (table.snapTwo) state.board.display.forEach((d, also) => d !== null && also > snap && moves.push({ t: "cards", x: 0, snap, snapAlso: also }));
             });
         }
     }
@@ -231,16 +246,38 @@ function mainActionMoves(state: GameState, seat: Seat, allCards: readonly Action
 /** 不花 X 标记时，能造的每一个建筑、每一种放法 */
 export function singleBuildOptions(state: GameState, seat: Seat): BuildSpec[] {
     const p = state.players[seat];
-    const strength = strengthOf(state, seat, "build", 0);
+    // 变体（M7-5-2）：+1 建强度多 1；山水建能盖 1 格岩石 / 水域（I 面多付 2 元）
+    const variant = variantOfCard(state, seat, "build");
+    const strength = buildLimit(strengthOf(state, seat, "build", 0), variant);
     const upgraded = isUpgraded(state, seat, "build");
+    const terrain = variant === 4 ? TERRAIN_BUILD_HEXES : 0;
     const out: BuildSpec[] = [];
     for (const building of buildableTypes(state.options.marine)) {
         const info = BUILDINGS[building];
         if (info.size > strength || info.size * BUILD_COST_PER_HEX > p.money) continue;
         if (info.needsBuildII && !upgraded) continue;
-        for (const hexes of candidatePlacements(p, building)) {
-            if (validatePlacement(p, building, hexes, upgraded) === null) out.push({ building, hexes });
+        for (const hexes of candidatePlacements(p, building, terrain > 0)) {
+            if (validatePlacement(p, building, hexes, upgraded, false, terrain) !== null) continue;
+            // 山水建 I 面盖了岩石 / 水域多付 2 元
+            const onTerrain = terrain > 0 && hexes.some((h) => mapHexes(p).get(h)?.terrain !== "land");
+            if (onTerrain && !upgraded && info.size * BUILD_COST_PER_HEX + TERRAIN_BUILD_MONEY > p.money) continue;
+            out.push({ building, hexes });
         }
+    }
+    return out;
+}
+
+/** 变体 1 / 2（M7-5-2）：照常造 1 个，再加一个额外的休憩亭 / 贩售亭（随机电脑也能走到；每种照常的只挑几个，不全列） */
+function variantExtraBuilds(state: GameState, seat: Seat, singles: readonly BuildSpec[]): BuildSpec[][] {
+    const variant = variantOfCard(state, seat, "build");
+    const type = variant === 1 ? "pavilion" : variant === 2 ? "kiosk" : null;
+    if (type === null) return [];
+    const p = state.players[seat];
+    const out: BuildSpec[][] = [];
+    for (const first of singles.slice(0, 12)) {
+        const after = { ...p, buildings: [...p.buildings, { type: first.building, hexes: first.hexes }] };
+        const spot = candidatePlacements(after, type).find((hexes) => validatePlacement(after, type, hexes, isUpgraded(state, seat, "build")) === null);
+        if (spot !== undefined) out.push([first, { building: type, hexes: spot }]);
     }
     return out;
 }
@@ -287,12 +324,17 @@ function animalMoves(state: GameState, seat: Seat): Move[] {
     const strength = strengthOf(state, seat, "animals", 0);
     if (animalsCount(upgraded, strength) === 0) return [];
     const reputation = upgraded && strength >= ANIMALS_II_REPUTATION_MIN;
-    let view = state;
-    if (reputation) {
-        view = clone(state);
-        gainReputation(view, seat, 1, "", []);
-    }
-    const plays: Move[] = animalPlayOptions(view, seat, upgraded).map((play) => ({ t: "animals", x: 0, play, ...(reputation ? { reputation: true } : {}) }));
+    // 在拷贝上开始这次行动再列（变体动物卡要知道"这次行动的第一只"：减条件、-2C，M7-5-2）
+    const view = clone(state);
+    beginMainAction(view, seat, "animals", 0, []);
+    view.actionAnimals = [];
+    if (reputation) gainReputation(view, seat, 1, "", []);
+    const options = animalPlayOptions(view, seat, upgraded);
+    // 动物 -2C II：多付 2 元 +1 吸引力（每只牌挑一种放法加上，不全列）
+    const boosted = canBoostAnimal(view, seat)
+        ? options.filter((play, i) => options.findIndex((o) => o.card === play.card) === i).map((play) => ({ ...play, boost: true })).filter((play) => validateAnimalPlay(view, seat, play, upgraded) === null)
+        : [];
+    const plays: Move[] = [...options, ...boosted].map((play) => ({ t: "animals", x: 0, play, ...(reputation ? { reputation: true } : {}) }));
     // 动物 II 强度 ≥ 5：也能先开始（+1 声望马上拿），动物排成决定再挑（12-18 02:08）
     return reputation ? [{ t: "animals", x: 0 }, ...plays] : plays;
 }
@@ -307,10 +349,12 @@ function associationMoves(state: GameState, seat: Seat): Move[] {
         const move: Move = { t: "association", x: 0, tasks: [t] };
         if (validateAssociation(state, seat, 0, [t]) !== null) continue;
         out.push(move);
-        if (upgraded && p.money >= donationCost(state, seat) && validateAssociation(state, seat, 0, [t], true) === null) {
+        if (upgraded && validateAssociation(state, seat, 0, [t], true) === null) {
             out.push({ ...move, donate: true });
         }
     }
+    // 果断协 I 强度 5（M7-5-3）：什么都不做，再做一个行动
+    if (validateAssociation(state, seat, 0, [], false, true) === null) out.push({ t: "association", x: 0, tasks: [], pass: true });
     return out;
 }
 
@@ -319,10 +363,23 @@ function sponsorMoves(state: GameState, seat: Seat): Move[] {
     const upgraded = isUpgraded(state, seat, "sponsors");
     const strength = strengthOf(state, seat, "sponsors", 0);
     const budget = upgraded ? strength + 1 : strength;
-    return [
-        { t: "sponsors", x: 0, breakMoney: true },
-        ...sponsorPlayOptions(state, seat, budget).map((play): Move => ({ t: "sponsors", x: 0, play })),
-    ];
+    const plays = sponsorPlayOptions(state, seat, budget);
+    const moves: Move[] = [{ t: "sponsors", x: 0, breakMoney: true }, ...plays.map((play): Move => ({ t: "sponsors", x: 0, play }))];
+    // 变体赞助商（M7-5-3）：行动前先做的那一样（交易、卖牌、换牌……）：每一样配休息、配一种打法（不全列）
+    if (variantOfCard(state, seat, "sponsors") !== 0) {
+        const view = clone(state);
+        beginMainAction(view, seat, "sponsors", 0, []);
+        const extras = new Set([...sponsorExtraOptions(view, seat, "before", true), ...sponsorExtraOptions(view, seat, "before", false)]);
+        for (const extra of extras) {
+            const withBreak: Move = { t: "sponsors", x: 0, breakMoney: true, extra };
+            if (validateMove(state, seat, withBreak) === null) moves.push(withBreak);
+            // 赞 4C II 等级 −2：能打高 2 级的
+            const pool = extra.startsWith("cheap:") ? sponsorPlayOptions(state, seat, budget + 2).reverse() : plays;
+            const play = pool.find((pl) => validateMove(state, seat, { t: "sponsors", x: 0, play: pl, extra }) === null);
+            if (play) moves.push({ t: "sponsors", x: 0, play, extra });
+        }
+    }
+    return moves;
 }
 
 /** 能打的每一张赞助商牌（等级 ≤ budget），带独特建筑的每一种放法 */

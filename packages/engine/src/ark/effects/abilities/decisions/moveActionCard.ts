@@ -7,21 +7,24 @@ import type { AbilityDecisionHandler } from "./types.js";
 
 export const moveActionCard: AbilityDecisionHandler<"moveActionCard"> = {
     kind: "moveActionCard",
-    validate(_state, _seat, d, choice) {
+    validate(state, seat, d, choice) {
         if (choice.kind !== "moveActionCard") return "wrong-choice";
         if (choice.card === null) return choice.to === undefined ? null : "wrong-choice";
+        if (d.cost !== undefined && state.players[seat].money < d.cost) return "not-enough-money";
         if (!d.cards.includes(choice.card)) return "wrong-choice";
         if (choice.to === undefined || !d.to.includes(choice.to)) return "wrong-choice";
         return null;
     },
     apply(state, seat, d, choice, events) {
         if (choice.kind !== "moveActionCard" || choice.card === null) return;
+        if (d.cost !== undefined) state.players[seat].money -= d.cost; // 机灵牌 I：付 2 元（M7-5-2）
         if (choice.to === 5) moveCardToLastSlot(state, seat, choice.card);
         else moveCardToFirstSlot(state, seat, choice.card);
         events.push({ type: "actionCardMoved", seat, card: choice.card, to: choice.to!, why: abilityWhy(d) });
     },
-    choices(_state, _seat, d) {
+    choices(state, seat, d) {
         const out: DecisionChoice[] = [{ kind: "moveActionCard", card: null }];
+        if (d.cost !== undefined && state.players[seat].money < d.cost) return out;
         for (const card of d.cards) for (const to of d.to) out.push({ kind: "moveActionCard", card, to });
         return out;
     },

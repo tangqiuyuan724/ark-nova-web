@@ -11,6 +11,7 @@
 // 能不能放、要多少钱，都问引擎的 validateMove（把"这次造的"加上这一个，整条指令一起查），界面不重复写规则。
 import {
     BUILDINGS,
+    buildPlanError,
     engineerExtra,
     parseHex,
     sponsorById,
@@ -52,6 +53,8 @@ export type PlaceMode =
           decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" };
           spot?: Spot | null;
           hypnosis?: boolean;
+          /** 变体赞助商卡行动前先做的那一样（M7-5-3） */
+          extra?: string;
       }
 
     /** 工具箱：放 1 个建筑，照常的放置规则，不要钱（M2-5） */
@@ -89,8 +92,9 @@ export function startSponsorPlace(
     decision?: { id: string; kind: "playSponsor" | "sponsorForMoney" },
     state?: GameState,
     hypnosis = false,
+    extra?: string,
 ) {
-    setMode(withWorkingRot({ kind: "sponsor", seat, type, rot: 0, card, from, x, ...(decision ? { decision } : {}), ...(hypnosis ? { hypnosis: true } : {}) }, state));
+    setMode(withWorkingRot({ kind: "sponsor", seat, type, rot: 0, card, from, x, ...(decision ? { decision } : {}), ...(hypnosis ? { hypnosis: true } : {}), ...(extra ? { extra } : {}) }, state));
 }
 
 /** 动物能力免费放建筑：放得下的只有一种就直接选上（方向挑一个放得下的） */
@@ -158,13 +162,24 @@ export function plan(spec: BuildSpec, buildII: boolean, at: HexId, rot: number, 
     // I 面只能造一个：新选的替掉原来的；II 面接着加，加完回到"选建筑"。
     // 工程师（217，M5-3）：再放一个和放好的一样的，是多造的那 1 个，接着加
     const anchor = { at, rot };
-    const add = buildII || (state !== undefined && engineerCanAdd(state, m, spec.building));
+    const add = buildII || (state !== undefined && (engineerCanAdd(state, m, spec.building) || variantCanAdd(state, m, spec.building)));
     setMode({
         ...m,
         planned: add ? [...m.planned, spec] : [spec],
         anchors: add ? [...m.anchors, anchor] : [anchor],
         type: buildII ? null : m.type,
     });
+}
+
+/**
+ * 变体建造（M7-5-2）：建造 I 面放好一个以后，再加这一种也合规矩（粉亭建 / 黑亭建额外的休憩亭 / 贩售亭）。
+ * 只看种类、不管放哪，放哪由 checkAt 问引擎
+ */
+export function variantCanAdd(state: GameState, m: Extract<PlaceMode, { kind: "build" }>, type: BuildingType): boolean {
+    if (m.planned.length === 0) return false;
+    const variant = state.players[m.seat].actionSlots.find((c) => c.type === "build")?.variant ?? 0;
+    if (variant !== 1 && variant !== 2) return false;
+    return buildPlanError(state, m.seat, m.x, [...m.planned.map((b) => b.building), type]) === null;
 }
 
 /** 工程师：这次造的里再加一个 type 是不是"多造的那 1 个"（放好的里有这种、还没多造过、不是特殊饲养区） */
@@ -337,7 +352,7 @@ export function moveFor(mode: PlaceMode, hexes: HexId[]): Move {
         const play = { card: mode.card, from: mode.from, building: hexes };
         if (mode.decision?.kind === "playSponsor") return { t: "decide", id: mode.decision.id, choice: { kind: "playSponsor", play } };
         if (mode.decision?.kind === "sponsorForMoney") return { t: "decide", id: mode.decision.id, choice: { kind: "sponsorForMoney", play } };
-        return { t: "sponsors", x: mode.x, play, ...(mode.hypnosis ? { hypnosis: true } : {}) };
+        return { t: "sponsors", x: mode.x, play, ...(mode.extra ? { extra: mode.extra } : {}), ...(mode.hypnosis ? { hypnosis: true } : {}) };
     }
     if (mode.kind === "manual") return { t: "manual", op: { op: "build", building: mode.type!, hexes } };
     if (mode.kind === "ability") return { t: "decide", id: mode.decision, choice: { kind: "placeBuilding", building: mode.type!, hexes } };
@@ -346,7 +361,7 @@ export function moveFor(mode: PlaceMode, hexes: HexId[]): Move {
 
 export function checkAt(state: GameState, mode: PlaceMode, hexes: HexId[]): RuleError | null {
     // 建造 I 面只造一个：再点一个位置是换掉放好的那个，所以不连着放好的一起查
-    const replace = mode.kind === "build" && mode.planned.length > 0 && !buildUpgraded(state, mode.seat) && !(mode.type && engineerCanAdd(state, mode, mode.type));
+    const replace = mode.kind === "build" && mode.planned.length > 0 && !buildUpgraded(state, mode.seat) && !(mode.type && (engineerCanAdd(state, mode, mode.type) || variantCanAdd(state, mode, mode.type)));
     const m = replace ? { ...mode, planned: [] } : mode;
     return validateMove(state, mode.seat, moveFor(m, hexes));
 }

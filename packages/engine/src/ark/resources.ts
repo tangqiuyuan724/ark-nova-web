@@ -1,5 +1,6 @@
 // 加减钱、吸引力、保护点、声望、X 标记（唤醒工人在 bonuses.ts）。都在这里，事件也在这里记，免得各处写法不一样。
 // 声望轨、保护点轨上的奖励格在 tracks.ts，走过就拿。
+import { sponsorMoneyBonus } from "./sponsorVariants.js";
 import { MAX_X_TOKENS, REPUTATION_CAP_WITHOUT_CARDS_II, REPUTATION_MAX } from "./constants.js";
 import { takeMapBonus } from "./bonuses.js";
 import { passConservation, passReputation } from "./tracks.js";
@@ -8,6 +9,8 @@ import type { GameEvent, GameState, Seat } from "./types.js";
 export function gainMoney(state: GameState, seat: Seat, amount: number, why: string, events: GameEvent[]) {
     state.players[seat].money += amount;
     events.push({ type: "gain", seat, what: "money", amount, why });
+    // 赞 3C（变体赞助商 2，M7-5-3）：这次赞助商行动里拿到钱，多拿 3 / 5 元（一次）
+    if (amount > 0) sponsorMoneyBonus(state, seat, events);
 }
 
 /** 保护点。走过 2、5、8 格拿奖励（排成决定），第一次有人到 10 所有人弃终局计分卡（tracks.ts） */

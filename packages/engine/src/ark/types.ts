@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 32;
+export const CONTRACT_VERSION = 34;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -173,6 +173,8 @@ export interface PlacedBuilding {
     hexes: HexId[];
     /** 标准饲养区里有没有动物（翻到"有动物"那面） */
     occupied?: boolean;
+    /** 用山水建（变体建造 4，M7-5-2）盖了 1 格岩石或水域 */
+    terrain?: true;
 }
 
 /** 行动卡：哪一种、是 I 面还是 II 面。五个位置从左到右是强度 1~5 */
@@ -370,6 +372,8 @@ export type Decision =
           remaining: number;
           done: AssociationTaskType[];
           donated: boolean;
+          /** 果断协 II（变体协会 4，M7-5-3）：可以拿 1 张牌（牌库或声望范围内）代替捐赠 */
+          canTakeCard?: boolean;
       }
     | {
           id: string;
@@ -419,6 +423,16 @@ export type Decision =
           token?: CardId;
           /** 地图上的「X 叠在 @ 上」（M5-6）：日志里写哪来的 */
           why?: string;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /**
+           * 变体赞助商卡（M7-5-3）"行动之外还可以"的那一样，行动里没做就排这个，做完以后再做（可以不做）。
+           * 选项现算（sponsorExtraOptions）；breakMoney：这次选的是休息那一边（换赞 II 只有这时能做）
+           */
+          kind: "sponsorExtra";
+          breakMoney: boolean;
       }
     | {
           id: string;
@@ -514,6 +528,11 @@ export type Decision =
           remaining?: number;
           acc?: number;
           step?: "reward";
+          /**
+           * 行动做完以后才做（变体动物卡，M7-5-2：动物狩猎"手里没动物就狩猎"、动物标记的标示）：
+           * 和机灵、推动一样排在"做完以后"那一层（waits.ts），这次行动带出来的都做完才做
+           */
+          after?: true;
       })
     | (AbilitySource & {
           id: string;
@@ -594,6 +613,8 @@ export type Decision =
           kind: "moveActionCard";
           cards: ActionType[];
           to: (1 | 5)[];
+          /** 挪要付几元（机灵牌 I，变体卡牌 4，M7-5-2）；不写是不要钱 */
+          cost?: number;
       })
     | {
           id: string;
@@ -741,6 +762,19 @@ export interface GameState {
     result: GameResult | null;
     /** 开局轮抽变体行动卡（M7-5）；不轮抽、轮抽完了是 undefined */
     draft?: DraftState;
+    /** 正在用变体行动卡做的行动（M7-5-2）：行动开始时记下，回合结束清掉；用的是基础卡时没有 */
+    variantAction?: VariantAction;
+}
+
+/** 正在用的变体行动卡（M7-5-2）。行动里排出来的决定（再打一只动物、接着抽……）也要知道是哪张变体 */
+export interface VariantAction {
+    seat: Seat;
+    card: ActionType;
+    variant: number;
+    upgraded: boolean;
+    strength: number;
+    /** 这次行动里用过的（动物减条件用掉了、第一只动物减过钱……） */
+    used?: string[];
 }
 
 // ---------- 指令 ----------
@@ -755,11 +789,17 @@ export interface BuildSpec {
 }
 
 /** 协会行动里的一项任务 */
-export type AssociationTask =
+export type AssociationTask = (
     | { task: "reputation" }
     | { task: "partnerZoo"; continent: ContinentTag }
     | { task: "university"; university: UniversityId }
-    | { task: "project"; support: ProjectSupport };
+    | { task: "project"; support: ProjectSupport }
+    /** 生人协 I（变体协会 2，M7-5-3）：做保护项目那一项（强度 5，工人放在保护项目上），不支持项目、改成雇 1 个新工人 */
+    | { task: "hire" }
+) & {
+    /** 生人协 II（变体协会 2）：多放几个工人，每多 1 个任务强度要求 −2 */
+    extra?: number;
+};
 
 /**
  * 支持一个保护项目：
@@ -842,6 +882,8 @@ export interface AnimalPlay {
      * 玩家再一个个点（点一个马上结算；只剩一样自动结算）。和 order 不能一起写
      */
     first?: string;
+    /** 动物 -2C II（变体动物 3，M7-5-2）：多付 2 元，+1 吸引力 */
+    boost?: boolean;
 }
 
 /** 行动指令带 hypnosis：是回答催眠，用催眠对象的那张卡（M4-5） */
@@ -855,7 +897,8 @@ export type Move =
      *  - 不精选：I 面从牌库抽，抽完要弃的排成决定；II 面可以先带一批 draw（牌库几张 + 展示区哪几格），
      *    没抽完的排成"继续抽"的决定
      */
-    | { t: "cards"; x: number; snap?: number; draw?: DrawBatch; hypnosis?: boolean }
+    /** snapAlso：精选牌 II 强度 5 精选第 2 张（变体卡牌 3，M7-5-2），两张之间不补展示区 */
+    | { t: "cards"; x: number; snap?: number; snapAlso?: number; draw?: DrawBatch; hypnosis?: boolean }
     /**
      * 动物行动：强度 = 动物卡所在的位置 + X 标记数。play 是第一只（不能一只都不打）；
      * 能打两只的，第二只排成决定，打完第一只再选。reputation：II 面强度 ≥ 5 时先 +1 声望（行动一开始，声望范围马上变大）
@@ -869,14 +912,16 @@ export type Move =
      * 协会行动：强度 = 协会卡所在的位置 + X 标记数。I 面做 1 项任务；II 面做几项不同的任务（任务强度加起来 ≤ 行动强度），
      * 还可以捐 1 次（这次至少做了 1 项任务）。按写的顺序一项项做
      */
-    | { t: "association"; x: number; tasks: AssociationTask[]; donate?: boolean; hypnosis?: boolean }
+    /** pass：果断协 I 强度 5（变体协会 4，M7-5-3）什么都不做，卡挪到 1 号位，再做一个行动（tasks 是空的） */
+    | { t: "association"; x: number; tasks: AssociationTask[]; donate?: boolean; pass?: boolean; hypnosis?: boolean }
     /**
      * 赞助商行动：强度 = 赞助商卡的位置 + X 标记数。二选一：
      *  - play：打一张赞助商牌（I 面等级 ≤ 强度、只从手牌；II 面还能从声望范围内的展示区打，
      *    能打好几张，等级加起来 ≤ 强度 + 1，第二张起排成决定）
      *  - breakMoney：推休息标记"强度"那么多格，拿"强度"那么多钱（II 面拿两倍）
      */
-    | { t: "sponsors"; x: number; play?: SponsorPlay; breakMoney?: boolean; hypnosis?: boolean }
+    /** extra：变体赞助商卡（M7-5-3）在打牌 / 休息之前做的那一样（交易、卖牌、换牌……，sponsorVariants.ts 的选项） */
+    | { t: "sponsors"; x: number; play?: SponsorPlay; breakMoney?: boolean; extra?: string; hypnosis?: boolean }
     /** 手动结算的一步（自己回合里随时能用） */
     | { t: "manual"; op: ManualOp }
     /** X 标记行动：这张行动卡挪到 1 号位，拿 1 个 X 标记 */
@@ -917,7 +962,8 @@ export type DecisionChoice =
     /** 再打一张赞助商牌；null 是不打了 */
     | { kind: "playSponsor"; play: SponsorPlay | null }
     /** 协会 II 接着做：task 是再做一项；task 是 null 时 donate 是捐 1 次（捐完就结束），都没有是不做了 */
-    | { kind: "moreAssociation"; task: AssociationTask | null; donate?: boolean }
+    /** takeCard：果断协 II 拿 1 张牌代替捐赠（M7-5-3），拿完就结束 */
+    | { kind: "moreAssociation"; task: AssociationTask | null; donate?: boolean; takeCard?: boolean }
     /** 手动结算完了 */
     | { kind: "manualDone" }
     /** 保护点 2 格：upgrade 写升级哪张；不写就是唤醒工人 */
@@ -930,6 +976,7 @@ export type DecisionChoice =
     | { kind: "takeUniversity"; university: UniversityId | null }
     | { kind: "takePartnerZoo"; continent: ContinentTag | null }
     | { kind: "sponsorForMoney"; play: SponsorPlay | null }
+    | { kind: "sponsorExtra"; option: string | null }
     | { kind: "discardFinalScoring"; card: FinalScoringId }
     /** 开局选哪张地图（12-18 11:39） */
     | { kind: "chooseMap"; map: string }
@@ -1178,6 +1225,7 @@ export type RuleError =
     | "not-available"
     | "already-have"
     | "too-many-partner-zoos"
+    | "too-many-universities"
     | "needs-association-ii"
     | "not-a-project"
     | "slot-taken"

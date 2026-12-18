@@ -6,9 +6,12 @@
 // 能不能点都拿整条指令问 validateMove，界面不重复写规则；挑项目的档、动物先用引擎的 validateSupport 筛（不用拷贝局面，快）。
 import {
     WILDCARD_SPONSORS,
+    ALL_UNIVERSITIES,
+    CONTINENT_TAGS,
+    actionDonationCost,
     animalById,
+    cardState,
     flipChoices,
-    donationCost,
     isUpgraded,
     moreAssociationTasks,
     projectById,
@@ -73,13 +76,42 @@ export function draftTask(d: SupportDraft | null, state?: GameState, seat?: Seat
 
 /** 做这一项的指令：行动刚开始是协会行动本身；II 面接着做是回答"接着做"的决定 */
 export function taskMove(m: AssocAct, t0: AssociationTask): Move {
-    const t: AssociationTask = m.tokenFirst && t0.task === "project" && t0.support.first === undefined ? { ...t0, support: { ...t0.support, order: ["token"] } } : t0;
+    const t1: AssociationTask = m.tokenFirst && t0.task === "project" && t0.support.first === undefined ? { ...t0, support: { ...t0.support, order: ["token"] } } : t0;
+    // 生人协 II（M7-5-3）：多放的工人
+    const t: AssociationTask = m.extraWorkers ? { ...t1, extra: m.extraWorkers } : t1;
     if (m.decision !== null) return { t: "decide", id: m.decision, choice: { kind: "moreAssociation", task: t } };
     return { t: "association", x: m.x, tasks: [t], ...(m.hypnosis ? { hypnosis: true } : {}) };
 }
 
 /** 捐 1 次 / 不做了（只有"接着做"的时候有） */
 export const donateMove = (m: AssocAct, donate: boolean): Move => ({ t: "decide", id: m.decision!, choice: { kind: "moreAssociation", task: null, ...(donate ? { donate: true } : {}) } });
+
+// ---------- 变体协会卡（M7-5-3） ----------
+
+/** 这次协会行动用的变体（催眠时是对象的那张）和面 */
+export function assocVariantOf(state: GameState, m: AssocAct): { v: number; up: boolean } {
+    if (m.decision !== null) return { v: state.variantAction?.card === "association" ? state.variantAction.variant : 0, up: state.variantAction?.upgraded === true };
+    return inHypnosis(state, m, "association", () => ({ v: cardState(state, m.seat, "association").variant ?? 0, up: isUpgraded(state, m.seat, "association") }));
+}
+
+/** 重复协：协会板上没有、从供应堆拿的伙伴动物园 / 大学（能做的才列） */
+export function supplyTasks(state: GameState, m: AssocAct): AssociationTask[] {
+    const { v, up } = assocVariantOf(state, m);
+    if (v !== 1) return [];
+    const zoos = (CONTINENT_TAGS as readonly ContinentTag[]).map((continent): AssociationTask => ({ task: "partnerZoo", continent }));
+    const unis = up ? ALL_UNIVERSITIES.map((university): AssociationTask => ({ task: "university", university })) : [];
+    return [...zoos, ...unis].filter((t) => validateMove(state, m.seat, taskMove(m, t)) === null);
+}
+
+/** 果断协 I 强度 5：什么都不做，卡挪到 1 号位，再做一个行动 */
+export const passMove = (m: AssocAct): Move => ({ t: "association", x: m.x, tasks: [], pass: true, ...(m.hypnosis ? { hypnosis: true } : {}) });
+/** 果断协 II：拿 1 张牌代替捐赠 */
+export const takeCardMove = (m: AssocAct): Move => ({ t: "decide", id: m.decision!, choice: { kind: "moreAssociation", task: null, takeCard: true } });
+/** 生人协 II：这一项多放几个工人（0 → 1 → 2 → 0） */
+export function cycleExtraWorkers() {
+    const m = useAct.getState().mode;
+    if (m?.kind === "association") setAct({ ...m, extraWorkers: ((m.extraWorkers ?? 0) + 1) % 3 });
+}
 
 /** 协会板上的一个任务（声望、某个伙伴动物园、某所大学）现在能不能点（能的话 null） */
 export function taskState(state: GameState, m: AssocAct, t: AssociationTask): { on: boolean; err: RuleError | null } {
@@ -105,7 +137,7 @@ export function moreTasks(state: GameState, m: AssocAct): AssociationTask[] | nu
 /** 现在问不问捐不捐：接着做的时候，没有能做的任务了（或者点了"结束"），这次还没捐过，钱够 */
 export function askingDonate(state: GameState, m: AssocAct): boolean {
     if (m.decision === null || m.donated) return false;
-    if (state.players[m.seat].money < donationCost(state, m.seat)) return false;
+    if (state.players[m.seat].money < actionDonationCost(state, m.seat)) return false;
     return m.askDonate || (moreTasks(state, m)?.length ?? 0) === 0;
 }
 
@@ -113,7 +145,7 @@ export function askingDonate(state: GameState, m: AssocAct): boolean {
 export function finishAssoc(state: GameState) {
     const m = useAct.getState().mode;
     if (m?.kind !== "association" || m.decision === null) return;
-    if (!m.donated && state.players[m.seat].money >= donationCost(state, m.seat) && !m.askDonate) {
+    if (!m.donated && state.players[m.seat].money >= actionDonationCost(state, m.seat) && !m.askDonate) {
         setAct({ ...m, askDonate: true, draft: null });
         return;
     }
@@ -313,6 +345,8 @@ export function taskLabel(t: AssociationTask, labels: { zoo: (c: ContinentTag) =
             return `大学：${labels.uni(t.university)}`;
         case "project":
             return `支持「${labels.card(t.support.card)}」第 ${t.support.slot + 1} 档${t.support.release ? `，放走「${labels.card(t.support.release)}」` : ""}`;
+        case "hire":
+            return "雇 1 个新工人";
     }
 }
 

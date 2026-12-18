@@ -39,7 +39,8 @@ export const hasBuilding = (p: PlayerState, type: BuildingType) => p.buildings.s
  * buildUpgraded：建造卡升级了没有（要建造 II 的格子、鸟禽馆和爬行馆）
  */
 /** ignoreBuildII：这个建筑本身不要建造 II（炫耀免费放鸟禽馆，M4-3）；建造 II 才能盖的格子照样要 */
-export function validatePlacement(p: PlayerState, building: BuildingType, hexes: HexId[], buildUpgraded: boolean, ignoreBuildII = false): RuleError | null {
+/** terrain：最多能盖几格岩石 / 水域（山水建，变体建造 4，M7-5-2） */
+export function validatePlacement(p: PlayerState, building: BuildingType, hexes: HexId[], buildUpgraded: boolean, ignoreBuildII = false, terrain = 0): RuleError | null {
     const info = BUILDINGS[building];
     if (info.needsBuildII && !buildUpgraded && !ignoreBuildII) return "needs-build-ii";
     if (info.unique && hasBuilding(p, building)) return "unique-building";
@@ -47,13 +48,18 @@ export function validatePlacement(p: PlayerState, building: BuildingType, hexes:
 
     const map = mapHexes(p);
     const covered = coveredHexes(p);
+    let terrainLeft = terrain;
     for (const id of hexes) {
         const h = map.get(id);
         if (h === undefined) return "off-map";
         // 海底隧道（279，M7-3）：只能放在水域格上
         if (info.onWater === true) {
             if (h.terrain !== "water") return "not-water";
-        } else if (h.terrain !== "land" && !p.sponsors.includes("219")) return "not-land"; // 综合研究员（219）：能盖水域、岩石格（M5-3）
+        } else if (h.terrain !== "land" && !p.sponsors.includes("219")) {
+            // 综合研究员（219）：能盖水域、岩石格（M5-3）；山水建：这次行动能盖 1 格（M7-5-2）
+            if (terrainLeft <= 0) return "not-land";
+            terrainLeft--;
+        }
         // 观测塔、户外营地（地图 1、2）：印在地图上的建筑，综合研究员也不能盖（M5-6）
         if (h.feature !== undefined) return "not-land";
         if (covered.has(id)) return "covered";
@@ -130,14 +136,14 @@ export function adjacentTerrain(p: PlayerState, hexes: readonly HexId[]): { rock
  * 这个建筑所有"格子都是空着的地"的放法（还没查相邻、贩售亭距离这些）。
  * 列合法走法时先用它筛一遍，再对剩下的跑 validatePlacement，快很多
  */
-export function candidatePlacements(p: PlayerState, building: BuildingType): HexId[][] {
+export function candidatePlacements(p: PlayerState, building: BuildingType, anyTerrain = false): HexId[][] {
     const covered = coveredHexes(p);
     // 综合研究员（219）：水域、岩石格也能盖（M5-3）
     const info = BUILDINGS[building];
     // 海底隧道（279，M7-3）：只放在水域格上
     const all = info.onWater
         ? [...mapHexes(p).entries()].filter(([, h]) => h.terrain === "water").map(([id]) => id)
-        : p.sponsors.includes("219")
+        : p.sponsors.includes("219") || anyTerrain
           ? [...mapHexes(p).entries()].filter(([, h]) => h.feature === undefined).map(([id]) => id)
           : buildableHexes(p);
     const free = new Set(all.filter((id) => !covered.has(id)));

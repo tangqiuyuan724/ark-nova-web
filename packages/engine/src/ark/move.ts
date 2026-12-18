@@ -59,13 +59,13 @@ function validatePlain(state: GameState, seat: Seat, move: Move): RuleError | nu
         case "animals":
             return validateAnimals(state, seat, move.x, move.play, move.reputation);
         case "association":
-            return validateAssociation(state, seat, move.x, move.tasks, move.donate);
+            return validateAssociation(state, seat, move.x, move.tasks, move.donate, move.pass);
         case "sponsors":
-            return validateSponsors(state, seat, move.x, move.play, move.breakMoney);
+            return validateSponsors(state, seat, move.x, move.play, move.breakMoney, move.extra);
         case "manual":
             return validateManual(state, seat, move.op);
         case "cards":
-            return validateCards(state, seat, move.x, move.snap, move.draw);
+            return validateCards(state, seat, move.x, move.snap, move.draw, move.snapAlso);
         case "xToken":
             return validateXTokenAction(state, seat, move.card);
         case "harbor":
@@ -102,16 +102,16 @@ function applyPlain(state: GameState, seat: Seat, move: Move): GameEvent[] {
             events = applyAnimals(state, seat, move.x, move.play, move.reputation);
             break;
         case "association":
-            events = applyAssociation(state, seat, move.x, move.tasks, move.donate);
+            events = applyAssociation(state, seat, move.x, move.tasks, move.donate, move.pass);
             break;
         case "sponsors":
-            events = applySponsors(state, seat, move.x, move.play, move.breakMoney);
+            events = applySponsors(state, seat, move.x, move.play, move.breakMoney, move.extra);
             break;
         case "manual":
             events = applyManual(state, seat, move.op);
             break;
         case "cards":
-            events = applyCards(state, seat, move.x, move.snap, move.draw);
+            events = applyCards(state, seat, move.x, move.snap, move.draw, move.snapAlso);
             break;
         case "xToken":
             events = applyXTokenAction(state, seat, move.card);

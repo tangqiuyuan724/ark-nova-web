@@ -1,5 +1,6 @@
 // 界面上用到的中文名字。牌名、效果用 E神的 zh-CN（i18n.ts），其余的（建筑、大洲、规则错误……）写在这里。
 // 用 Record<某个类型, string> 写：引擎加了新的编号，这里会报类型错误，不会漏。
+import { draftName } from "./actionArt";
 import {
     animalById,
     END_GAMES,
@@ -175,6 +176,8 @@ export function buildingLabel(type: BuildingType): string {
 /** 动物、赞助商、保护项目的中文名（编号认不出就原样返回） */
 export function cardName(id: string): string {
     if (id === MAP_SOURCE_CARD) return "地图奖励";
+    // 变体行动卡上的能力（M7-5-2）："V:cards_2" → 刨挖牌
+    if (id.startsWith("V:")) return draftName(id.slice(2));
     const card = animalById(id) ?? sponsorById(id) ?? projectById(id);
     return card ? i18n.t(card.nameKey) : id;
 }
@@ -189,6 +192,7 @@ export function finalScoringName(id: string): string {
 export const DECISION_LABEL: Record<Decision["kind"], string> = {
     chooseMap: "选地图",
     draftPick: "挑变体行动卡",
+    sponsorExtra: "赞助商卡上的另一样（可以不做）",
     keepCards: "从发的 8 张里留 4 张",
     takeFromDisplay: "从展示区拿 1 张",
     drawCards: "抽牌（牌库或声望范围内）",
@@ -284,6 +288,7 @@ export const RULE_ERROR_TEXT: Record<RuleError, string> = {
     "task-full": "这项任务上的工人满了",
     "not-available": "板上没有这个",
     "already-have": "已经有了",
+    "too-many-universities": "放大学的格子满了",
     "too-many-partner-zoos": "伙伴动物园太多了",
     "needs-association-ii": "要协会 II",
     "not-a-project": "这不是保护项目牌",

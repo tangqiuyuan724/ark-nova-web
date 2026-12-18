@@ -1,11 +1,13 @@
 // 做行动时地图右边那栏的面板：这个行动现在多强、能做什么、下一步点哪里。
 // 真正的选择大多在桌面上点（展示区、手牌、地图），面板只放按钮和说明。
+import { variantName } from "../actionArt";
 import {
     abilityLabel,
     animalById,
+    sponsorExtraOptions,
     animalEffectItems,
     inOrder,
-    donationCost,
+    actionDonationCost,
     getLegalMoves,
     GLIDE_REWARD,
     PILFER_MONEY,
@@ -44,9 +46,10 @@ import {
 import { startBuild, startManualPlace } from "./placeMode";
 import { send, useLocalGame } from "../localGame";
 import { playerColor } from "../colors";
-import { marineOptionText, type Names } from "../describe";
+import { marineOptionText, sponsorExtraText, type Names } from "../describe";
 import { sendChecked } from "./confirm";
 import {
+    animalBoostable,
     animalOptions,
     animalsAllowed,
     breakMoneyMove,
@@ -59,10 +62,13 @@ import {
     chooseEffect,
     effectItemsOf,
     unstageAnimal,
+    toggleBoost,
     setSnapMode,
     snapSlots,
     sponsorBudget,
     sponsorChoices,
+    sponsorExtrasBefore,
+    setSponsorExtra,
     useAct,
     type ActMode,
 } from "./actMode";
@@ -75,6 +81,12 @@ import {
     answerDonate,
     askingDonate,
     assocStrength,
+    assocVariantOf,
+    cycleExtraWorkers,
+    passMove,
+    supplyTasks,
+    takeCardMove,
+    taskMove,
     finishAssoc,
     setDraft,
     slotChecks,
@@ -173,6 +185,14 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                 <>
                     {head}
                     {m.staged && <EffectOrder items={effectItemsOf(state, m.seat, m.staged.card, m.staged)} order={m.order} card={m.staged.card} onClick={chooseEffect} seat={m.seat} />}
+                    {animalBoostable(state, m) && (
+                        // 动物 -2C II（M7-5-2）：这一只多付 2 元，+1 吸引力
+                        <div className="zt-row">
+                            <button className={`lp-btn${m.boost ? " lp-btn-on" : ""}`} aria-pressed={m.boost === true} onClick={toggleBoost}>
+                                <Ico name="money" size={18} n="+2" /> → <Ico name="appeal" size={18} n="+1" />
+                            </button>
+                        </div>
+                    )}
                     <div className="zt-row">
                         {m.staged && (
                             <button className="lp-btn" onClick={unstageAnimal}>
@@ -215,7 +235,23 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                             </button>
                         </div>
                     )}
-                    {m.snap ? null : info.upgraded ? (
+                    {m.snap ? (
+                        // 精选牌 II 强度 5（M7-5-2）：先点一张，再点第二张；只要一张就点这里
+                        info.snapTwo && m.slots.length === 1 ? (
+                            <div className="zt-row">
+                                <MoveButton state={state} seat={m.seat} move={cardsMove(m, { snap: m.slots[0] })} main after={clearAct}>
+                                    只精选这 1 张
+                                </MoveButton>
+                            </div>
+                        ) : null
+                    ) : info.variant === 2 ? (
+                        // 刨挖牌（M7-5-2）：先刨挖，挖完再抽
+                        <div className="zt-row">
+                            <MoveButton state={state} seat={m.seat} move={cardsMove(m)} main after={clearAct}>
+                                先刨挖 {info.upgraded ? 2 : 1} 次，再抽 {info.draw} 张
+                            </MoveButton>
+                        </div>
+                    ) : info.upgraded ? (
                         <DrawBatch state={state} m={m} total={info.draw} />
                     ) : (
                         <div className="zt-row">
@@ -260,6 +296,7 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                             再打一张
                         </Title>
                     )}
+                    {m.kind === "sponsors" && <SponsorExtraRow state={state} m={m} />}
                     <div className="zt-row">
                         {m.kind === "sponsors" ? (
                             <>
@@ -395,13 +432,15 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
                 </div>
             )}
 
+            <AssocVariantRow state={state} m={m} />
+
             <div className="zt-row">
                 {m.decision === null ? (
                     <Cancel />
                 ) : asking ? (
                     <>
                         <button className="lp-btn lp-btn-main" onClick={() => answerDonate(true)}>
-                            捐 <Ico name="money" size={18} n={donationCost(state, m.seat)} /> → <Ico name="conservation" size={18} n="+1" />
+                            捐 <Ico name="money" size={18} n={actionDonationCost(state, m.seat)} /> → <Ico name="conservation" size={18} n="+1" />
                         </button>
                         <button className="lp-btn" onClick={() => answerDonate(false)}>
                             不捐
@@ -414,6 +453,51 @@ function AssocBody({ state, m }: { state: GameState; m: AssocAct }) {
                 )}
             </div>
         </>
+    );
+}
+
+/**
+ * 变体协会卡（M7-5-3）：重复协从供应堆拿的伙伴动物园 / 大学、生人协雇新工人 / 多放工人、果断协 I 什么都不做 / II 拿牌代替捐赠。
+ * 都是按钮，能不能点问引擎
+ */
+function AssocVariantRow({ state, m }: { state: GameState; m: AssocAct }) {
+    const { v, up } = assocVariantOf(state, m);
+    if (v === 0) return null;
+    const d = m.decision !== null ? state.pending.find((x) => x.id === m.decision) : undefined;
+    const supply = supplyTasks(state, m);
+    const hire = v === 2 && !up ? taskMove(m, { task: "hire" }) : null;
+    const pass = v === 4 && !up && m.decision === null ? passMove(m) : null;
+    const takeCard = d?.kind === "moreAssociation" && d.canTakeCard && !d.donated ? takeCardMove(m) : null;
+    const extra = v === 2 && up;
+    if (supply.length === 0 && !hire && !pass && !takeCard && !extra) return null;
+    return (
+        <div className="zt-row">
+            {supply.map((t) => (
+                <MoveButton key={JSON.stringify(t)} state={state} seat={m.seat} move={taskMove(m, t)} after={m.decision === null ? clearAct : undefined}>
+                    {t.task === "partnerZoo" ? `伙伴动物园：${CONTINENT_LABEL[t.continent]}` : t.task === "university" ? UNIVERSITY_LABEL[t.university] : ""}
+                </MoveButton>
+            ))}
+            {hire && (
+                <MoveButton state={state} seat={m.seat} move={hire} after={m.decision === null ? clearAct : undefined}>
+                    雇 1 个新工人
+                </MoveButton>
+            )}
+            {extra && (
+                <button className={`lp-btn${m.extraWorkers ? " lp-btn-on" : " lp-btn-ghost"}`} aria-pressed={(m.extraWorkers ?? 0) > 0} onClick={cycleExtraWorkers}>
+                    多放 {m.extraWorkers ?? 0} 个工人
+                </button>
+            )}
+            {pass && (
+                <MoveButton state={state} seat={m.seat} move={pass} after={clearAct}>
+                    什么都不做，再做一个行动
+                </MoveButton>
+            )}
+            {takeCard && (
+                <MoveButton state={state} seat={m.seat} move={takeCard}>
+                    拿 1 张牌（不捐）
+                </MoveButton>
+            )}
+        </div>
     );
 }
 
@@ -500,7 +584,7 @@ function MarineBody({
         if (o === "donate")
             return (
                 <>
-                    捐 <Ico name="money" size={18} n={donationCost(state, m.seat)} /> → <Ico name="conservation" size={18} n="+1" />
+                    捐 <Ico name="money" size={18} n={actionDonationCost(state, m.seat)} /> → <Ico name="conservation" size={18} n="+1" />
                 </>
             );
         if (o === "x2money")
@@ -535,6 +619,7 @@ function MarineBody({
         SYMBIOSIS: "不用",
         DONATE: "不捐",
         RECONSTRUCT: "不挪了",
+        HUNTER: "不狩猎",
     };
     const sub = d.keyword === "GLIDE" && d.step === "reward" ? `还要拿 ${d.acc ?? 1} 样` : d.remaining !== undefined && d.remaining > 1 ? `还能 ${d.remaining} 次` : undefined;
     return (
@@ -634,7 +719,7 @@ function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
             // 机灵：点一张行动卡挪到 1 号位；推动：牌上那张挪到 1 号位还是 5 号位（M4-4）
             return (
                 <>
-                    <Title>{head}</Title>
+                    <Title sub={d.cost ? `付 ${d.cost} 元` : undefined}>{head}</Title>
                     <div className="zt-row">
                         {d.cards.length === 1 &&
                             d.to.map((to) => (
@@ -647,6 +732,21 @@ function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
                 </>
             );
     }
+}
+
+/** 变体赞助商卡（M7-5-3）：打牌 / 休息之前先做的那一样，点一下选上（再点取消），和打牌、休息一起发 */
+function SponsorExtraRow({ state, m }: { state: GameState; m: Extract<ActMode, { kind: "sponsors" }> }) {
+    const options = sponsorExtrasBefore(state, m);
+    if (options.length === 0) return null;
+    return (
+        <div className="zt-row">
+            {options.map((o) => (
+                <button key={o} className={`lp-btn${m.extra === o ? " lp-btn-on" : " lp-btn-ghost"}`} aria-pressed={m.extra === o} onClick={() => setSponsorExtra(m.extra === o ? undefined : o)}>
+                    {sponsorExtraText(state, o)}
+                </button>
+            ))}
+        </div>
+    );
 }
 
 // ---------- 其余的决定（M2-5） ----------
@@ -672,6 +772,26 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
             );
         // 大学的声望晚点拿（12-18 11:53）：先升级卡牌行动卡，声望就能过 9
         // 声望 15 格（海洋世界，M7-4）：拿那块奖励板块，或者 +1 吸引力
+        case "sponsorExtra": {
+            // 变体赞助商卡（M7-5-3）：行动里没做的那一样，做完以后还能做（可以不做）
+            if (d?.kind !== "sponsorExtra") return null;
+            const options = sponsorExtraOptions(state, m.seat, "after", d.breakMoney);
+            return (
+                <>
+                    <Title>{variantName("sponsors", state.variantAction?.variant) ?? "赞助商"}</Title>
+                    <div className="zt-row">
+                        {options.map((o) => (
+                            <MoveButton key={o} state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "sponsorExtra", option: o } }}>
+                                {sponsorExtraText(state, o)}
+                            </MoveButton>
+                        ))}
+                        <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "sponsorExtra", option: null } }}>
+                            不做了
+                        </MoveButton>
+                    </div>
+                </>
+            );
+        }
         case "reputationTile": {
             if (d?.kind !== "reputationTile") return null;
             const tile = state.board.reputationTile;

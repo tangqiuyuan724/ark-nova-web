@@ -177,6 +177,9 @@ export function marineOptions(state: GameState, seat: Seat, keyword: string, ste
             const marked = new Set((b.marks ?? []).map((m) => m.card));
             return b.display.flatMap((c, i) => (c !== null && animalById(c) !== undefined && !marked.has(c) ? [`slot:${i}`] : []));
         }
+        // 动物狩猎（变体动物 2，M7-5-2）：手里没有动物牌才能狩猎
+        case "HUNTER":
+            return p.hand.some((c) => animalById(c) !== undefined) ? [] : ["hunt"];
         case "TRADE":
             return [...(p.xTokens >= 1 ? ["x2money"] : []), ...(p.money >= TRADE_MONEY && p.xTokens < 5 ? ["money2x"] : [])];
         case "SHARK_ATTACK":

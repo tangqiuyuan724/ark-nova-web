@@ -18,8 +18,11 @@ import { DONATION_AFTER, DONATION_COSTS, MAX_PARTNER_ZOOS, PARTNER_ZOO_NEEDS_II_
 import { zooMap } from "./content/maps/index.js";
 import type { ContinentTag, Tag } from "./content/index.js";
 import { supportProject, validateSupport } from "./projects.js";
-import { gainConservation, gainReputation, reputationCap } from "./resources.js";
-import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
+import { gainConservation, gainReputation, gainXTokens, reputationCap } from "./resources.js";
+import { beginMainAction, cardState, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
+import { variantNow, variantOfCard } from "./variants.js";
+import { reputationRange } from "./display.js";
+import { ACTION_TYPES } from "./constants.js";
 import type { AssociationTask, AssociationTaskType, Decision, DecisionChoice, GameEvent, GameState, ProjectSupport, RuleError, Seat, UniversityId } from "./types.js";
 import { ALL_BASE_UNIVERSITIES, isMarineUniversity, MARINE_UNIVERSITIES, MARINE_UNIVERSITY_TAG } from "./marineBoard.js";
 
@@ -33,9 +36,8 @@ export function donationCost(state: GameState, seat?: Seat): number {
 }
 
 /** 捐一次（已经查过钱够）：付钱、捐赠轨往前一格、+1 保护点；记下这个人捐了几次（欧洲会议 268 终局要数，M7-3） */
-export function donate(state: GameState, seat: Seat, events: GameEvent[]) {
+export function donate(state: GameState, seat: Seat, events: GameEvent[], cost = donationCost(state, seat)) {
     const p = state.players[seat];
-    const cost = donationCost(state, seat);
     p.money -= cost;
     state.board.donations += 1;
     p.donations = (p.donations ?? 0) + 1;
@@ -43,39 +45,97 @@ export function donate(state: GameState, seat: Seat, events: GameEvent[]) {
     gainConservation(state, seat, 1, "捐赠", events);
 }
 
-/** 这项任务要放几个工人：0 = 做不了 */
+/**
+ * 这项任务要放几个工人：0 = 做不了。照常是 0 → 1 个、1 → 2 个、3 个就满了；
+ * 生人协（变体协会 2，M7-5-3）雇来的、多放的会让格子上是 2 个或更多：也当满了（说明里"已经有了 2 个事务员，休息前不能再做"）
+ */
 export function workersNeeded(state: GameState, seat: Seat, task: AssociationTaskType): number {
     const n = state.players[seat].workersOnTask[task];
-    if (n >= 3) return 0;
-    return n === 0 ? 1 : 2;
+    return n === 0 ? 1 : n === 1 ? 2 : 0;
 }
 
-export function validateAssociation(state: GameState, seat: Seat, x: number, tasks: AssociationTask[], donate?: boolean): RuleError | null {
+// ---------- 变体协会卡（M7-5-3） ----------
+
+/** 伙伴动物园每种几块、大学每种几所（规则书配件表：伙伴动物园 20 块、大学 12 所） */
+export const PARTNER_ZOO_COPIES = 4;
+export const UNIVERSITY_COPIES = 4;
+/** 生人协 I：雇新工人要的强度（说明："在强度 5 时"）；II：每多放 1 个工人任务强度要求少几 */
+export const HIRE_STRENGTH = 5;
+export const EXTRA_WORKER_STRENGTH = 2;
+/** 果断协 I：强度几才能什么都不做、再做一个行动 */
+export const PASS_STRENGTH = 5;
+
+/** 这项任务的工人放在哪一格（雇新工人放在保护项目上） */
+export const taskType = (t: AssociationTask): AssociationTaskType => (t.task === "hire" ? "project" : t.task);
+
+const assocVariant = (state: GameState, seat: Seat) => ({ v: variantNow(state, seat, "association"), up: state.variantAction?.upgraded === true });
+
+/** 这项任务实际要的强度：生人协 II 多放的工人每个 −2（不低于 0）；雇新工人是 5 */
+export function taskNeed(state: GameState, seat: Seat, t: AssociationTask): number {
+    const base = t.task === "hire" ? HIRE_STRENGTH : taskStrength(state, seat, t.task);
+    return Math.max(0, base - EXTRA_WORKER_STRENGTH * (t.extra ?? 0));
+}
+
+/** 这次协会行动捐赠要多少钱：协 X II 面手上每有 1 个 X 标记少 1 元（不用弃掉） */
+export function actionDonationCost(state: GameState, seat: Seat): number {
+    const { v, up } = assocVariant(state, seat);
+    const cost = donationCost(state, seat);
+    return v === 3 && up ? Math.max(0, cost - state.players[seat].xTokens) : cost;
+}
+
+/** 供应堆里还有几块这个大洲的伙伴动物园（4 块减去协会板上的、大家已经拿走的） */
+export function partnerZooSupply(state: GameState, continent: ContinentTag): number {
+    const owned = state.players.reduce((n, p) => n + p.partnerZoos.filter((c) => c === continent).length, 0);
+    return PARTNER_ZOO_COPIES - owned - (state.board.partnerZoos.includes(continent) ? 1 : 0);
+}
+
+/** 供应堆里还有几所这种大学；新大学（海洋）每种只有 1 所，没人拿过就有 */
+export function universitySupply(state: GameState, university: UniversityId): number {
+    const owned = state.players.reduce((n, p) => n + p.universities.filter((u) => u === university).length, 0);
+    if (isMarineUniversity(university)) return owned === 0 ? 1 : 0;
+    return UNIVERSITY_COPIES - owned - (state.board.universities.includes(university) ? 1 : 0);
+}
+
+export function validateAssociation(state: GameState, seat: Seat, x: number, tasks: AssociationTask[], donate?: boolean, pass?: boolean): RuleError | null {
     const err = validateMainAction(state, seat, x, "association");
     if (err !== null) return err;
-    if (!Array.isArray(tasks) || tasks.length === 0) return "nothing-to-do";
     const upgraded = isUpgraded(state, seat, "association");
-    if (!upgraded && (tasks.length > 1 || donate === true)) return tasks.length > 1 ? "too-many-tasks" : "needs-association-ii";
-    if (new Set(tasks.map((t) => t.task)).size !== tasks.length) return "same-task-twice";
     const strength = strengthOf(state, seat, "association", x);
-    if (tasks.reduce((s, t) => s + taskStrength(state, seat, t.task), 0) > strength) return "task-too-strong";
+    // 果断协 I（变体 4）：强度 5 可以什么都不做，再做一个行动（不要工人）
+    if (pass === true) {
+        if (!Array.isArray(tasks) || tasks.length > 0 || donate === true) return "wrong-choice";
+        return (cardState(state, seat, "association").variant ?? 0) === 4 && !upgraded && strength >= PASS_STRENGTH ? null : "wrong-choice";
+    }
+    if (!Array.isArray(tasks) || tasks.length === 0) return "nothing-to-do";
+    if (!upgraded && (tasks.length > 1 || donate === true)) return tasks.length > 1 ? "too-many-tasks" : "needs-association-ii";
+    if (new Set(tasks.map(taskType)).size !== tasks.length) return "same-task-twice";
     // 在拷贝上真的做一遍：前一项任务的结果（声望变高、范围变大……）会影响后一项
     const copy = clone(state);
     beginMainAction(copy, seat, "association", x, []);
+    if (tasks.reduce((s, t) => s + taskNeed(copy, seat, t), 0) > strength) return "task-too-strong";
     return runAssociation(copy, seat, upgraded, tasks, donate === true, []);
 }
 
-export function applyAssociation(state: GameState, seat: Seat, x: number, tasks: AssociationTask[], donate?: boolean): GameEvent[] {
+export function applyAssociation(state: GameState, seat: Seat, x: number, tasks: AssociationTask[], donate?: boolean, pass?: boolean): GameEvent[] {
     const events: GameEvent[] = [];
     const upgraded = isUpgraded(state, seat, "association");
     const strength = strengthOf(state, seat, "association", x);
     beginMainAction(state, seat, "association", x, events);
+    if (pass === true) {
+        // 果断协 I：卡照常挪到 1 号位，再做一个行动（哪张卡都行，也能改成拿 X 标记，和"果断"一样）
+        endMainAction(state, seat, "association");
+        state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "extraAction", cards: [...ACTION_TYPES], xToken: true, from: { card: "V:association_4", keyword: "DETERMINATION" } });
+        return events;
+    }
     const err = runAssociation(state, seat, upgraded, tasks, donate === true, events);
     if (err !== null) throw new Error(`协会行动做不了：${err}`);
+    // 协 X I（变体 3）：强度比这项任务要的高（不只是相等），拿 1 个 X 标记
+    const { v } = assocVariant(state, seat);
+    if (v === 3 && !upgraded && strength > taskNeed(state, seat, tasks[0])) gainXTokens(state, seat, 1, "协 X", events);
     // 捐了就结束，不再接着做（12-17 22:02；以前一条指令里带捐赠的写法捐完还能接着做任务）
     if (upgraded && donate !== true) {
-        const used = tasks.reduce((s, t) => s + taskStrength(state, seat, t.task), 0);
-        queueMoreAssociation(state, seat, strength - used, tasks.map((t) => t.task), false);
+        const used = tasks.reduce((s, t) => s + taskNeed(state, seat, t), 0);
+        queueMoreAssociation(state, seat, strength - used, tasks.map(taskType), false);
     }
     endMainAction(state, seat, "association");
     return events;
@@ -95,16 +155,23 @@ type MoreChoice = Extract<DecisionChoice, { kind: "moreAssociation" }>;
 /** 协会板上、手牌里（II 面还有展示区）现在能做的每一项任务的候选（还没查强度、工人） */
 export function associationTaskCandidates(state: GameState, seat: Seat, upgraded: boolean): AssociationTask[] {
     const tasks: AssociationTask[] = [{ task: "reputation" }];
-    for (const continent of state.board.partnerZoos) tasks.push({ task: "partnerZoo", continent });
-    for (const university of state.board.universities) tasks.push({ task: "university", university });
+    // 重复协（变体 1）：伙伴动物园（II 面还有大学）从供应堆拿，板上有没有都行（M7-5-3）
+    const variant = variantOfCard(state, seat, "association");
+    const zoos: ContinentTag[] = variant === 1 ? ([...CONTINENT_TAGS] as ContinentTag[]) : state.board.partnerZoos;
+    const universities = variant === 1 && upgraded ? [...ALL_UNIVERSITIES] : state.board.universities;
+    for (const continent of zoos) tasks.push({ task: "partnerZoo", continent });
+    for (const university of universities) tasks.push({ task: "university", university });
     for (const support of projectSupportOptions(state, seat, upgraded)) tasks.push({ task: "project", support });
+    // 生人协 I：雇新工人；II：每项都可以多放 1 个工人（列一种，免得太多）
+    if (variant === 2 && !upgraded) tasks.push({ task: "hire" });
+    if (variant === 2 && upgraded) tasks.push(...tasks.filter((t, i) => tasks.findIndex((x) => taskType(x) === taskType(t)) === i).map((t) => ({ ...t, extra: 1 })));
     return tasks;
 }
 
 /** 接着做的这一项行不行：没做过这种、强度够、工人够、任务本身能做 */
 export function validateMoreTask(state: GameState, seat: Seat, d: MoreDecision, t: AssociationTask): RuleError | null {
-    if (d.done.includes(t.task)) return "same-task-twice";
-    if (taskStrength(state, seat, t.task) > d.remaining) return "task-too-strong";
+    if (d.done.includes(taskType(t))) return "same-task-twice";
+    if (taskNeed(state, seat, t) > d.remaining) return "task-too-strong";
     const copy = clone(state);
     return runAssociation(copy, seat, true, [t], false, []);
 }
@@ -113,15 +180,17 @@ export function validateMoreTask(state: GameState, seat: Seat, d: MoreDecision, 
 export function moreAssociationTasks(state: GameState, seat: Seat, d: Pick<MoreDecision, "remaining" | "done">): AssociationTask[] {
     const full = { ...d, id: "", seat, kind: "moreAssociation" as const, donated: true };
     return associationTaskCandidates(state, seat, true).filter(
-        (t) => !d.done.includes(t.task) && taskStrength(state, seat, t.task) <= d.remaining && validateMoreTask(state, seat, full, t) === null,
+        (t) => !d.done.includes(taskType(t)) && taskNeed(state, seat, t) <= d.remaining && validateMoreTask(state, seat, full, t) === null,
     );
 }
 
-/** 还有能做的任务、或者还能捐，排一个"接着做"的决定 */
+/** 还有能做的任务、或者还能捐（果断协 II 还能拿牌代替捐赠），排一个"接着做"的决定 */
 function queueMoreAssociation(state: GameState, seat: Seat, remaining: number, done: AssociationTaskType[], donated: boolean) {
-    const canDonate = !donated && state.players[seat].money >= donationCost(state, seat);
-    if (!canDonate && moreAssociationTasks(state, seat, { remaining, done }).length === 0) return;
-    state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "moreAssociation", remaining, done: [...done], donated });
+    const canDonate = !donated && state.players[seat].money >= actionDonationCost(state, seat);
+    const { v, up } = assocVariant(state, seat);
+    const canTakeCard = !donated && v === 4 && up && done.length > 0;
+    if (!canDonate && !canTakeCard && moreAssociationTasks(state, seat, { remaining, done }).length === 0) return;
+    state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "moreAssociation", remaining, done: [...done], donated, ...(canTakeCard ? { canTakeCard: true } : {}) });
 }
 
 export function validateMoreAssociation(state: GameState, seat: Seat, d: MoreDecision, choice: MoreChoice): RuleError | null {
@@ -129,9 +198,13 @@ export function validateMoreAssociation(state: GameState, seat: Seat, d: MoreDec
         if (choice.donate === true) return "wrong-choice"; // 捐赠单独回答
         return validateMoreTask(state, seat, d, choice.task);
     }
+    if (choice.takeCard === true) {
+        if (choice.donate === true || d.donated || d.canTakeCard !== true) return "wrong-choice";
+        return null;
+    }
     if (choice.donate === true) {
         if (d.donated) return "wrong-choice";
-        return state.players[seat].money >= donationCost(state, seat) ? null : "not-enough-money";
+        return state.players[seat].money >= actionDonationCost(state, seat) ? null : "not-enough-money";
     }
     return null;
 }
@@ -140,7 +213,12 @@ export function applyMoreAssociation(state: GameState, seat: Seat, d: MoreDecisi
     if (choice.task !== null && choice.task !== undefined) {
         const err = runAssociation(state, seat, true, [choice.task], false, events);
         if (err !== null) throw new Error(`协会行动做不了：${err}`);
-        queueMoreAssociation(state, seat, d.remaining - taskStrength(state, seat, choice.task.task), [...d.done, choice.task.task], d.donated);
+        queueMoreAssociation(state, seat, d.remaining - taskNeed(state, seat, choice.task), [...d.done, taskType(choice.task)], d.donated);
+        return;
+    }
+    // 果断协 II：拿 1 张牌（牌库或声望范围内）代替捐赠，拿完就结束
+    if (choice.takeCard === true) {
+        state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "drawCards", remaining: 1, range: reputationRange(state, seat), thenDiscard: 0 });
         return;
     }
     if (choice.donate === true) runAssociation(state, seat, true, [], true, events);
@@ -148,69 +226,104 @@ export function applyMoreAssociation(state: GameState, seat: Seat, d: MoreDecisi
 
 function runAssociation(state: GameState, seat: Seat, upgraded: boolean, tasks: AssociationTask[], doDonate: boolean, events: GameEvent[]): RuleError | null {
     const p = state.players[seat];
+    const { v, up } = assocVariant(state, seat);
     for (const t of tasks) {
-        const workers = workersNeeded(state, seat, t.task);
-        if (workers === 0) return "task-full";
+        // 生人协（变体 2）：I 面雇新工人、II 面多放工人，别的卡不行
+        if (t.task === "hire" && !(v === 2 && !up)) return "wrong-choice";
+        if (t.extra !== undefined && (!(v === 2 && up) || !Number.isInteger(t.extra) || t.extra < 1)) return "wrong-choice";
+        const needed = workersNeeded(state, seat, taskType(t));
+        if (needed === 0) return "task-full";
+        const workers = needed + (t.extra ?? 0);
         if (p.workers.active < workers) return "no-workers";
+        // 一项任务上最多 3 个工人（生人协多放的、雇的也算）
+        if (p.workersOnTask[taskType(t)] + workers + (t.task === "hire" ? 1 : 0) > 3) return "task-full";
+        if (t.task === "hire" && p.workers.lying < 1) return "no-workers";
         const err = checkTask(state, seat, t, upgraded);
         if (err !== null) return err;
         p.workers.active -= workers;
         p.workers.onBoard += workers;
-        p.workersOnTask[t.task] += workers;
-        events.push({ type: "associationTask", seat, task: t.task, workers });
+        p.workersOnTask[taskType(t)] += workers;
+        events.push({ type: "associationTask", seat, task: taskType(t), workers });
         doTask(state, seat, t, events);
     }
     if (doDonate) {
-        if (p.money < donationCost(state, seat)) return "not-enough-money";
-        donate(state, seat, events);
+        const cost = actionDonationCost(state, seat);
+        if (p.money < cost) return "not-enough-money";
+        donate(state, seat, events, cost);
     }
     return null;
 }
 
 function checkTask(state: GameState, seat: Seat, t: AssociationTask, upgraded: boolean): RuleError | null {
-    const p = state.players[seat];
+    // 重复协（变体 1）：伙伴动物园从供应堆拿；II 面大学也是
+    const { v, up } = assocVariant(state, seat);
     switch (t.task) {
         case "reputation":
             return null;
         case "partnerZoo":
-            return checkPartnerZoo(state, seat, t.continent, upgraded);
+            return checkPartnerZoo(state, seat, t.continent, upgraded, v === 1);
         case "university":
-            return checkUniversity(state, seat, t.university);
+            return checkUniversity(state, seat, t.university, v === 1 && up);
         case "project":
             return validateSupport(state, seat, t.support, upgraded);
+        case "hire":
+            return null;
     }
 }
 
 function doTask(state: GameState, seat: Seat, t: AssociationTask, events: GameEvent[]) {
+    const { v, up } = assocVariant(state, seat);
     switch (t.task) {
         case "reputation":
             return gainReputation(state, seat, REPUTATION_TASK, "协会：声望", events);
         case "partnerZoo":
-            return gainPartnerZoo(state, seat, t.continent, events);
+            return gainPartnerZoo(state, seat, t.continent, events, v === 1);
         case "university":
-            return gainUniversity(state, seat, t.university, events);
+            return gainUniversity(state, seat, t.university, events, v === 1 && up);
         case "project":
             return supportProject(state, seat, t.support, events);
+        case "hire": {
+            // 生人协 I：雇 1 个新工人，和做这项的工人放在一起，休息时一起收回
+            const p = state.players[seat];
+            p.workers.lying -= 1;
+            p.workers.onBoard += 1;
+            p.workersOnTask.project += 1;
+            events.push({ type: "gain", seat, what: "worker", amount: 1, why: "生人协" });
+            return;
+        }
     }
 }
 
 /** 能不能拿这个伙伴动物园（协会任务、奖励板块共用）。associationUpgraded：第 3、4 个要协会 II */
-export function checkPartnerZoo(state: GameState, seat: Seat, continent: ContinentTag, associationUpgraded: boolean): RuleError | null {
+/** fromSupply：重复协（变体协会 1，M7-5-3）从供应堆拿，已经有的也能再拿 */
+export function checkPartnerZoo(state: GameState, seat: Seat, continent: ContinentTag, associationUpgraded: boolean, fromSupply = false): RuleError | null {
     const p = state.players[seat];
     if (!(CONTINENT_TAGS as readonly string[]).includes(continent)) return "wrong-choice";
-    if (p.partnerZoos.includes(continent)) return "already-have";
-    if (!state.board.partnerZoos.includes(continent)) return "not-available";
+    if (fromSupply) {
+        if (partnerZooSupply(state, continent) <= 0) return "not-available";
+    } else {
+        if (p.partnerZoos.includes(continent)) return "already-have";
+        if (!state.board.partnerZoos.includes(continent)) return "not-available";
+    }
     if (p.partnerZoos.length >= MAX_PARTNER_ZOOS) return "too-many-partner-zoos";
     if (p.partnerZoos.length >= PARTNER_ZOO_NEEDS_II_FROM && !associationUpgraded) return "needs-association-ii";
     return null;
 }
 
-export function checkUniversity(state: GameState, seat: Seat, university: UniversityId): RuleError | null {
+/** fromSupply：重复协 II（变体协会 1，M7-5-3）从供应堆拿，已经有的也能再拿；新大学从板旁边拿、泛用大学留着 */
+export function checkUniversity(state: GameState, seat: Seat, university: UniversityId, fromSupply = false): RuleError | null {
     const p = state.players[seat];
     if (!ALL_UNIVERSITIES.includes(university)) return "wrong-choice";
-    if (p.universities.includes(university)) return "already-have";
     // 海洋世界的新大学（M7-4）：每人最多一所
     if (isMarineUniversity(university) && p.universities.some(isMarineUniversity)) return "already-have";
+    if (fromSupply) {
+        if (state.options.marine !== true && isMarineUniversity(university)) return "wrong-choice";
+        if (universitySupply(state, university) <= 0) return "not-available";
+        // 地图上只有 3 个放大学的格（新大学另算）
+        if (!isMarineUniversity(university) && p.universities.filter((u) => !isMarineUniversity(u)).length >= ALL_BASE_UNIVERSITIES.length) return "too-many-universities";
+        return null;
+    }
+    if (p.universities.includes(university)) return "already-have";
     if (!state.board.universities.includes(university)) return "not-available";
     return null;
 }
@@ -254,9 +367,9 @@ export function projectSupportOptions(state: GameState, seat: Seat, upgraded: bo
 }
 
 /** 拿一个伙伴动物园：板上拿走，放到地图右边最下面的空格，那格印着奖励就拿 */
-export function gainPartnerZoo(state: GameState, seat: Seat, continent: ContinentTag, events: GameEvent[]) {
+export function gainPartnerZoo(state: GameState, seat: Seat, continent: ContinentTag, events: GameEvent[], fromSupply = false) {
     const p = state.players[seat];
-    state.board.partnerZoos = state.board.partnerZoos.filter((c) => c !== continent);
+    if (!fromSupply) state.board.partnerZoos = state.board.partnerZoos.filter((c) => c !== continent);
     const index = p.partnerZoos.length;
     p.partnerZoos.push(continent);
     events.push({ type: "partnerZoo", seat, continent });
@@ -267,10 +380,12 @@ export function gainPartnerZoo(state: GameState, seat: Seat, continent: Continen
 }
 
 /** 拿一所大学：板上拿走，大学自己的声望，地图右边那格印着奖励就拿 */
-export function gainUniversity(state: GameState, seat: Seat, university: UniversityId, events: GameEvent[]) {
+export function gainUniversity(state: GameState, seat: Seat, university: UniversityId, events: GameEvent[], fromSupply = false) {
     const p = state.players[seat];
-    // 新大学（M7-4）：泛用大学从板上拿走（6 种都不能拿了），休息时放回来
-    state.board.universities = state.board.universities.filter((u) => u !== university && !(isMarineUniversity(university) && isMarineUniversity(u)));
+    // 新大学（M7-4）：泛用大学从板上拿走（6 种都不能拿了），休息时放回来。
+    // 重复协 II 从供应堆拿（M7-5-3）：基础大学板上的不动；新大学只拿走这一种，泛用大学留着
+    if (!fromSupply) state.board.universities = state.board.universities.filter((u) => u !== university && !(isMarineUniversity(university) && isMarineUniversity(u)));
+    else if (isMarineUniversity(university)) state.board.universities = state.board.universities.filter((u) => u !== university);
     const index = p.universities.length;
     p.universities.push(university);
     events.push({ type: "university", seat, university });
@@ -305,8 +420,11 @@ export function resetAssociation(state: GameState, events: GameEvent[]) {
         p.workersOnTask = { reputation: 0, partnerZoo: 0, university: 0, project: 0 };
     }
     const everyone = <T>(has: (p: (typeof state.players)[number]) => T[], x: T) => state.players.every((p) => has(p).includes(x));
-    state.board.partnerZoos = (CONTINENT_TAGS as ContinentTag[]).filter((c) => !everyone((p) => p.partnerZoos, c));
-    state.board.universities = ALL_BASE_UNIVERSITIES.filter((u) => !everyone((p) => p.universities, u));
+    // 一种一共 4 块（4 所），都被拿走了就补不上（重复协能拿重复的，M7-5-3）
+    const ownedZoos = (c: ContinentTag) => state.players.reduce((n, p) => n + p.partnerZoos.filter((x) => x === c).length, 0);
+    const ownedUnis = (u: UniversityId) => state.players.reduce((n, p) => n + p.universities.filter((x) => x === u).length, 0);
+    state.board.partnerZoos = (CONTINENT_TAGS as ContinentTag[]).filter((c) => !everyone((p) => p.partnerZoos, c) && ownedZoos(c) < PARTNER_ZOO_COPIES);
+    state.board.universities = ALL_BASE_UNIVERSITIES.filter((u) => !everyone((p) => p.universities, u) && ownedUnis(u) < UNIVERSITY_COPIES);
     // 海洋世界：泛用大学放回去——旁边还没人拿走的几种又能拿（M7-4）
     if (state.options.marine) {
         const taken = new Set(state.players.flatMap((p) => p.universities));

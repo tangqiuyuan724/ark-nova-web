@@ -11,33 +11,53 @@ import { CARDS_BREAK_STEPS, CARDS_I_DISCARD, CARDS_I_DRAW, CARDS_II_DISCARD, CAR
 import { advanceBreak } from "./breakTrack.js";
 import { drawFromDeck } from "./deck.js";
 import { reputationRange } from "./display.js";
-import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
+import { beginMainAction, cardState, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
+import { variantNow } from "./variants.js";
+import { ACTION_TYPES } from "./constants.js";
 import type { CardId, DrawBatch, GameEvent, GameState, RuleError, Seat } from "./types.js";
 
 /** 强度对应表里的第几项（强度 5 以上按 5 算） */
 const tableIndex = (strength: number) => Math.min(strength, 5) - 1;
 
-export function cardsTable(upgraded: boolean, strength: number): { draw: number; discard: number; snap: boolean } {
+/**
+ * 抽几张、弃几张、能不能精选。变体（M7-5-2）：不弃牌（1）不用弃；精选牌（3）I 面强度 3、II 面强度 2 就能精选，
+ * II 面强度 5 能精选 2 张（snapTwo）
+ */
+export function cardsTable(upgraded: boolean, strength: number, variant = 0): { draw: number; discard: number; snap: boolean; snapTwo: boolean } {
     const i = tableIndex(strength);
-    return upgraded
-        ? { draw: CARDS_II_DRAW[i], discard: CARDS_II_DISCARD[i], snap: strength >= SNAP_MIN_II }
-        : { draw: CARDS_I_DRAW[i], discard: CARDS_I_DISCARD[i], snap: strength >= SNAP_MIN_I };
+    const snapMin = variant === 3 ? (upgraded ? VARIANT_SNAP_MIN_II : VARIANT_SNAP_MIN_I) : upgraded ? SNAP_MIN_II : SNAP_MIN_I;
+    const discard = variant === 1 ? 0 : upgraded ? CARDS_II_DISCARD[i] : CARDS_I_DISCARD[i];
+    return { draw: upgraded ? CARDS_II_DRAW[i] : CARDS_I_DRAW[i], discard, snap: strength >= snapMin, snapTwo: variant === 3 && upgraded && strength >= 5 };
 }
 
-export function validateCards(state: GameState, seat: Seat, x: number, snap?: number, draw?: DrawBatch): RuleError | null {
+/** 变体卡牌（M7-5-2）：精选牌几强度能精选；刨挖牌先挖几次；机灵牌 I 挪卡付几元 */
+export const VARIANT_SNAP_MIN_I = 3;
+export const VARIANT_SNAP_MIN_II = 2;
+export const DIGGING_FIRST = { I: 1, II: 2 } as const;
+export const CLEVER_CARDS_COST_I = 2;
+/** 变体卡上的能力排出来的决定，"哪张牌的"记成这个（前端换成变体卡的名字） */
+export const variantSource = (card: string, variant: number) => `V:${card}_${variant}`;
+
+export function validateCards(state: GameState, seat: Seat, x: number, snap?: number, draw?: DrawBatch, snapAlso?: number): RuleError | null {
     const err = validateMainAction(state, seat, x, "cards");
     if (err !== null) return err;
     const upgraded = isUpgraded(state, seat, "cards");
-    const table = cardsTable(upgraded, strengthOf(state, seat, "cards", x));
+    const variant = cardState(state, seat, "cards").variant ?? 0;
+    const table = cardsTable(upgraded, strengthOf(state, seat, "cards", x), variant);
+    if (snapAlso !== undefined && (snap === undefined || !table.snapTwo || snapAlso === snap)) return "wrong-choice";
     if (snap !== undefined) {
         if (draw !== undefined) return "wrong-choice";
         if (!table.snap) return "snap-too-weak";
-        if (!Number.isInteger(snap) || snap < 0 || snap >= DISPLAY_SIZE) return "out-of-range";
-        if (state.board.display[snap] === null) return "empty-slot";
+        for (const s of snapAlso === undefined ? [snap] : [snap, snapAlso]) {
+            if (!Number.isInteger(s) || s < 0 || s >= DISPLAY_SIZE) return "out-of-range";
+            if (state.board.display[s] === null) return "empty-slot";
+        }
         return null;
     }
     if (draw !== undefined) {
         if (!upgraded) return "not-upgraded";
+        // 刨挖牌（变体 2）：先挖，挖完再抽，抽的那批排成决定
+        if (variant === 2) return "wrong-choice";
         return validateDrawBatch(state, draw, table.draw, reputationRange(state, seat));
     }
     return null;
@@ -57,17 +77,25 @@ export function validateDrawBatch(state: GameState, batch: DrawBatch, remaining:
     return null;
 }
 
-export function applyCards(state: GameState, seat: Seat, x: number, snap?: number, draw?: DrawBatch): GameEvent[] {
+export function applyCards(state: GameState, seat: Seat, x: number, snap?: number, draw?: DrawBatch, snapAlso?: number): GameEvent[] {
     const events: GameEvent[] = [];
     const upgraded = isUpgraded(state, seat, "cards");
     const strength = beginMainAction(state, seat, "cards", x, events);
-    const table = cardsTable(upgraded, strength);
+    const variant = variantNow(state, seat, "cards");
+    const table = cardsTable(upgraded, strength, variant);
 
     // 不管精选还是抽牌，先推休息轨 2 格
     advanceBreak(state, seat, CARDS_BREAK_STEPS, events);
 
     if (snap !== undefined) {
         takeDisplaySlot(state, seat, snap, true, events);
+        // 精选牌 II 强度 5：再精选 1 张，中间不补展示区
+        if (snapAlso !== undefined) takeDisplaySlot(state, seat, snapAlso, true, events);
+    } else if (variant === 2) {
+        // 刨挖牌（变体 2）：先刨挖 1 / 2 次（可以少挖），挖完再抽（抽的那批等刨挖做完才能答，waits.ts）
+        const times = upgraded ? DIGGING_FIRST.II : DIGGING_FIRST.I;
+        state.pending.push({ id: `d${state.decisionSeq++}`, seat, card: variantSource("cards", 2), keyword: "DIGGING", value: times, kind: "digging", remaining: times });
+        state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "drawCards", remaining: table.draw, range: upgraded ? reputationRange(state, seat) : 0, thenDiscard: table.discard });
     } else if (!upgraded) {
         drawToHand(state, seat, table.draw, events);
         queueDiscard(state, seat, table.discard);
@@ -91,6 +119,19 @@ export function applyCards(state: GameState, seat: Seat, x: number, snap?: numbe
         }
     }
 
+    // 机灵牌（变体 4）：做完以后可以把任意一张行动卡挪到 1 号位（I 面付 2 元，II 面不要钱）
+    if (variant === 4) {
+        state.pending.push({
+            id: `d${state.decisionSeq++}`,
+            seat,
+            card: variantSource("cards", 4),
+            keyword: "CLEVER",
+            kind: "moveActionCard",
+            cards: [...ACTION_TYPES],
+            to: [1],
+            ...(upgraded ? {} : { cost: CLEVER_CARDS_COST_I }),
+        });
+    }
     endMainAction(state, seat, "cards");
     return events;
 }

@@ -6,6 +6,9 @@ import {
     animalById,
     GLIDE_REWARD,
     HIDDEN,
+    CHEAP_SPONSOR_LEVEL,
+    SELL_SPONSOR_MONEY,
+    TRADE_X_MONEY,
     MARK_MONEY,
     TRADE_MONEY,
     type Seat,
@@ -57,7 +60,9 @@ function buildSpec(b: BuildSpec): string {
 /** 打的动物住哪：饲养区的格子，或者和哪只住一起（群集动物） */
 const home = (p: AnimalPlay) => (p.share !== undefined ? `和「${cardName(p.share)}」住一起` : `住进 ${hex(p.at ?? "?")}`);
 
-function task(t: AssociationTask): string {
+const task = (t: AssociationTask): string => taskBase(t) + extraWorkers(t);
+
+function taskBase(t: AssociationTask): string {
     switch (t.task) {
         case "reputation":
             return "声望 +2";
@@ -71,8 +76,13 @@ function task(t: AssociationTask): string {
             const release = s.release ? `，放归「${cardName(s.release)}」` : "";
             return `支持「${cardName(s.card)}」第 ${s.slot + 1} 档${src}，拿地图左边第 ${s.token + 1} 个标记${release}`;
         }
+        case "hire":
+            return "雇 1 个新工人（生人协）";
     }
 }
+
+/** 生人协 II 多放的工人（M7-5-3） */
+const extraWorkers = (t: AssociationTask) => (t.extra ? `，多放 ${t.extra} 个工人` : "");
 
 function sponsorPlay(p: SponsorPlay): string {
     const where = p.building ? `，放在 ${hexes(p.building)}` : "";
@@ -106,8 +116,35 @@ export function describeManualOp(op: ManualOp): string {
     }
 }
 
+/** 变体赞助商卡"行动之外"那一样（M7-5-3） */
+export function sponsorExtraText(_state: unknown, o: string): string {
+    const [kind, card, slot] = o.split(":");
+    const name = (c: string) => (c === HIDDEN ? "1 张手牌" : `「${cardName(c)}」`);
+    switch (kind) {
+        case "x2money":
+            return `1 个 X 标记换 ${TRADE_X_MONEY} 元`;
+        case "money2x":
+            return `${TRADE_X_MONEY} 元换 1 个 X 标记`;
+        case "x2rep":
+            return "1 个 X 标记换 1 声望";
+        case "money2rep":
+            return `${TRADE_X_MONEY} 元换 1 声望`;
+        case "sell":
+            return `弃${name(card)}拿 ${SELL_SPONSOR_MONEY} 元`;
+        case "cheap":
+            return `弃${name(card)}，这次打的一张赞助商等级 −${CHEAP_SPONSOR_LEVEL}`;
+        case "swap":
+            return `弃${name(card)}，换展示区第 ${Number(slot) + 1} 格`;
+        case "fund":
+            return `弃${name(card)}，付钱打一张赞助商`;
+    }
+    return o;
+}
+
 function choice(c: DecisionChoice): string {
     switch (c.kind) {
+        case "sponsorExtra":
+            return c.option === null ? "不做了" : sponsorExtraText(null, c.option);
         case "chooseMap":
             return `选地图：${mapName(c.map)}`;
         case "draftPick":
@@ -241,6 +278,9 @@ export function marineOptionText(o: string): string {
             return "捐 1 次";
         case "pick":
             return `挪 ${arg} 的建筑`;
+        // 动物狩猎（变体动物 2，M7-5-2）
+        case "hunt":
+            return "亮出手牌，狩猎";
     }
     return o;
 }
@@ -262,16 +302,19 @@ export function describeMove(move: Move): string {
         case "build":
             return `建造${xs(move.x)}：${move.builds.map(buildSpec).join("；")}`;
         case "cards":
-            if (move.snap !== undefined) return `卡牌${xs(move.x)}：精选展示区第 ${move.snap + 1} 格`;
+            if (move.snap !== undefined) return `卡牌${xs(move.x)}：精选展示区第 ${move.snap + 1} 格${move.snapAlso !== undefined ? `、第 ${move.snapAlso + 1} 格` : ""}`;
             return `卡牌${xs(move.x)}：${move.draw ? choice({ kind: "drawCards", ...move.draw }) : "抽牌"}`;
         case "animals":
             if (move.play === undefined) return `动物${xs(move.x)}：开始，再挑要打的动物`;
             return `动物${xs(move.x)}：${move.reputation ? "先 +1 声望，" : ""}打「${cardName(move.play.card)}」（${from(move.play.from)}），${home(move.play)}`;
         case "association":
+            if (move.pass) return `协会${xs(move.x)}：什么都不做，再做一个行动（果断协）`;
             return `协会${xs(move.x)}：${move.tasks.map(task).join("；")}${move.donate ? "；再捐一次" : ""}`;
-        case "sponsors":
-            if (move.breakMoney) return `赞助商${xs(move.x)}：推休息标记拿钱`;
-            return `赞助商${xs(move.x)}：打${move.play ? sponsorPlay(move.play) : "？"}`;
+        case "sponsors": {
+            const pre = move.extra ? `先${sponsorExtraText(null, move.extra)}，` : "";
+            if (move.breakMoney) return `赞助商${xs(move.x)}：${pre}推休息标记拿钱`;
+            return `赞助商${xs(move.x)}：${pre}打${move.play ? sponsorPlay(move.play) : "？"}`;
+        }
         case "manual":
             return `工具箱：${describeManualOp(move.op)}`;
         case "xToken":
@@ -288,7 +331,10 @@ export function describeMove(move: Move): string {
 }
 
 /** 引擎写的原因里带着牌的编号（"动物 415""赞助商 227""保护项目 103"），换成牌名 */
-const namedWhy = (why: string) => why.replace(/(动物|赞助商|保护项目) (\d{3})/g, (_, kind: string, id: string) => `${kind}「${cardName(id)}」`);
+const namedWhy = (why: string) =>
+    why
+        .replace(/(动物|赞助商|保护项目) (\d{3})/g, (_, kind: string, id: string) => `${kind}「${cardName(id)}」`)
+        .replace(/变体行动卡 ([a-z]+_\d)/g, (_, id: string) => `「${draftName(id)}」`); // 变体行动卡上的能力（M7-5-2）
 
 const GAIN_LABEL = { money: "元", appeal: "吸引力", reputation: "声望", xToken: "X 标记", worker: "工人", conservation: "保护点" } as const;
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);

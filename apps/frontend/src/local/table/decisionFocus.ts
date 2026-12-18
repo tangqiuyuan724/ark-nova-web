@@ -145,6 +145,8 @@ export function decisionShort(d: Decision): string {
             return "选地图";
         case "draftPick":
             return "挑变体行动卡";
+        case "sponsorExtra":
+            return "赞助商卡上的另一样";
         case "moveIn":
             return `搬进${buildingLabel(d.building)}`;
         case "archaeologist":

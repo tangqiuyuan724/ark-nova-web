@@ -16,10 +16,11 @@ import { owns } from "./effects/sponsors/rules.js";
 import { neighbors } from "./hex.js";
 import type { BuildingType } from "./buildings.js";
 import type { MapBonus } from "./content/maps/index.js";
-import { beginMainAction, endMainAction, isUpgraded, validateMainAction } from "./turn.js";
+import { beginMainAction, cardState, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
 import type { BuildSpec, GameEvent, GameState, PlayerState, RuleError, Seat } from "./types.js";
 import { coveredHexes, isBorder, isMapFull, mapHexes, validatePlacement } from "./zoo.js";
 import { coverHollywood, ICE_CREAM_KEYWORD } from "./mapAbilities.js";
+import { variantNow } from "./variants.js";
 
 export function validateBuild(state: GameState, seat: Seat, x: number, builds: BuildSpec[]): RuleError | null {
     const err = validateMainAction(state, seat, x, "build");
@@ -46,26 +47,96 @@ function runBuild(state: GameState, seat: Seat, strength: number, builds: BuildS
     if (state.options.marine !== true && builds.some((b) => BUILDINGS[b.building]?.marine === true)) return "wrong-choice";
     const upgraded = isUpgraded(state, seat, "build");
     const p = state.players[seat];
-    // 工程师（217，M5-3）：多造 1 个和这次某个一样的建筑（特殊饲养区除外），照常付钱，不占强度、不算建造 I 的那 1 个
-    const extra = engineerExtra(p, builds);
-    if (extra === "bad") return "same-building-twice";
-    const counted = builds.length - (extra ? 1 : 0);
-    if (!upgraded && counted > 1) return "too-many-buildings";
-    if (builds.reduce((s, b) => s + BUILDINGS[b.building].size, 0) - (extra ? BUILDINGS[extra].size : 0) > strength) return "too-big";
-
-    for (const b of builds) {
+    const v = variantNow(state, seat, "build");
+    // 变体 1 / 2（M7-5-2）：额外的那个休憩亭 / 贩售亭不占强度、不算建造 I 的那 1 个、可以和这次的重复
+    const extraAt = variantExtraIndex(p, builds, upgraded, buildLimit(strength, v), v);
+    if (extraAt === "bad") return normalBuildError(p, builds, upgraded, buildLimit(strength, v), v) ?? "wrong-choice";
+    // 山水建（变体 4）：这次最多盖 1 格岩石或水域；I 面多付 2 元，II 面拿 2 元
+    let terrainLeft = v === 4 ? TERRAIN_BUILD_HEXES : 0;
+    for (const [i, b] of builds.entries()) {
         const info = BUILDINGS[b.building];
         if (info === undefined || info.sponsor !== undefined) return "wrong-building";
-        const placeErr = validatePlacement(p, b.building, b.hexes, upgraded);
+        const placeErr = validatePlacement(p, b.building, b.hexes, upgraded, false, terrainLeft);
         if (placeErr !== null) return placeErr;
-        const cost = info.size * BUILD_COST_PER_HEX;
+        // 有综合研究员（219）本来就能盖，不算山水建盖的（不多付、不拿钱）
+        const onTerrain = v === 4 && !owns(p, "219") ? terrainHexes(p, b.hexes) : 0;
+        terrainLeft -= onTerrain;
+        const extraFee = i === extraAt && !upgraded ? VARIANT_EXTRA_FEE_I : 0;
+        const terrainFee = onTerrain > 0 && !upgraded ? TERRAIN_BUILD_MONEY : 0;
+        const cost = info.size * BUILD_COST_PER_HEX + extraFee + terrainFee;
         if (p.money < cost) return "not-enough-money";
         p.money -= cost;
-        p.buildings.push({ type: b.building, hexes: [...b.hexes], ...(info.standard ? { occupied: false } : {}) });
+        p.buildings.push({ type: b.building, hexes: [...b.hexes], ...(info.standard ? { occupied: false } : {}), ...(onTerrain > 0 ? { terrain: true as const } : {}) });
         events.push({ type: "built", seat, building: b.building, hexes: [...b.hexes], cost });
+        if (onTerrain > 0 && upgraded) gainMoney(state, seat, TERRAIN_BUILD_MONEY, "山水建 II", events);
         afterBuilding(state, seat, b, events);
     }
     return null;
+}
+
+/**
+ * 界面用（M7-5-2）：只看这几种建筑合不合规矩（建造 I 只能 1 个、面积、重复、变体额外的那个），不管放哪。能造是 null
+ */
+export function buildPlanError(state: GameState, seat: Seat, x: number, types: readonly BuildingType[]): RuleError | null {
+    if (types.length === 0) return null;
+    const upgraded = isUpgraded(state, seat, "build");
+    const variant = cardState(state, seat, "build").variant ?? 0;
+    const limit = buildLimit(strengthOf(state, seat, "build", x), variant);
+    const builds = types.map((building) => ({ building, hexes: [] }));
+    const at = variantExtraIndex(state.players[seat], builds, upgraded, limit, variant);
+    return at === "bad" ? (normalBuildError(state.players[seat], builds, upgraded, limit, variant) ?? "wrong-choice") : null;
+}
+
+/** 界面用（M7-5-2）：这条建造指令一共付多少钱（变体额外的 +1、山水建 ±2 都算上；放置奖励拿的钱不算）；造不了是 null */
+export function buildCost(state: GameState, seat: Seat, x: number, builds: BuildSpec[]): number | null {
+    if (validateBuild(state, seat, x, builds) !== null) return null;
+    const copy = scratchFor(state, seat);
+    const events: GameEvent[] = [];
+    runBuild(copy, seat, beginMainAction(copy, seat, "build", x, []), builds, events);
+    return events.reduce((sum, e) => sum + (e.type === "built" ? e.cost : 0) - (e.type === "gain" && e.why === "山水建 II" && e.what === "money" ? e.amount : 0), 0);
+}
+
+/** 变体建造：额外的休憩亭 / 贩售亭（变体 1 / 2）I 面多付几元；山水建盖几格、I 面多付 / II 面拿几元（M7-5-2） */
+export const VARIANT_EXTRA_FEE_I = 1;
+export const TERRAIN_BUILD_HEXES = 1;
+export const TERRAIN_BUILD_MONEY = 2;
+
+/** 建造的强度上限：+1 建（变体 3）多 1 */
+export const buildLimit = (strength: number, variant: number) => strength + (variant === 3 ? 1 : 0);
+
+/** 这几格里有几格是岩石 / 水域 */
+function terrainHexes(p: PlayerState, hexes: readonly string[]): number {
+    const map = mapHexes(p);
+    return hexes.filter((h) => map.get(h)?.terrain !== "land").length;
+}
+
+/**
+ * 不算变体额外那个时，照常的规矩查一遍：建造 I 只能 1 个、面积不超过强度、不能重复（工程师多 1 个；+1 建 II 标准饲养区可以重复）。
+ * 能造是 null
+ */
+function normalBuildError(p: PlayerState, builds: readonly BuildSpec[], upgraded: boolean, limit: number, variant: number): RuleError | null {
+    // +1 建 II（变体 3）：每种标准饲养区想造几个造几个（贩售亭、休憩亭还是只能 1 个）
+    const forDup = variant === 3 && upgraded ? builds.filter((b, i) => !(BUILDINGS[b.building].standard && builds.findIndex((x) => x.building === b.building) < i)) : builds;
+    // 工程师（217，M5-3）：多造 1 个和这次某个一样的建筑（特殊饲养区除外），照常付钱，不占强度、不算建造 I 的那 1 个
+    const extra = engineerExtra(p, forDup);
+    if (extra === "bad") return "same-building-twice";
+    const counted = builds.length - (extra ? 1 : 0);
+    if (!upgraded && counted > 1) return "too-many-buildings";
+    if (builds.reduce((s, b) => s + BUILDINGS[b.building].size, 0) - (extra ? BUILDINGS[extra].size : 0) > limit) return "too-big";
+    return null;
+}
+
+/**
+ * 变体 1 / 2 的额外那个是第几个：照常能造就不用（-1，省 1 元）；不然拿最后一个休憩亭 / 贩售亭当额外的再查一遍。
+ * 都不行是 "bad"
+ */
+function variantExtraIndex(p: PlayerState, builds: readonly BuildSpec[], upgraded: boolean, limit: number, variant: number): number | "bad" {
+    if (normalBuildError(p, builds, upgraded, limit, variant) === null) return -1;
+    const type = variant === 1 ? "pavilion" : variant === 2 ? "kiosk" : null;
+    if (type === null) return "bad";
+    const i = builds.map((b) => b.building).lastIndexOf(type);
+    if (i < 0 || builds.length === 1) return "bad";
+    return normalBuildError(p, builds.filter((_, j) => j !== i), upgraded, limit, variant) === null ? i : "bad";
 }
 
 /**

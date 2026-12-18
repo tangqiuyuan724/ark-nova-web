@@ -10,6 +10,10 @@ import {
     buildableTypes,
     BUILDINGS,
     BUILD_COST_PER_HEX,
+    buildCost,
+    buildLimit,
+    buildPlanError,
+    cardState,
     engineerExtra,
     isUpgraded,
     strengthOf,
@@ -27,7 +31,7 @@ import { FloatWindow } from "./FloatWindow";
 import { ACTION_ICON, Ico } from "./Icon";
 import { BuildingIcon } from "./BuildingIcon";
 import { inHypnosis } from "./actMode";
-import { buildMove, clearPlace, confirmBuild, engineerCanAdd, pickType, placeableType, rotate, usePlace, workingRots, type PlaceMode } from "./placeMode";
+import { buildMove, clearPlace, confirmBuild, engineerCanAdd, pickType, variantCanAdd, placeableType, rotate, usePlace, workingRots, type PlaceMode } from "./placeMode";
 
 /** 现在是不是在给 seat 放建筑 */
 export function usePlacingFor(seat: Seat, actor: Seat | null): boolean {
@@ -138,14 +142,21 @@ function PlaceBody({ state, mode }: { state: GameState; mode: PlaceMode }) {
 
 function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<PlaceMode, { kind: "build" }>; turn: React.ReactNode }) {
     const p = state.players[mode.seat];
-    const [upgraded, strength] = inHypnosis(state, mode, "build", () => [isUpgraded(state, mode.seat, "build"), strengthOf(state, mode.seat, "build", mode.x)] as const);
-    // 工程师多造的那 1 个不占强度（M5-3）
+    const [upgraded, strength, variant] = inHypnosis(
+        state,
+        mode,
+        "build",
+        () => [isUpgraded(state, mode.seat, "build"), strengthOf(state, mode.seat, "build", mode.x), cardState(state, mode.seat, "build").variant ?? 0] as const,
+    );
+    // 工程师多造的那 1 个不占强度（M5-3）；+1 建（变体 3）强度多 1（M7-5-2）
+    const limit = buildLimit(strength, variant);
     const extra = engineerExtra(p, mode.planned);
     const used = mode.planned.reduce((s, b) => s + BUILDINGS[b.building].size, 0) - (extra && extra !== "bad" ? BUILDINGS[extra].size : 0);
-    const left = upgraded ? strength - used : strength;
-    const cost = used * BUILD_COST_PER_HEX;
+    const left = upgraded ? limit - used : limit;
     const move: Move = buildMove(mode);
     const err = mode.planned.length > 0 ? validateMove(state, mode.seat, move) : null;
+    // 要付多少问引擎（变体额外的休憩亭 / 贩售亭、山水建的 ±2 都算上，M7-5-2）
+    const cost = mode.planned.length > 0 ? (buildCost(state, mode.seat, mode.x, mode.planned) ?? used * BUILD_COST_PER_HEX) : 0;
 
     // 能造的：行动卡、格数、独特建筑、这次造过没有都对得上，而且地图上（算上这次已经放上去的）有地方放
     const types = useMemo(() => {
@@ -154,7 +165,8 @@ function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<Plac
             const info = BUILDINGS[t];
             if (info.needsBuildII && !upgraded) return false;
             if (info.unique && has(t)) return false;
-            const again = engineerCanAdd(state, mode, t); // 工程师：多造一个一样的，不占强度
+            // 工程师：多造一个一样的，不占强度；变体：额外的休憩亭 / 贩售亭、+1 建 II 的重复标准饲养区（问引擎，M7-5-2）
+            const again = engineerCanAdd(state, mode, t) || variantCanAdd(state, mode, t) || (upgraded && buildPlanError(state, mode.seat, mode.x, [...mode.planned.map((b) => b.building), t]) === null);
             if (upgraded && mode.planned.some((b) => b.building === t) && !again) return false;
             if (info.size > left && !again) return false;
             return placeableType(state, mode, t);
@@ -171,7 +183,7 @@ function BuildBody({ state, mode, turn }: { state: GameState; mode: Extract<Plac
                 </span>
                 <span className="zt-have">
                     <Ico name="money" size={20} n={p.money} title="手上的钱" />
-                    <span>{upgraded ? `剩 ${left} 格` : `≤ ${strength} 格`}</span>
+                    <span>{upgraded ? `剩 ${left} 格` : `≤ ${limit} 格`}</span>
                 </span>
             </p>
             {types.length > 0 && <Palette state={state} mode={mode} types={types} cost />}

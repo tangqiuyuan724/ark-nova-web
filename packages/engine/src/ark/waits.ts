@@ -11,7 +11,7 @@ import type { ActionType, Decision, GameState, Seat } from "./types.js";
 
 /** "当前行动做完以后"那一层（2 层） */
 export const isFollowUp = (d: Decision): boolean =>
-    d.kind === "moveActionCard" || d.kind === "hypnosis" || (d.kind === "extraAction" && d.remaining === undefined);
+    d.kind === "moveActionCard" || d.kind === "hypnosis" || (d.kind === "extraAction" && d.remaining === undefined) || (d.kind === "marine" && d.after === true);
 /** 0 / 1 / 2 / 3 层 */
 const tierOf = (d: Decision): 0 | 1 | 2 | 3 => (d.kind === "extraAction" ? (d.remaining === undefined ? 3 : 1) : isFollowUp(d) ? 2 : 0);
 
@@ -24,6 +24,8 @@ export function decisionWait(state: GameState, d: Decision): DecisionWait | null
     const others = state.pending.filter((x) => x.seat === d.seat && x.id !== d.id);
     // 有人到了保护点 10：马上弃终局计分卡，弃完才接着做别的决定（12-18 13:17，改回 12-17 22:13 之前那样）
     if (d.kind !== "discardFinalScoring" && others.some((x) => x.kind === "discardFinalScoring")) return "finalDiscard";
+    // 刨挖牌（变体卡牌 2，M7-5-2）：先刨挖完才抽
+    if (d.kind === "drawCards" && others.some((x) => x.kind === "digging" && x.card.startsWith("V:"))) return "actionNotDone";
     // 终局计分：自己弃完终局计分卡才能填分；大家都弃完才能结束回合（turn.ts）
     // 上一只动物的能力（狩猎留哪张、日光浴卖哪几张……）做完才打下一只（M4-2）
     if (d.kind === "playAnimal" && (abilityPending(state, d.seat) || others.some((x) => x.kind === "animalEffects"))) return "ability";

@@ -63,7 +63,9 @@ export function checkInvariants(state: GameState): string[] {
         // 综合研究员（219，M5-3）能盖岩石、水；海底隧道（279，M7-3）就放在水上
         // 派走了综合研究员（M7-6）：原来盖在岩石、水上的照样留着
         const anyTerrain = p.sponsors.includes("219") || (p.sentAway ?? []).includes("219");
-        const onLand = p.buildings.filter((bl) => !BUILDINGS[bl.type].onWater).flatMap((bl) => bl.hexes);
+        // 山水建（变体建造 4，M7-5-2）盖的：可以有 1 格岩石或水域
+        const onLand = p.buildings.filter((bl) => !BUILDINGS[bl.type].onWater).flatMap((bl) => (bl.terrain ? bl.hexes.filter((h) => map.get(h)?.terrain === "land") : bl.hexes));
+        for (const bl of p.buildings) if (bl.terrain && bl.hexes.filter((h) => map.get(h)?.terrain !== "land").length > 1) problems.push(`${who} 的山水建盖了不止 1 格岩石、水域`);
         const onWater = p.buildings.filter((bl) => BUILDINGS[bl.type].onWater).flatMap((bl) => bl.hexes);
         if (onLand.some((h) => map.get(h) === undefined || map.get(h)!.feature !== undefined || (!anyTerrain && map.get(h)!.terrain !== "land"))) problems.push(`${who} 有建筑盖在地图外、岩石或水上`);
         if (onWater.some((h) => map.get(h)?.terrain !== "water")) problems.push(`${who} 的海底隧道没放在水上`);
@@ -90,8 +92,13 @@ export function checkInvariants(state: GameState): string[] {
         if (onTasks !== w.onBoard) problems.push(`${who} 协会板上的工人数对不上`);
         if (Object.values(p.workersOnTask).some((n) => n > 3)) problems.push(`${who} 一项任务上放了 3 个以上工人`);
         if (new Set(p.leftTaken).size !== p.leftTaken.length || p.leftTaken.some((i) => i < 0 || i > 6)) problems.push(`${who} 地图左边的标记不对`);
-        if (new Set(p.partnerZoos).size !== p.partnerZoos.length || p.partnerZoos.length > 4) problems.push(`${who} 的伙伴动物园不对`);
-        if (new Set(p.universities).size !== p.universities.length) problems.push(`${who} 有两所一样的大学`);
+        // 重复协（变体协会 1，M7-5-3）能拿重复的：每人最多 4 个伙伴动物园、3 所基础大学；每种全场一共 4 块（4 所）
+        if (p.partnerZoos.length > 4) problems.push(`${who} 的伙伴动物园不对`);
+        if (p.universities.filter((u) => !u.startsWith("marine")).length > 3 || p.universities.filter((u) => u.startsWith("marine")).length > 1) problems.push(`${who} 的大学太多`);
+        if (!state.players.some((q) => q.actionSlots.some((c) => c.type === "association" && c.variant === 1))) {
+            if (new Set(p.partnerZoos).size !== p.partnerZoos.length) problems.push(`${who} 的伙伴动物园不对`);
+            if (new Set(p.universities).size !== p.universities.length) problems.push(`${who} 有两所一样的大学`);
+        }
         const supports = [...b.baseProjects, ...b.projects].filter((x) => x.tokens.includes(p.seat));
         // 迁徙记录（224）：放归野外项目能支持好几次（M5-3）
         const twiceOk = (card: string) => p.sponsors.includes("224") && projectById(card)?.type === "Release";
@@ -132,5 +139,9 @@ export function checkInvariants(state: GameState): string[] {
         ...state.pending.flatMap((d) => (d.kind === "chooseCards" && d.finalScoring ? d.options : [])),
     ];
     if (new Set(finals).size !== finals.length) problems.push("终局计分卡重复了");
+    // 伙伴动物园每个大洲、基础大学每种全场一共 4 个（M7-5-3）
+    for (const c of ["africa", "americas", "asia", "australia", "europe"] as const) {
+        if (state.players.reduce((n, p) => n + p.partnerZoos.filter((x) => x === c).length, 0) + (b.partnerZoos.includes(c) ? 1 : 0) > 4) problems.push(`${c} 的伙伴动物园超过 4 块`);
+    }
     return problems;
 }
