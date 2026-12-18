@@ -11,7 +11,7 @@ import { applyMoreAssociation, checkPartnerZoo, checkUniversity, gainPartnerZoo,
 import { activateWorker } from "./bonuses.js";
 import { continueBreak } from "./breakTrack.js";
 import { continueFinalScoring } from "./endGame.js";
-import { gainMoney } from "./resources.js";
+import { gainMoney, gainReputation } from "./resources.js";
 import { takeBonusTile } from "./tiles.js";
 import { CONSERVATION_TILE_MONEY } from "./tracks.js";
 import type { ContinentTag } from "./content/index.js";
@@ -127,6 +127,8 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
         case "animalEffects":
             if (choice.kind !== "animalEffect") return "wrong-choice";
             return d.items.includes(choice.item) ? null : "wrong-choice";
+        case "laterReputation":
+            return choice.kind === "laterReputation" ? null : "wrong-choice";
         case "upgradeAction": {
             if (choice.kind !== "upgradeAction") return "wrong-choice";
             const c = state.players[seat].actionSlots.find((a) => a.type === choice.card);
@@ -247,6 +249,7 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         state.board.finalScoringDeck.push(choice.card); // 背面朝上放到剩下那叠的底下
         events.push({ type: "finalScoringDiscarded", seat, card: choice.card, privateTo: seat });
     }
+    if (choice.kind === "laterReputation" && d.kind === "laterReputation") gainReputation(state, seat, d.amount, d.why, events);
     if (choice.kind === "upgradeAction") {
         state.players[seat].actionSlots.find((a) => a.type === choice.card)!.upgraded = true;
         events.push({ type: "upgraded", seat, card: choice.card });

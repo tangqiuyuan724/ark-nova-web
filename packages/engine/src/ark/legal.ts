@@ -82,6 +82,8 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                     return (["small", "large"] as const).map((size) => ({ t: "decide", id: d.id, choice: { kind: "wazaSize", size } }));
                 case "animalEffects":
                     return d.items.map((item) => ({ t: "decide", id: d.id, choice: { kind: "animalEffect", item } }));
+                case "laterReputation":
+                    return [{ t: "decide", id: d.id, choice: { kind: "laterReputation" } }];
                 case "upgradeAction":
                     return state.players[seat].actionSlots
                         .filter((c) => !c.upgraded)

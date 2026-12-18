@@ -119,6 +119,8 @@ function choice(c: DecisionChoice): string {
             return c.play === null ? "不打了" : `打「${cardName(c.play.card)}」（${from(c.play.from)}），${home(c.play)}`;
         case "upgradeAction":
             return `升级${ACTION_LABEL[c.card]}卡`;
+        case "laterReputation":
+            return "拿声望";
         case "freeEnclosure":
             return c.hexes === null ? "放不下，跳过" : `放在 ${hexes(c.hexes)}`;
         case "playSponsor":

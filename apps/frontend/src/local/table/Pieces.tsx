@@ -1,5 +1,5 @@
 // 桌面上的几块：一排牌、打出的牌、别人的概况（紧凑版）。协会板 M2-4 起在 AssocBoard.tsx。
-import { appealIncome, handLimit, iconCount, kioskIncome, scoreSponsorEnd, SPONSOR_END_APPEAL, type GameState, type PlayerState, type Seat, type Tag } from "@ark/engine";
+import { animalById, appealIncome, handLimit, iconCount, kioskIncome, scoreSponsorEnd, SPONSOR_END_APPEAL, type GameState, type PlayerState, type Seat, type Tag } from "@ark/engine";
 
 import { playerColor } from "../colors";
 import type { Names } from "../describe";
@@ -69,6 +69,8 @@ export function Tableau({ p, pick }: { p: PlayerState; pick?: (card: string) => 
                 <section key={c.label} className="tb-col">
                     <h3>
                         {c.label} <b className="lp-num">{c.ids.length}</b>
+                        {/* 动物右边：小、中、大型各几只，白底棕字（12-18 11:50） */}
+                        {c.label === "动物" && <AnimalSizes ids={c.ids} />}
                     </h3>
                     <div className="tb-cards tb-stack">
                         {c.ids.map((id, i) => (
@@ -182,3 +184,22 @@ export function PlayerMini({ view, names, focus, onPick, order }: { view: GameSt
     );
 }
 
+/** 小型（1~2 格）、中型（3 格）、大型（4 格以上）各几只 */
+function AnimalSizes({ ids }: { ids: readonly string[] }) {
+    const n = { 小: 0, 中: 0, 大: 0 };
+    for (const id of ids) {
+        const size = animalById(id)?.size;
+        if (size === undefined) continue;
+        n[size <= 2 ? "小" : size === 3 ? "中" : "大"]++;
+    }
+    return (
+        <span className="tb-sizes">
+            {(["小", "中", "大"] as const).map((k) => (
+                <span key={k} className="tb-size" title={`${k}型动物 ${n[k]} 只`}>
+                    {k}
+                    <b className="lp-num">{n[k]}</b>
+                </span>
+            ))}
+        </span>
+    );
+}

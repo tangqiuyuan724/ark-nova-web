@@ -590,6 +590,19 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                     <Title>升级行动卡</Title>
                 </>
             );
+        // 大学的声望晚点拿（12-18 11:53）：先升级卡牌行动卡，声望就能过 9
+        case "laterReputation":
+            if (d?.kind !== "laterReputation") return null;
+            return (
+                <>
+                    <Title>{d.why}的声望</Title>
+                    <div className="zt-row">
+                        <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "laterReputation" } }} main>
+                            拿 <Ico name="reputation" size={18} n={`+${d.amount}`} />
+                        </MoveButton>
+                    </div>
+                </>
+            );
         case "conservation2":
             return (
                 <>

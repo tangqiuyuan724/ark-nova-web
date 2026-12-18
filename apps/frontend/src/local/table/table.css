@@ -2239,3 +2239,33 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
   pointer-events: none;
 }
+
+/* 动物那列标题右边：小、中、大型各几只（12-18 11:50），白底棕字 */
+.tb-col h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tb-sizes {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 2px;
+  align-self: center;
+}
+.tb-size {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 1px 5px;
+  border: 1px solid #c9b8a6;
+  border-radius: 6px;
+  background: #fff;
+  color: #7a4a22;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.tb-size b {
+  font-size: 13px;
+}

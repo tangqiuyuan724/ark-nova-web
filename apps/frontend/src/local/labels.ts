@@ -167,6 +167,7 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     discardCards: "弃牌",
     playAnimal: "再打一只动物",
     upgradeAction: "升级一张行动卡",
+    laterReputation: "拿声望",
     freeEnclosure: "放一个免费的饲养区",
     playSponsor: "再打一张赞助商牌",
     moreAssociation: "接着做协会",

@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 22;
+export const CONTRACT_VERSION = 23;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -274,6 +274,17 @@ export type Decision =
           seat: Seat;
           /** 升级一张行动卡（第 2 个伙伴动物园、第 2 所大学、保护点 2 格、声望 5 格……） */
           kind: "upgradeAction";
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /**
+           * 晚点拿的声望（12-18 11:53）：拿大学时地图上那格奖励是升级行动卡、声望又会卡在 9（卡牌行动卡还没升级），
+           * 大学的声望先不加，和升级一起摆着，玩家自己选先后——先把卡牌行动卡升级了，声望就能过 9
+           */
+          kind: "laterReputation";
+          amount: number;
+          why: string;
       }
     | {
           id: string;
@@ -752,6 +763,8 @@ export type DecisionChoice =
     | { kind: "playAnimal"; play: AnimalPlay | null }
     /** 升级哪张行动卡 */
     | { kind: "upgradeAction"; card: ActionType }
+    /** 拿晚点拿的声望（只有这一个选择） */
+    | { kind: "laterReputation" }
     /** 免费的 2 格饲养区放哪；null 是放不下、跳过 */
     | { kind: "freeEnclosure"; hexes: HexId[] | null }
     /** 再打一张赞助商牌；null 是不打了 */

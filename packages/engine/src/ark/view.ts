@@ -71,6 +71,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "discardCards":
         case "playAnimal":
         case "upgradeAction":
+        case "laterReputation":
         case "freeEnclosure":
         case "moveIn":
         case "archaeologist":

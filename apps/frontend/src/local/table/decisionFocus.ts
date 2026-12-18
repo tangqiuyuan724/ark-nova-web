@@ -109,6 +109,8 @@ export function decisionShort(d: Decision): string {
             return "打动物";
         case "upgradeAction":
             return "升级行动卡";
+        case "laterReputation":
+            return `${d.why}的声望 +${d.amount}`;
         case "freeEnclosure":
             return buildingLabel(`enclosure${d.size}` as keyof typeof BUILDINGS);
         case "playSponsor":

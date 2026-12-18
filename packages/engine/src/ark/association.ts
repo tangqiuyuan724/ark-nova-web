@@ -9,15 +9,15 @@
 //    这次任务带出来的决定（保护点奖励、免费饲养区……）都答完才能接着做；捐了就结束（12-17 22:02，decide.ts 的 decisionWait）
 import { CONTINENT_TAGS, UNIVERSITY_SCIENCE_ICONS } from "./icons.js";
 import { iconsPlayed } from "./effects/sponsors/index.js";
-import { owns, VETERINARIAN_PROJECT_STRENGTH } from "./effects/sponsors/rules.js";
+import { owns, VETERINARIAN_PROJECT_STRENGTH, WILDCARD_SPONSORS } from "./effects/sponsors/rules.js";
 import { projectById } from "./content/index.js";
 import { takeMapBonus } from "./bonuses.js";
 import { clone } from "./clone.js";
-import { DONATION_AFTER, DONATION_COSTS, MAX_PARTNER_ZOOS, PARTNER_ZOO_NEEDS_II_FROM, REPUTATION_TASK, TASK_STRENGTH } from "./constants.js";
+import { DONATION_AFTER, DONATION_COSTS, MAX_PARTNER_ZOOS, PARTNER_ZOO_NEEDS_II_FROM, REPUTATION_MAX, REPUTATION_TASK, TASK_STRENGTH } from "./constants.js";
 import { zooMap } from "./content/maps/index.js";
 import type { ContinentTag, Tag } from "./content/index.js";
 import { supportProject, validateSupport } from "./projects.js";
-import { gainConservation, gainReputation } from "./resources.js";
+import { gainConservation, gainReputation, reputationCap } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
 import type { AssociationTask, AssociationTaskType, Decision, DecisionChoice, GameEvent, GameState, ProjectSupport, RuleError, Seat, UniversityId } from "./types.js";
 
@@ -222,9 +222,16 @@ export function projectSupportOptions(state: GameState, seat: Seat, upgraded: bo
     for (const src of sources) {
         const card = projectById(src.card)!;
         const releases = card.type === "Release" ? p.animals.map((a) => a.card) : [undefined];
+        // 基础项目还能用万能图标的赞助商（215 / 218，牌上还有标记）多算 1 个图标
+        const wildcards: (string | undefined)[] = [
+            undefined,
+            ...(card.type === "Base" ? WILDCARD_SPONSORS.filter((w) => owns(p, w) && (p.sponsorTokens?.[w] ?? 0) >= 1) : []),
+        ];
         for (let slot = 0; slot < card.slots.length; slot++) {
             for (const token of tokens) {
-                for (const release of releases) out.push({ ...src, slot, token, ...(release ? { release } : {}) });
+                for (const release of releases) {
+                    for (const wildcard of wildcards) out.push({ ...src, slot, token, ...(release ? { release } : {}), ...(wildcard ? { wildcard } : {}) });
+                }
             }
         }
     }
@@ -253,10 +260,19 @@ export function gainUniversity(state: GameState, seat: Seat, university: Univers
     events.push({ type: "university", seat, university });
     // 大学的研究图标也算打出了图标（12-18 00:10 定的）
     iconsPlayed(state, seat, Array<Tag>(UNIVERSITY_SCIENCE_ICONS[university]).fill("science"), events);
-    if (university === "handLimit") gainReputation(state, seat, 1, "大学", events);
-    if (university === "science1reputation2") gainReputation(state, seat, 2, "大学", events);
+    const reputation = university === "handLimit" ? 1 : university === "science1reputation2" ? 2 : 0;
     const bonus = zooMap(p.map).universitySpaces[index];
+    // 地图这格是升级行动卡、声望又会卡在 9（卡牌行动卡还没升级）：声望先不加，排成"晚点拿的声望"，
+    // 和升级一起摆着让玩家选先后（12-18 11:53）
+    const upgradeFirst =
+        bonus === "upgrade" &&
+        reputation > 0 &&
+        p.actionSlots.some((c) => !c.upgraded) &&
+        reputationCap(state, seat) < REPUTATION_MAX &&
+        p.reputation + reputation > reputationCap(state, seat);
+    if (reputation > 0 && !upgradeFirst) gainReputation(state, seat, reputation, "大学", events);
     if (bonus) takeMapBonus(state, seat, bonus, `第 ${index + 1} 所大学`, events);
+    if (upgradeFirst) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "laterReputation", amount: reputation, why: "大学" });
 }
 
 /** 休息第 ③ 步：工人都收回；协会板上的伙伴动物园、大学补齐（每种一个；所有人都有了的不用补） */
