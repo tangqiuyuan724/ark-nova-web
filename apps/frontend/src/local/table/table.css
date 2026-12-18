@@ -1658,7 +1658,8 @@
 .hd-acts .as {
   flex-wrap: wrap;
   justify-content: center;
-  max-width: 360px;
+  /* 360 → 480：变体卡多一个圆形小图标，五张还要排得下一排（12-18 22:46） */
+  max-width: 480px;
   row-gap: 10px;
 }
 .hd-acts .as-x {
@@ -2358,4 +2359,11 @@
   width: 18px;
   height: 18px;
   border-radius: 3px;
+}
+
+/* 变体行动卡的圆形小图标（玩家卡片、底部行动栏，12-18 22:46） */
+.variant-badge {
+  display: block;
+  flex: none;
+  border-radius: 50%;
 }

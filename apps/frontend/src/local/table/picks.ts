@@ -11,6 +11,7 @@ import {
     projectById,
     reputationRange,
     sponsorById,
+    sponsorExtraOptions,
     sponsorLevel,
     sponsorPlayItems,
     UNIQUE_BUILDING_OF,
@@ -213,7 +214,20 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                 : { display: () => null, hand: (card) => tryPick(manual({ op: "discard", card }), "弃") };
         }
 
-        // 付钱打赞助商（奖励板块）：手牌里能打的
+        // 赞换赞 II 点了"弃牌钱赞"：手牌里点要弃的那张（12-18 22:52）；弃了接着出"付钱打赞助商"
+        if (m && m.kind === "decide" && m.dkind === "sponsorExtra" && m.picked[0] === "fund") {
+            const d = state.pending.find((x) => x.id === m.decision);
+            const options = d?.kind === "sponsorExtra" ? sponsorExtraOptions(state, actor, "after", d.breakMoney) : [];
+            return {
+                display: () => null,
+                hand: (card) =>
+                    options.includes(`fund:${card}`)
+                        ? { ready: true, badge: "弃这张", onClick: () => void send(actor, { t: "decide", id: m.decision, choice: { kind: "sponsorExtra", option: `fund:${card}` } }) }
+                        : null,
+            };
+        }
+
+        // 付钱打赞助商（奖励板块、赞换赞 II）：手牌里能打的
         if (m && m.kind === "decide" && m.dkind === "sponsorForMoney") {
             const choices = sponsorForMoneyChoices(state, m);
             return {

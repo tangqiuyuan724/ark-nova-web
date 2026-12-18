@@ -6,8 +6,6 @@
 // 能不能点都拿整条指令问 validateMove，界面不重复写规则；挑项目的档、动物先用引擎的 validateSupport 筛（不用拷贝局面，快）。
 import {
     WILDCARD_SPONSORS,
-    ALL_UNIVERSITIES,
-    CONTINENT_TAGS,
     actionDonationCost,
     animalById,
     cardState,
@@ -92,15 +90,6 @@ export const donateMove = (m: AssocAct, donate: boolean): Move => ({ t: "decide"
 export function assocVariantOf(state: GameState, m: AssocAct): { v: number; up: boolean } {
     if (m.decision !== null) return { v: state.variantAction?.card === "association" ? state.variantAction.variant : 0, up: state.variantAction?.upgraded === true };
     return inHypnosis(state, m, "association", () => ({ v: cardState(state, m.seat, "association").variant ?? 0, up: isUpgraded(state, m.seat, "association") }));
-}
-
-/** 重复协：协会板上没有、从供应堆拿的伙伴动物园 / 大学（能做的才列） */
-export function supplyTasks(state: GameState, m: AssocAct): AssociationTask[] {
-    const { v, up } = assocVariantOf(state, m);
-    if (v !== 1) return [];
-    const zoos = (CONTINENT_TAGS as readonly ContinentTag[]).map((continent): AssociationTask => ({ task: "partnerZoo", continent }));
-    const unis = up ? ALL_UNIVERSITIES.map((university): AssociationTask => ({ task: "university", university })) : [];
-    return [...zoos, ...unis].filter((t) => validateMove(state, m.seat, taskMove(m, t)) === null);
 }
 
 /** 果断协 I 强度 5：什么都不做，卡挪到 1 号位，再做一个行动 */

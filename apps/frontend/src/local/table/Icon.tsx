@@ -1,6 +1,9 @@
 // 方舟的图标（E神卡面用的那张图）：钱、吸引力、保护点、声望、X 标记、手牌、收入、行动卡；动物园里的图标（大洲、动物类别、科研、岩石、水）。
 // 数字直接压在图标上（M2-6 你说的：用图案做底、上面写数字，不要小字）。
 import type { CSSProperties, ReactNode } from "react";
+import type { ActionType } from "@ark/engine";
+
+import { variantBadgeImg, variantName } from "../actionArt";
 
 /** 图标原本的宽高比（宽 / 高）；没写的是 1 */
 const ASPECT: Record<string, number> = { appeal: 0.77, income: 1.5 };
@@ -109,4 +112,12 @@ export function CardTokens({ c, size = 16 }: { c: { venom?: boolean; constrictio
             {c.constriction && <Ico name="constriction" size={size} title="缠绕标记：用这张卡强度 −2，用完拿掉" />}
         </span>
     );
+}
+
+/** 变体行动卡的圆形小图标（玩家卡片、底部行动栏，12-18 22:46）；基础卡不画 */
+export function VariantBadge({ type, variant, size = 20 }: { type: ActionType; variant?: number; size?: number }) {
+    const src = variantBadgeImg(type, variant);
+    if (src === null) return null;
+    const name = variantName(type, variant) ?? "";
+    return <img className="variant-badge" src={src} width={size} height={size} alt={name} title={name} />;
 }

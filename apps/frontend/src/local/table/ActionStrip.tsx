@@ -4,13 +4,14 @@ import { overtimeTasks, validateMove, zooMap, type ActionType, type AssociationT
 import type { ReactNode } from "react";
 
 import { playerColor } from "../colors";
+import { variantName } from "../actionArt";
 import { ACTION_LABEL } from "../labels";
 import { send } from "../localGame";
 
 const TASK_SHORT: Record<AssociationTaskType, string> = { reputation: "声望", partnerZoo: "伙伴动物园", university: "大学", project: "保护项目" };
 import { toggleHarbor, useHarbor } from "./actMode";
 import { useCardControls } from "./cardControls";
-import { ACTION_ICON, CardTokens, Ico } from "./Icon";
+import { ACTION_ICON, CardTokens, Ico, VariantBadge } from "./Icon";
 
 /** 操作的人的五张行动卡、X 标记、X 标记行动、工具箱 */
 /** extra：跟在工具箱右边的（撤销，12-17 13:36） */
@@ -34,10 +35,11 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                         className={`as-card${s.upgraded ? " up" : ""}${ready ? " ready" : ""}${ready && c.xMode ? " x" : ""}${c.on === t ? " on" : ""}`}
                         disabled={!ready}
                         onClick={() => c.click(t)}
-                        title={`${ACTION_LABEL[t]}${s.upgraded ? " II" : " I"}，强度 ${c.strength(t)}`}
+                        title={`${variantName(t, s.variant) ?? ACTION_LABEL[t]}${s.upgraded ? " II" : " I"}，强度 ${c.strength(t)}`}
                         aria-pressed={c.on === t}
                     >
                         <Ico name={ACTION_ICON[t]} size={24} />
+                        <VariantBadge type={t} variant={s.variant} size={22} />
                         <b className={`lp-num${c.boosted(t) ? " as-boost" : ""}`}>{c.strength(t)}</b>
                         <CardTokens c={s} />
                     </button>

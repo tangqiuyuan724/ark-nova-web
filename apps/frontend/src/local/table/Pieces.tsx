@@ -3,10 +3,11 @@ import { animalById, appealIncome, handLimit, iconCount, kioskIncome, mapIncome,
 
 import { playerColor } from "../colors";
 import type { Names } from "../describe";
+import { variantName } from "../actionArt";
 import { ACTION_LABEL, tagLabel } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
-import { ACTION_ICON, CardTokens, Ico, TagBadge } from "./Icon";
+import { ACTION_ICON, CardTokens, Ico, TagBadge, VariantBadge } from "./Icon";
 import type { CardPick } from "./picks";
 import { SpriteImg, WORKER_SPRITE } from "./sprites";
 
@@ -162,8 +163,9 @@ export function PlayerMini({ view, names, focus, onPick, order }: { view: GameSt
                             {/* 行动卡的顺序：位置就是强度 1~5，II 面紫色底（12-17 18:07） */}
                             <span className="pm-acts" aria-label="行动卡顺序">
                                 {p.actionSlots.map((c, i) => (
-                                    <span key={c.type} className={`pm-act${c.upgraded ? " up" : ""}`} title={`强度 ${i + 1}：${ACTION_LABEL[c.type]} ${c.upgraded ? "II" : "I"}`}>
+                                    <span key={c.type} className={`pm-act${c.upgraded ? " up" : ""}`} title={`强度 ${i + 1}：${variantName(c.type, c.variant) ?? ACTION_LABEL[c.type]} ${c.upgraded ? "II" : "I"}`}>
                                         <Ico name={ACTION_ICON[c.type]} size={20} />
+                                        <VariantBadge type={c.type} variant={c.variant} size={18} />
                                         <b className="lp-num">{i + 1}</b>
                                         <CardTokens c={c} size={14} />
                                     </span>

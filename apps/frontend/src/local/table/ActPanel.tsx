@@ -30,7 +30,7 @@ import {
 
 import { ACTION_LABEL, BONUS_TILE_LABEL, buildingLabel, cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { CardThumb } from "../TablePanels";
-import { inHypnosis, setSub, startAction } from "./actMode";
+import { inHypnosis, setAct, setSub, startAction } from "./actMode";
 import {
     manual,
     manualDone,
@@ -85,7 +85,6 @@ import {
     assocVariantOf,
     cycleExtraWorkers,
     passMove,
-    supplyTasks,
     takeCardMove,
     taskMove,
     finishAssoc,
@@ -465,19 +464,14 @@ function AssocVariantRow({ state, m }: { state: GameState; m: AssocAct }) {
     const { v, up } = assocVariantOf(state, m);
     if (v === 0) return null;
     const d = m.decision !== null ? state.pending.find((x) => x.id === m.decision) : undefined;
-    const supply = supplyTasks(state, m);
     const hire = v === 2 && !up ? taskMove(m, { task: "hire" }) : null;
     const pass = v === 4 && !up && m.decision === null ? passMove(m) : null;
     const takeCard = d?.kind === "moreAssociation" && d.canTakeCard && !d.donated ? takeCardMove(m) : null;
     const extra = v === 2 && up;
-    if (supply.length === 0 && !hire && !pass && !takeCard && !extra) return null;
+    // 重复协从供应堆拿的伙伴动物园 / 大学不列按钮，点协会板上亮着的那块（12-18 22:49）
+    if (!hire && !pass && !takeCard && !extra) return null;
     return (
         <div className="zt-row">
-            {supply.map((t) => (
-                <MoveButton key={JSON.stringify(t)} state={state} seat={m.seat} move={taskMove(m, t)} after={m.decision === null ? clearAct : undefined}>
-                    {t.task === "partnerZoo" ? `伙伴动物园：${CONTINENT_LABEL[t.continent]}` : t.task === "university" ? UNIVERSITY_LABEL[t.university] : ""}
-                </MoveButton>
-            ))}
             {hire && (
                 <MoveButton state={state} seat={m.seat} move={hire} after={m.decision === null ? clearAct : undefined}>
                     雇 1 个新工人
@@ -737,7 +731,8 @@ function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
 
 /** 变体赞助商卡（M7-5-3）：打牌 / 休息之前先做的那一样，点一下选上（再点取消），和打牌、休息一起发 */
 function SponsorExtraRow({ state, m }: { state: GameState; m: Extract<ActMode, { kind: "sponsors" }> }) {
-    const options = sponsorExtrasBefore(state, m);
+    // 赞换赞 II 的"弃牌钱赞"不在这里列：选了休息以后出决定，点按钮再在手牌里挑（12-18 22:52）
+    const options = sponsorExtrasBefore(state, m).filter((o) => !o.startsWith("fund:"));
     if (options.length === 0) return null;
     return (
         <div className="zt-row">
@@ -802,11 +797,29 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
             // 变体赞助商卡（M7-5-3）：行动里没做的那一样，做完以后还能做（可以不做）
             if (d?.kind !== "sponsorExtra") return null;
             const options = sponsorExtraOptions(state, m.seat, "after", d.breakMoney);
+            // 赞换赞 II：一个"弃牌钱赞"按钮，点了在手牌里点要弃的那张（12-18 22:52）
+            const fund = options.some((o) => o.startsWith("fund:"));
+            if (fund && m.picked[0] === "fund")
+                return (
+                    <>
+                        <Title>选一张手牌弃掉</Title>
+                        <div className="zt-row">
+                            <button className="lp-btn lp-btn-ghost" onClick={() => setAct({ ...m, picked: [] })}>
+                                取消
+                            </button>
+                        </div>
+                    </>
+                );
             return (
                 <>
                     <Title>{variantName("sponsors", state.variantAction?.variant) ?? "赞助商"}</Title>
                     <div className="zt-row">
-                        {options.map((o) => (
+                        {fund && (
+                            <button className="lp-btn" onClick={() => setAct({ ...m, picked: ["fund"] })}>
+                                弃牌钱赞
+                            </button>
+                        )}
+                        {options.filter((o) => !o.startsWith("fund:")).map((o) => (
                             <MoveButton key={o} state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "sponsorExtra", option: o } }}>
                                 {sponsorExtraText(state, o)}
                             </MoveButton>
@@ -870,7 +883,7 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
             const n = sponsorForMoneyChoices(state, m).length;
             return (
                 <>
-                    <Title>付钱打赞助商</Title>
+                    <Title>选要打出的赞助商</Title>
                     <div className="zt-row">
                         <MoveButton state={state} seat={m.seat} move={sponsorForMoneySkip(m)}>
                             不打了
