@@ -1,5 +1,5 @@
 // 动物能力的中文名（E神 zh-CN 文案里的叫法），日志、手动结算的提示用。基础版 44 个 + 推广牌水豚的水亲和；
-// 海洋世界的 M7 再加。
+// 海洋世界的 M7-2 加在最后。
 export const ABILITY_NAME: Record<string, string> = {
     PETTING_ZOO_ANIMAL: "萌宠动物",
     SPRINT: "疾跑",
@@ -59,6 +59,27 @@ export const ABILITY_NAME: Record<string, string> = {
     NEW_ICONS: "新图标",
     FREE_ENCLOSURE_5: "免费放 5 格饲养区",
     WAZA: "世界动物园协会特别任务",
+    // 海洋世界（M7-2）：动物能力
+    MARK: "标示",
+    TRADE: "交易",
+    SYMBIOSIS: "共生",
+    HELPFUL: "助益",
+    GLIDE: "滑翔",
+    SHARK_ATTACK: "鲨鱼袭击",
+    CAMOUFLAGE: "伪装",
+    SCUBA_DIVE: "蛙潜",
+    MARKETING: "营销",
+    ADAPT: "适应",
+    MONKEY_GANG: "猴子帮",
+    SEA_ANIMAL_MAGNET: "海洋魅力",
+    EXTRA_SHIFT: "加班",
+    CUT_DOWN: "削减",
+    // 珊瑚礁效果里不是动物能力的
+    APPEAL: "吸引力",
+    REPUTATION: "声望",
+    CONSERVATION_POINT: "保护点",
+    REEF_MONEY: "钱",
+    TAKE_CARD_IN_RANGE: "声望范围内拿 1 张",
 };
 
 /** 一个能力的中文名，带上牌上印的数（"疾跑 3"、"标志性动物：欧洲"）；不认识的关键词原样返回 */

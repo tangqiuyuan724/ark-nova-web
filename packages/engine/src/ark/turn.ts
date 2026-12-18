@@ -214,6 +214,7 @@ export function applyEndTurn(state: GameState, seat: Seat): GameEvent[] {
     }
     delete state.venomCleared;
     delete state.harborUsed;
+    delete state.players[seat].camouflage; // 伪装只管这回合（M7-2）
     refillDisplay(state, events);
     checkEndAtTurnEnd(state, seat, events);
     const order = state.turnOrder;

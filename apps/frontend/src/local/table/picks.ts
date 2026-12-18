@@ -274,6 +274,15 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                     hand: (card) => tryPick(abilityMove(m, { kind: "digging", discard: card }), "弃掉，换一张"),
                 };
             }
+            // 海洋世界（M7-2）：标示、鲨鱼袭击点展示区；滑翔点手牌弃掉
+            if (d?.kind === "marine") {
+                const badge = d.keyword === "MARK" ? "标示" : "弃掉";
+                const pick = (option: string): CardPick | null => {
+                    if (!d.options.includes(option)) return null;
+                    return { ready: true, badge, onClick: () => void send(actor, abilityMove(m, { kind: "marine", option })) };
+                };
+                return { display: (i) => pick(`slot:${i}`), hand: (card) => pick(`card:${card}`) };
+            }
             if (d?.kind === "snapCard") {
                 return {
                     display: (i) => {

@@ -6,6 +6,7 @@ import { runIncomeItem } from "./breakTrack.js";
 import { clone } from "./clone.js";
 import { TOWER_APPEAL } from "./zoo.js";
 import type { CardId, Decision, GameEvent, GameState, Seat } from "./types.js";
+import { runReefEffect } from "./effects/abilities/marine.js";
 
 export type Gain = Extract<GameEvent, { type: "gain" }>;
 
@@ -32,7 +33,8 @@ function merge(gains: Gain[]): Gain[] {
 }
 
 /**
- * 打一张牌时先后那一排里的一样：赞助商的触发（"sponsor:247"）、赞助商打出时的效果（"effect"）、观测塔（"tower"）。
+ * 打一张牌时先后那一排里的一样：赞助商的触发（"sponsor:247"）、赞助商打出时的效果（"effect"）、观测塔（"tower"）、
+ * 珊瑚礁效果（"reef:529"，M7-2）。
  * 牌先当作已经放进动物园（实际结算时也是放进去以后才做这些）
  */
 export function previewPlayItem(state: GameState, seat: Seat, card: CardId, item: string): EffectPreview {
@@ -45,6 +47,7 @@ export function previewPlayItem(state: GameState, seat: Seat, card: CardId, item
     const events: GameEvent[] = [];
     if (item.startsWith("sponsor:")) runTriggerItem(s, seat, item.slice("sponsor:".length), card, events);
     else if (item === "effect") runOnPlay(s, seat, card, events);
+    else if (item.startsWith("reef:")) runReefEffect(s, seat, item.slice("reef:".length), events);
     return result(s, events, before, 0, 0);
 }
 

@@ -1,5 +1,5 @@
 // 动物能力的效果文件（M4，总计划 4.4 节）：一个关键词一个文件，都长这样。
-import { animalById, type AnimalCard } from "../../content/index.js";
+import { animalById, sponsorById, type AnimalCard } from "../../content/index.js";
 import type { AbilitySource, CardId, Decision, GameEvent, GameState, Seat } from "../../types.js";
 import { abilityLabel } from "./names.js";
 
@@ -42,7 +42,7 @@ export const sourceOf = (ctx: AbilityContext): AbilitySource => ({
 /** 动物能力排出来的决定（M4-2） */
 export type AbilityDecision = Extract<Decision, { keyword: string }>;
 export type AbilityDecisionKind = AbilityDecision["kind"];
-export const ABILITY_DECISION_KINDS: readonly AbilityDecisionKind[] = ["chooseCards", "sellCards", "tuckCards", "digging", "snapCard", "takeBaseProject", "placeBuilding", "moveActionCard", "pickPlayer", "hypnosis"];
+export const ABILITY_DECISION_KINDS: readonly AbilityDecisionKind[] = ["marine", "chooseCards", "sellCards", "tuckCards", "digging", "snapCard", "takeBaseProject", "placeBuilding", "moveActionCard", "pickPlayer", "hypnosis"];
 export const isAbilityDecision = (d: Decision): d is AbilityDecision => (ABILITY_DECISION_KINDS as readonly string[]).includes(d.kind);
 
 /** 排一个能力的决定（编号、座位、哪只动物的哪个能力都填好） */
@@ -60,9 +60,9 @@ export function offerCards(
     ctx: AbilityContext,
     looked: CardId[],
     keep: number,
-    opts: { animalsOnly?: boolean; finalScoring?: boolean; shown?: boolean },
+    opts: { animalsOnly?: boolean; sponsorsOnly?: boolean; finalScoring?: boolean; shown?: boolean },
 ) {
-    const eligible = opts.animalsOnly ? looked.filter((c) => animalById(c) !== undefined) : looked;
+    const eligible = opts.animalsOnly ? looked.filter((c) => animalById(c) !== undefined) : opts.sponsorsOnly ? looked.filter((c) => sponsorById(c) !== undefined) : looked;
     if (eligible.length <= keep) {
         resolveChosen(ctx.state, ctx.seat, sourceOf(ctx), looked, eligible, opts, ctx.events);
         return;
@@ -71,6 +71,7 @@ export function offerCards(
         options: looked,
         keep,
         ...(opts.animalsOnly ? { animalsOnly: true } : {}),
+        ...(opts.sponsorsOnly ? { sponsorsOnly: true } : {}),
         ...(opts.finalScoring ? { finalScoring: true } : {}),
         ...(opts.shown ? { shown: true } : {}),
     });

@@ -9,6 +9,7 @@ import { clone } from "./clone.js";
 import { applyDecide, validateDecide } from "./decide.js";
 import { applyEndTurn, applyXTokenAction, validateEndTurn, validateXTokenAction, withBorrowed } from "./turn.js";
 import { decisionWait } from "./waits.js";
+import { settleMarks } from "./effects/abilities/marine.js";
 import { applyHarbor, validateHarbor } from "./mapAbilities.js";
 import { isKeepDecision, type ActionType, type Applied, type CardId, type GameEvent, type GameState, type Move, type RuleError, type Seat } from "./types.js";
 
@@ -122,6 +123,8 @@ function applyPlain(state: GameState, seat: Seat, move: Move): GameEvent[] {
             events = applyEndTurn(state, seat);
             break;
     }
+    // 标示过的牌离开展示区了（海洋世界，M7-2）
+    settleMarks(state, events);
     return events;
 }
 

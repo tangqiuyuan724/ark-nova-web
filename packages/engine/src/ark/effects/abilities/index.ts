@@ -27,6 +27,8 @@ import { peacocking } from "./peacocking.js";
 import { posturing } from "./posturing.js";
 import { ACTION_CARD_EFFECTS } from "./actionCards.js";
 import { INTERACTION_EFFECTS } from "./interaction.js";
+import { MARINE_EFFECTS, setReefAbilityLookup, setSymbiosisFilter } from "./marine.js";
+import { setSymbiosisRunner } from "./decisions/marine.js";
 
 export { ABILITY_NAME, abilityLabel } from "./names.js";
 export { primateXTokens } from "./inventive.js";
@@ -38,6 +40,7 @@ export { POSTURING_BUILDINGS } from "./posturing.js";
 export { SELL_PRICE } from "./sunBathing.js";
 export { POUCH_APPEAL } from "./pouch.js";
 export { PILFER_MONEY, TARGET_MIN_APPEAL } from "./interaction.js";
+export { isReefDweller, MARK_MONEY, reefItems, runReefEffect, settleMarks, TRADE_MONEY, GLIDE_REWARD } from "./marine.js";
 
 const ALL: AbilityEffect[] = [
     pettingZooAnimal,
@@ -71,12 +74,21 @@ const ALL: AbilityEffect[] = [
     ...ACTION_CARD_EFFECTS,
     // M4-5 牵涉别人的
     ...INTERACTION_EFFECTS,
+    // M7-2 海洋世界
+    ...MARINE_EFFECTS,
 ];
 
 export const ABILITY_EFFECTS: ReadonlyMap<string, AbilityEffect> = new Map(ALL.map((e) => [e.keyword, e]));
 
 /** 这个能力自动结算了吗 */
 export const isAbilityAutomated = (keyword: string): boolean => ABILITY_EFFECTS.has(keyword);
+
+// 珊瑚礁效果、共生借用别的能力（marine.ts 不 import 这个文件，免得绕圈）
+setReefAbilityLookup((k) => ABILITY_EFFECTS.get(k));
+setSymbiosisFilter((k) => k !== "SYMBIOSIS" && k !== "HELPFUL" && ABILITY_EFFECTS.has(k));
+setSymbiosisRunner((state, seat, card, index, events) => {
+    runAnimalAbility(state, seat, animalById(card)!, index, events);
+});
 
 /** 这只动物身上还要手动结算的能力（关键词，按牌上的顺序） */
 export function manualAbilities(card: AnimalCard): string[] {

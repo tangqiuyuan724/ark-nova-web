@@ -16,7 +16,12 @@ export interface Prompt {
 const list = (seats: readonly Seat[], names: Names) => seats.map((s) => names[s] ?? `座位 ${s + 1}`).join("、");
 
 /** 决定写成一句话；动物能力的写上是哪个能力（"狩猎 2：从几张里留几张"，M4-2） */
-const decisionText = (d: Decision) => (isAbilityDecision(d) && d.kind === "chooseCards" ? `${abilityLabel(d.keyword, d.value)}：${DECISION_LABEL[d.kind]}` : DECISION_LABEL[d.kind]);
+const decisionText = (d: Decision) =>
+    isAbilityDecision(d) && d.kind === "chooseCards"
+        ? `${abilityLabel(d.keyword, d.value)}：${DECISION_LABEL[d.kind]}`
+        : isAbilityDecision(d) && d.kind === "marine"
+          ? abilityLabel(d.keyword, d.value) // 海洋世界的能力（M7-2）直接写能力名
+          : DECISION_LABEL[d.kind];
 
 export function promptOf(state: GameState, actor: Seat | null, names: Names): Prompt {
     const acting = seatsToAct(state);

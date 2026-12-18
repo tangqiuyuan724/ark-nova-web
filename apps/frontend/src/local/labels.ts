@@ -204,6 +204,7 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     extraAction: "再做一个行动",
     pickPlayer: "挑一个人",
     hypnosis: "催眠：用别人的一张卡做行动",
+    marine: "海洋世界的能力：选一样",
     pilfer: "被偷：给钱还是给牌",
 };
 

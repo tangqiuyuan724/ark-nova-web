@@ -20,6 +20,7 @@ import { finishAnimalsAction, iconsPlayed, playedIcons, runTriggerItem, triggerI
 import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
+import { reefItems, runReefEffect } from "./effects/abilities/marine.js";
 import type { AnimalPlay, GameEvent, GameState, Housing, PlacedBuilding, PlayedAnimal, PlayerState, RuleError, Seat } from "./types.js";
 import { adjacentTerrain, enclosureSize, touchesFeature, TOWER_APPEAL } from "./zoo.js";
 import { instituteConnected } from "./mapAbilities.js";
@@ -118,12 +119,23 @@ export function animalCost(p: PlayerState, card: AnimalCard, from: "hand" | numb
 export function meetsConditions(state: GameState, seat: Seat, card: AnimalCard, animalsUpgraded: boolean): boolean {
     const p = state.players[seat];
     if (!wazaAllows(p, card)) return false;
+    return missingConditions(p, card, animalsUpgraded) <= conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0) + (p.camouflage ?? 0);
+}
+
+/** "reputation_3" 条件要几点声望 */
+export const REEF_REPUTATION_NEED = 3;
+
+/** 少了几个条件（伪装要不要用掉看这个） */
+function missingConditions(p: PlayerState, card: AnimalCard, animalsUpgraded: boolean): number {
     const need = new Map<string, number>();
     for (const r of card.requirements ?? []) need.set(r, (need.get(r) ?? 0) + 1);
     let missing = 0;
     for (const [req, n] of need) {
         if (req === "animalsII") {
             if (!animalsUpgraded) missing += 1;
+        } else if (req === "reputation_3") {
+            // 声望至少 3（海洋世界的罗盘水母 550，M7-2）
+            if (p.reputation < REEF_REPUTATION_NEED) missing += 1;
         } else if (req === "Partner Zoo") {
             // 要有这只动物所在大洲的伙伴动物园
             const continents = card.tags.filter((t): t is ContinentTag => (CONTINENTS as readonly Tag[]).includes(t));
@@ -132,7 +144,7 @@ export function meetsConditions(state: GameState, seat: Seat, card: AnimalCard, 
             missing += Math.max(0, n - iconCount(p, req as Tag));
         }
     }
-    return missing <= conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0);
+    return missing;
 }
 
 export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPlay, animalsUpgraded: boolean): RuleError | null {
@@ -217,6 +229,11 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
     const items = animalPlayItems(state, seat, card, play.share === undefined ? play.at : undefined);
     const cost = animalCost(p, card, play.from);
     p.money -= cost;
+    // 伪装（海洋世界，M7-2）：别的少条件的办法不够用时才用掉
+    if ((p.camouflage ?? 0) > 0 && missingConditions(p, card, isUpgraded(state, seat, "animals")) > conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0)) {
+        p.camouflage! -= 1;
+        if (p.camouflage === 0) delete p.camouflage;
+    }
     if (play.from === "hand") p.hand.splice(p.hand.indexOf(play.card), 1);
     else state.board.display[play.from] = null; // 回合结束才补
 
@@ -269,6 +286,7 @@ export function runAnimalItems(state: GameState, seat: Seat, card: AnimalCard, i
         } else if (item === "conservation") gainConservation(state, seat, card.conservationPoint!, why, events);
         else if (item === "tower") gainAppeal(state, seat, TOWER_APPEAL, "观测塔", events);
         else if (item === "reputation") gainReputation(state, seat, card.reputation!, why, events);
+        else if (item.startsWith("reef:")) runReefEffect(state, seat, item.slice("reef:".length), events);
         else {
             const i = Number(item.slice("ability:".length));
             if (!runAnimalAbility(state, seat, card, i, events, ownAppeal)) manual.push(i);
@@ -286,7 +304,13 @@ export function continueAnimalEffects(state: GameState, seat: Seat, card: Animal
 
 /** 打这只动物时要结算的几样（按默认顺序）：牌上的、自己的赞助商牌被它的图标触发的（M5-2） */
 export function animalPlayItems(state: GameState, seat: Seat, card: AnimalCard, at?: HexId): string[] {
-    return [...animalEffectItems(card), ...(at !== undefined && towerFlip(state.players[seat], at) ? ["tower"] : []), ...triggerItems(state, seat, card.id)];
+    return [
+        ...animalEffectItems(card),
+        ...(at !== undefined && towerFlip(state.players[seat], at) ? ["tower"] : []),
+        // 珊瑚礁住客（海洋世界，M7-2）：动物园里每只珊瑚礁住客、连同它自己的珊瑚礁效果
+        ...reefItems(state, seat, card),
+        ...triggerItems(state, seat, card.id),
+    ];
 }
 
 /**

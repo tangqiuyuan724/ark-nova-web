@@ -71,6 +71,10 @@ export function PublicBoard({
                     {b.display.map((c, i) => (
                         <div key={i} className={`lp-slot${i < range ? " in" : ""}`} style={{ "--who": playerColor(seat) } as React.CSSProperties}>
                             <span className="lp-slot-no">{i + 1}</span>
+                            {/* 标示（海洋世界，M7-2）：牌上放着谁的标记 */}
+                            {b.marks
+                                ?.filter((mk) => mk.card === c)
+                                .map((mk) => <span key={mk.seat} className="pbx-mark" style={{ background: playerColor(mk.seat) }} title={`${names[mk.seat]}标示了这张`} />)}
                             {/* 开局大家留牌的时候展示区还没翻开（视图里是背面）：先什么都不放，留完牌翻开了再显示 */}
                             {c === null ? <div className="lp-card-empty pbx-empty">空</div> : c === HIDDEN ? null : <CardThumb id={c} pick={displayPick(i)} />}
                             <RepSegment view={view} slot={i} names={names} />

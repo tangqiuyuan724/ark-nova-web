@@ -10,6 +10,7 @@ import { placeBuilding } from "./placeBuilding.js";
 import { moveActionCard } from "./moveActionCard.js";
 import { pickPlayer } from "./pickPlayer.js";
 import { hypnosis } from "./hypnosis.js";
+import { marine } from "./marine.js";
 import type { AbilityDecisionHandler } from "./types.js";
 
 export { keepable } from "./chooseCards.js";
@@ -26,6 +27,7 @@ const HANDLERS: { [K in AbilityDecisionKind]: AbilityDecisionHandler<K> } = {
     moveActionCard,
     pickPlayer,
     hypnosis,
+    marine,
 };
 
 const handlerOf = (d: AbilityDecision) => HANDLERS[d.kind] as AbilityDecisionHandler;

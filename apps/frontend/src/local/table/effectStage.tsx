@@ -53,7 +53,8 @@ export function EffectLabel({ item, card, seat }: { item: string; card: string; 
     if (item === "conservation") return <Ico name="conservation" size={18} n={`+${num("conservationPoint")}`} />;
     if (item === "reputation") return <Ico name="reputation" size={18} n={`+${num("reputation")}`} />;
     // 赞助商的触发、赞助商打出时的效果、观测塔：写具体拿什么，括号里是哪张牌（12-18 12:17）
-    if (item === "effect" || item === "tower" || item.startsWith("sponsor:")) return <PlayItemText item={item} card={card} seat={seat} />;
+    // 珊瑚礁效果（海洋世界，M7-2）也这样写：拿什么（哪只的珊瑚礁效果）
+    if (item === "effect" || item === "tower" || item.startsWith("sponsor:") || item.startsWith("reef:")) return <PlayItemText item={item} card={card} seat={seat} />;
     const ab = a?.abilities?.[Number(item.split(":")[1])];
     return <>{ab ? abilityLabel(ab.keyword, ab.value) : item}</>;
 }

@@ -93,6 +93,8 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("discardFinalScoring"), card: Id }),
     // M4-2 动物能力的决定
     z.strictObject({ kind: z.literal("chooseCards"), cards: z.array(Id).max(10) }),
+    // 海洋世界的能力要选的（M7-2）："slot:2"、"card:401"、"task:project"、"hex:3,2"、"ab:529:0"、"x2money"……
+    z.strictObject({ kind: z.literal("marine"), option: z.string().max(40).nullable() }),
     z.strictObject({ kind: z.literal("sellCards"), cards: z.array(Id).max(10) }),
     z.strictObject({ kind: z.literal("tuckCards"), cards: z.array(Id).max(10) }),
     z.strictObject({ kind: z.literal("digging"), slot: Slot.optional(), discard: Id.optional() }),

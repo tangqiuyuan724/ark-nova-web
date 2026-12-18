@@ -2,7 +2,11 @@
 // 事件可能是按座位过滤过的（别人抽到的牌换成了 HIDDEN），这时只说张数。
 import {
     abilityLabel,
+    animalById,
+    GLIDE_REWARD,
     HIDDEN,
+    MARK_MONEY,
+    TRADE_MONEY,
     type Seat,
     type AnimalPlay,
     type AssociationTask,
@@ -188,7 +192,44 @@ function choice(c: DecisionChoice): string {
             return "催眠：不做了";
         case "pilfer":
             return c.give === "money" ? "被偷：给钱" : "被偷：给 1 张手牌";
+        // M7-2
+        case "marine":
+            return c.option === null ? "到此为止" : marineOptionText(c.option);
     }
+}
+
+const TASK_NAME = { reputation: "声望", partnerZoo: "伙伴动物园", university: "大学", project: "保护项目" } as const;
+
+/** 海洋世界的能力（M7-2）选的那一样怎么说 */
+export function marineOptionText(o: string): string {
+    const [tag, ...rest] = o.split(":");
+    const arg = rest.join(":");
+    switch (tag) {
+        case "slot":
+            return `展示区第 ${Number(arg) + 1} 格`;
+        case "card":
+            return arg === HIDDEN ? "弃 1 张手牌" : `弃「${cardName(arg)}」`;
+        case "task":
+            return `收回「${TASK_NAME[arg as keyof typeof TASK_NAME]}」上的 1 个工人`;
+        case "hex":
+            return `拆掉 ${arg} 的饲养区`;
+        case "ab": {
+            const [card, i] = arg.split(":");
+            const ab = animalById(card)?.abilities?.[Number(i)];
+            return `用「${cardName(card)}」的${ab ? abilityLabel(ab.keyword, ab.value) : "能力"}`;
+        }
+        case "x2money":
+            return `1 个 X 标记换 ${TRADE_MONEY} 元`;
+        case "money2x":
+            return `${TRADE_MONEY} 元换 1 个 X 标记`;
+        case "reputation":
+            return `+${GLIDE_REWARD.reputation} 声望`;
+        case "appeal":
+            return `+${GLIDE_REWARD.appeal} 吸引力`;
+        case "kiosk":
+            return "免费建 1 个贩售亭";
+    }
+    return o;
 }
 
 /** 终局计分卡：看得到的写名字，看不到的只说张数 */
@@ -277,7 +318,7 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "animalMoved":
             return `${who(e.seat)}把「${cardName(e.card)}」搬进${HOUSING_LABEL[e.housing]}`;
         case "associationTask":
-            return `${who(e.seat)}做协会任务「${{ reputation: "声望", partnerZoo: "伙伴动物园", university: "大学", project: "保护项目" }[e.task]}」，放 ${e.workers} 个工人`;
+            return `${who(e.seat)}做协会任务「${TASK_NAME[e.task]}」，放 ${e.workers} 个工人`;
         case "partnerZoo":
             return `${who(e.seat)}拿到伙伴动物园：${CONTINENT_LABEL[e.continent]}`;
         case "university":
@@ -301,15 +342,29 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "manual":
             return `${who(e.seat)}手动结算：${describeManualOp(e.op)}`;
         case "ability":
-            return `${who(e.seat)}「${cardName(e.card)}」的能力：${abilityLabel(e.keyword, e.value)}`;
+            return `${who(e.seat)}「${cardName(e.card)}」的${e.reef ? "珊瑚礁效果" : "能力"}：${abilityLabel(e.keyword, e.value)}`;
+        // 海洋世界（M7-2）
+        case "marked":
+            return `${who(e.seat)}标示了展示区的「${cardName(e.card)}」`;
+        case "markResolved":
+            if (e.how === "hand") return `标示的「${cardName(e.card)}」被弃掉，进了${who(e.seat)}的手牌`;
+            if (e.how === "money") return `${e.by !== undefined ? who(e.by) : "别人"}拿走了${who(e.seat)}标示的「${cardName(e.card)}」，${who(e.seat)}拿 ${MARK_MONEY} 元`;
+            return `${who(e.seat)}标示的「${cardName(e.card)}」被自己拿走`;
+        case "traded":
+            return e.dir === "x2money" ? `${who(e.seat)}用 1 个 X 标记换 ${TRADE_MONEY} 元` : `${who(e.seat)}用 ${TRADE_MONEY} 元换 1 个 X 标记`;
+        case "workerReturned":
+            return `${who(e.seat)}从协会任务「${TASK_NAME[e.task]}」收回 1 个工人`;
+        case "buildingRemoved":
+            return `${who(e.seat)}拆掉${buildingLabel(e.building)} ${hexes(e.hexes)}`;
         case "tookBaseProject":
             return `${who(e.seat)}从没翻开的基础保护项目里拿了${e.card === HIDDEN ? " 1 张" : `「${cardName(e.card)}」`}`;
         case "lookedAtCards": {
             // 从牌库顶一张张翻到要的那张为止（12-18 13:23）：翻过的进弃牌堆，找到的进手牌；别人只看到几张
             if (e.until) {
                 const tossed = e.until.found ? e.cards.slice(0, -1) : e.cards;
+                const where = e.until.bottom ? "塞回牌库底" : "进弃牌堆";
                 const got = e.until.found ? (e.cards.at(-1) === HIDDEN ? "，1 张进手牌" : `，拿到「${cardName(e.cards.at(-1)!)}」`) : "，没翻到要的";
-                return `${who(e.seat)}从牌库顶一张张翻了 ${e.cards.length} 张：${tossed.length > 0 ? `${cards(tossed).trim()}进弃牌堆` : "没有进弃牌堆的"}${got}`;
+                return `${who(e.seat)}从牌库顶一张张翻了 ${e.cards.length} 张：${tossed.length > 0 ? `${cards(tossed).trim()}${where}` : `没有${where}的`}${got}`;
             }
             const shown = e.from === "finalScoring" ? finals(e.cards) : cards(e.cards);
             return e.privateTo === null ? `${who(e.seat)}翻开牌库顶：${shown}` : `${who(e.seat)}${LOOK_FROM[e.from]}抽了${shown}`;

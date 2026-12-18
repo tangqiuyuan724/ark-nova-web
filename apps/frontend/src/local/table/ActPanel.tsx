@@ -7,12 +7,14 @@ import {
     inOrder,
     donationCost,
     getLegalMoves,
+    GLIDE_REWARD,
     PILFER_MONEY,
     pilferOptions,
     POUCH_APPEAL,
     projectById,
     SELL_PRICE,
     strengthOf,
+    TRADE_MONEY,
     validateMove,
     withBorrowed,
     type AbilityDecision,
@@ -42,7 +44,7 @@ import {
 import { startBuild, startManualPlace } from "./placeMode";
 import { send, useLocalGame } from "../localGame";
 import { playerColor } from "../colors";
-import type { Names } from "../describe";
+import { marineOptionText, type Names } from "../describe";
 import { sendChecked } from "./confirm";
 import {
     animalOptions,
@@ -475,6 +477,69 @@ function HypnosisBody({ state, m, d, head, names }: { state: GameState; m: Abili
     );
 }
 
+/** 海洋世界的能力要选的（M7-2）：展示区、手牌的直接在牌上点；别的（交易、加班、削减、共生、滑翔拿什么）是按钮 */
+function MarineBody({
+    state,
+    m,
+    d,
+    head,
+    skip,
+}: {
+    state: GameState;
+    m: AbilityAct;
+    d: Extract<AbilityDecision, { kind: "marine" }>;
+    head: string;
+    skip: (label: string) => React.ReactNode;
+}) {
+    const p = state.players[m.seat];
+    const buttons = d.options.filter((o) => !o.startsWith("slot:") && !o.startsWith("card:"));
+    const label = (o: string): React.ReactNode => {
+        if (o === "reputation") return <Ico name="reputation" size={18} n={`+${GLIDE_REWARD.reputation}`} />;
+        if (o === "appeal") return <Ico name="appeal" size={18} n={`+${GLIDE_REWARD.appeal}`} />;
+        if (o === "kiosk") return <>免费建{buildingLabel("kiosk")}</>;
+        if (o === "x2money")
+            return (
+                <>
+                    <Ico name="xtoken" size={18} n="-1" /> → <Ico name="money" size={18} n={`+${TRADE_MONEY}`} />
+                </>
+            );
+        if (o === "money2x")
+            return (
+                <>
+                    <Ico name="money" size={18} n={`-${TRADE_MONEY}`} /> → <Ico name="xtoken" size={18} n="+1" />
+                </>
+            );
+        if (o.startsWith("hex:")) {
+            const b = p.buildings.find((x) => x.hexes[0] === o.slice(4));
+            return b ? `拆${buildingLabel(b.type)}（${o.slice(4)}）` : o;
+        }
+        return marineOptionText(o);
+    };
+    const stopLabel: Record<string, string> = {
+        MARK: "不标示",
+        TRADE: "不换",
+        SHARK_ATTACK: "到此为止",
+        GLIDE: "到此为止",
+        EXTRA_SHIFT: "不收",
+        CUT_DOWN: "不拆",
+        SYMBIOSIS: "不用",
+    };
+    const sub = d.keyword === "GLIDE" && d.step === "reward" ? `还要拿 ${d.acc ?? 1} 样` : d.remaining !== undefined && d.remaining > 1 ? `还能 ${d.remaining} 次` : undefined;
+    return (
+        <>
+            <Title sub={sub}>{head}</Title>
+            <div className="zt-row">
+                {buttons.map((o) => (
+                    <MoveButton key={o} state={state} seat={m.seat} move={abilityMove(m, { kind: "marine", option: o })} main={buttons.length === 1}>
+                        {label(o)}
+                    </MoveButton>
+                ))}
+                {skip(stopLabel[d.keyword] ?? "不做了")}
+            </div>
+        </>
+    );
+}
+
 function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
     const names = useLocalGame((s) => s.start?.names ?? []);
     const d = abilityDecision(state, m);
@@ -551,6 +616,8 @@ function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
             );
         case "hypnosis":
             return <HypnosisBody state={state} m={m} d={d} head={head} names={names} />;
+        case "marine":
+            return <MarineBody state={state} m={m} d={d} head={head} skip={skipButton} />;
         case "moveActionCard":
             // 机灵：点一张行动卡挪到 1 号位；推动：牌上那张挪到 1 号位还是 5 号位（M4-4）
             return (

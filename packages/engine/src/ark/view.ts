@@ -56,6 +56,9 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
             return d.shown ? clone(d) : { ...clone(d), options: hide(d.options) };
         case "takeBaseProject":
             return { ...clone(d), options: hide(d.options) };
+        case "marine":
+            // 滑翔挑弃哪张手牌：别人看不到手牌
+            return { ...clone(d), options: d.options.map((o) => (o.startsWith("card:") ? `card:${HIDDEN}` : o)) };
         case "sellCards":
         case "tuckCards":
         case "digging":

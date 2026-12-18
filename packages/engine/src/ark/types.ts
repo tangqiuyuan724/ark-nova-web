@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 29;
+export const CONTRACT_VERSION = 30;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -210,6 +210,8 @@ export interface PlayerState {
     sponsorUnder?: Record<CardId, CardId[]>;
     /** 世界动物园协会特别任务（227）标了哪种（M5-3） */
     wazaSize?: "small" | "large";
+    /** 伪装（海洋世界，M7-2）：这回合再打动物时还能少几个条件；回合结束清掉 */
+    camouflage?: number;
     /** 伙伴动物园（大洲），协会行动拿（M1-5） */
     partnerZoos: ContinentTag[];
     /** 大学 */
@@ -439,6 +441,20 @@ export type Decision =
           id: string;
           seat: Seat;
           /**
+           * 海洋世界的能力（M7-2）要选的：标示、交易、鲨鱼攻击、滑翔、额外换班、砍伐、共生。
+           * options 是这一次能选的（"slot:2"、"card:401"、"task:project"、"hex:3,2"、"ab:529:0"、"x2money"……），选 null 是不做了 / 到此为止；
+           * remaining 还能选几次（鲨鱼攻击、滑翔）；acc 攒的数（鲨鱼攻击弃掉的吸引力、滑翔弃掉的海洋类图标）；step 滑翔的第二步"拿什么"
+           */
+          kind: "marine";
+          options: string[];
+          remaining?: number;
+          acc?: number;
+          step?: "reward";
+      })
+    | (AbilitySource & {
+          id: string;
+          seat: Seat;
+          /**
            * 从几张里留几张：狩猎（翻开牌库顶，留 1 张动物）、食腐（弃牌堆随机抽，留 1）、洞察力（牌库抽 4 留 2）、
            * 抵抗（抽 2 张终局计分卡留 1）。这几张这时不在任何地方，只在这个决定里；没留的进弃牌堆（终局计分卡放回那叠底下）
            */
@@ -447,6 +463,8 @@ export type Decision =
           keep: number;
           /** 只能留动物牌（狩猎） */
           animalsOnly?: boolean;
+          /** 只能留赞助商牌（潜水，海洋世界） */
+          sponsorsOnly?: boolean;
           /** options 是终局计分卡（抵抗） */
           finalScoring?: boolean;
           /** 大家都看得到 options（狩猎是"展示"）；不然只有本人看得到 */
@@ -604,6 +622,11 @@ export interface BoardState {
     breakNextTurn: Seat | null;
     /** 休息收入里"从展示区任意拿 1 张"的人，按叫休息的人起顺时针一个个来，每拿完一个补展示区 */
     breakDisplayQueue: Seat[];
+    /**
+     * 标示（海洋世界，M7-2）：展示区里哪张动物牌上放着谁的标记。这张被弃掉时进那个人的手牌；
+     * 被谁拿走、打出时那个人拿 2 元（move.ts 每一步做完查）
+     */
+    marks?: { card: CardId; seat: Seat }[];
     /** 休息收入里"从牌库或声望范围拿 1 张"的（科学实验室 201），也一个个来（M5-1） */
     breakDrawQueue: Seat[];
     /** 剩下的终局计分卡 */
@@ -832,6 +855,8 @@ export type DecisionChoice =
      */
     /** 从几张里留哪几张（张数正好是决定里的 keep；能留的不够 keep 张时引擎已经替你留了，不会排这个决定） */
     | { kind: "chooseCards"; cards: CardId[] }
+    /** 海洋世界的能力要选的（M7-2）：选哪一样，null 是不做了 / 到此为止 */
+    | { kind: "marine"; option: string | null }
     /** 日光浴卖哪几张、育儿袋压哪几张（0 ~ max 张手牌） */
     | { kind: "sellCards"; cards: CardId[] }
     | { kind: "tuckCards"; cards: CardId[] }
@@ -927,7 +952,13 @@ export type GameEvent =
     /** 赞助商行动推休息标记拿钱 */
     | { type: "sponsorBreak"; seat: Seat; steps: number; money: number }
     /** 动物能力（M4）：哪张牌的哪个能力开始结算了，后面跟着它带来的事件（加吸引力、抽牌……） */
-    | { type: "ability"; seat: Seat; card: CardId; keyword: string; value?: number | string }
+    | { type: "ability"; seat: Seat; card: CardId; keyword: string; value?: number | string; reef?: boolean }
+    /** 海洋世界的能力（M7-2）：标示、标示的牌离开展示区、交易、额外换班、砍伐 */
+    | { type: "marked"; seat: Seat; card: CardId }
+    | { type: "markResolved"; seat: Seat; card: CardId; how: "hand" | "money" | "self"; by?: Seat }
+    | { type: "traded"; seat: Seat; dir: "x2money" | "money2x" }
+    | { type: "workerReturned"; seat: Seat; task: AssociationTaskType }
+    | { type: "buildingRemoved"; seat: Seat; building: BuildingType; hexes: HexId[] }
     /**
      * 从没翻开的基础保护项目里拿了一张进手牌：支配拿的是「灵长类」，大家都知道；执着拿的哪张只有本人看得到（privateTo）
      */
@@ -937,7 +968,7 @@ export type GameEvent =
      * 抵抗抽终局计分卡（只有本人看得到）
      */
     /** until：从牌库顶一张张翻到要的那张为止（好莱坞山、推销团队、世界动物园协会特别任务）：找到的是最后一张、进手牌，别的进弃牌堆 */
-    | { type: "lookedAtCards"; seat: Seat; card: CardId; keyword: string; cards: CardId[]; from: "deck" | "discard" | "finalScoring"; privateTo: Seat | null; until?: { found: boolean } }
+    | { type: "lookedAtCards"; seat: Seat; card: CardId; keyword: string; cards: CardId[]; from: "deck" | "discard" | "finalScoring"; privateTo: Seat | null; until?: { found: boolean; bottom?: boolean } }
     /** 从翻开、抽出的几张里留了哪几张，别的弃了（终局计分卡放回那叠底下）。privateTo 同上 */
     | { type: "choseCards"; seat: Seat; card: CardId; keyword: string; kept: CardId[]; discarded: CardId[]; finalScoring?: boolean; privateTo: Seat | null }
     /** 日光浴卖了几张手牌（进弃牌堆，只有本人看得到是哪几张；钱在 gain 事件里） */
@@ -1034,6 +1065,7 @@ export type RuleError =
     | "harbor-not-connected"
     | "harbor-used"
     | "not-an-animal"
+    | "not-a-sponsor"
     | "condition-not-met"
     | "wrong-enclosure"
     | "enclosure-occupied"

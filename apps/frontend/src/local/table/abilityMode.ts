@@ -59,5 +59,7 @@ export function skipMove(state: GameState, m: AbilityAct, d: AbilityDecision): M
     if (d.kind === "hypnosis") move = abilityMove(m, { kind: "hypnosis" });
     // 捕捉：展示区一张牌都没有时才能不拿
     if (d.kind === "snapCard") move = abilityMove(m, { kind: "snapCard" });
+    // 海洋世界（M7-2）：不做了 / 到此为止（滑翔"拿什么"那一步不行，validateMove 会挡）
+    if (d.kind === "marine") move = abilityMove(m, { kind: "marine", option: null });
     return move && validateMove(state, m.seat, move) === null ? move : null;
 }

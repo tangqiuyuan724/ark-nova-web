@@ -112,21 +112,31 @@ export function coverHollywood(state: GameState, seat: Seat, hexes: readonly Hex
  * 从牌库一张张翻，翻到第一张 wanted 的进 seat 的手牌，前面翻的都弃掉（好莱坞山、推销团队 282）。大家都看得到翻出来的。
  * 最多翻到牌库、弃牌堆都翻过一遍（翻出来的这时还没进弃牌堆，不会再翻到）
  */
-export function revealUntil(state: GameState, seat: Seat, wanted: (card: CardId) => boolean, source: CardId, keyword: string, events: GameEvent[]) {
+export function revealUntil(
+    state: GameState,
+    seat: Seat,
+    wanted: (card: CardId) => boolean,
+    source: CardId,
+    keyword: string,
+    events: GameEvent[],
+    /** 没要的放哪：弃牌堆，或者塞回牌库底（猴群，M7-2） */
+    rest: "discard" | "bottom" = "discard",
+) {
     // 造建筑的检查在轻拷贝上试走（clone.ts 的 scratchFor：版图里的数组和原局面共用），换成新数组再改，不动到原局面
     state.board.deck = [...state.board.deck];
     state.board.discard = [...state.board.discard];
     const revealed: CardId[] = [];
     let found: CardId | null = null;
-    for (let left = drawableCount(state); left > 0 && found === null; left--) {
+    for (let left = rest === "bottom" ? state.board.deck.length + state.board.discard.length : drawableCount(state); left > 0 && found === null; left--) {
         const [c] = drawFromDeck(state, 1, events);
         if (c === undefined) break;
         if (wanted(c)) found = c;
         else revealed.push(c);
     }
     // 翻了哪几张只有自己看得到，别人只知道翻了几张、几张进了弃牌堆（12-18 13:23）
-    events.push({ type: "lookedAtCards", seat, card: source, keyword, cards: found ? [...revealed, found] : [...revealed], from: "deck", privateTo: seat, until: { found: found !== null } });
-    state.board.discard.push(...revealed);
+    events.push({ type: "lookedAtCards", seat, card: source, keyword, cards: found ? [...revealed, found] : [...revealed], from: "deck", privateTo: seat, until: { found: found !== null, ...(rest === "bottom" ? { bottom: true } : {}) } });
+    if (rest === "bottom") state.board.deck.push(...revealed);
+    else state.board.discard.push(...revealed);
     if (found !== null) {
         state.players[seat].hand.push(found);
         events.push({ type: "drewCards", seat, cards: [found], privateTo: seat });

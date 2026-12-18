@@ -14,7 +14,7 @@ function decisionText(d: Decision): string {
     if (d.kind === "placeBuilding") return `免费放${d.buildings.map(buildingLabel).join("或")}`;
     if (d.kind === "moveActionCard") return "挪一张行动卡到 1 号位";
     if (d.kind === "drawCards") return `抽 ${d.remaining} 张（牌库或声望范围）`;
-    if (d.kind === "takeFromDisplay") return "从展示区任意拿 1 张";
+    if (d.kind === "takeFromDisplay") return d.range >= 6 ? "从展示区任意拿 1 张" : "从声望范围内拿 1 张";
     if (isAbilityDecision(d)) return abilityLabel(d.keyword, d.value);
     return DECISION_LABEL[d.kind];
 }
@@ -57,7 +57,14 @@ export function PlayItemText({ item, card, seat }: { item: string; card: string;
     const state = useLocalGame((s) => s.state);
     if (!state) return null;
     const who = seat ?? state.turn ?? 0;
-    const source = item === "tower" ? "观测塔" : item === "effect" ? cardName(card) : cardName(item.slice("sponsor:".length));
+    const source =
+        item === "tower"
+            ? "观测塔"
+            : item === "effect"
+              ? cardName(card)
+              : item.startsWith("reef:")
+                ? `${cardName(item.slice("reef:".length))}的珊瑚礁效果`
+                : cardName(item.slice("sponsor:".length));
     return (
         <>
             <PreviewText preview={previewPlayItem(state, who, card, item)} seat={who} />
