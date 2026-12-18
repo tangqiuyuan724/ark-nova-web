@@ -33,6 +33,7 @@ export function CardThumb({
     endScore,
     current,
     pick,
+    cost,
 }: {
     id: string;
     kind?: "zoo" | "endgame";
@@ -42,6 +43,8 @@ export function CardThumb({
     endScore?: { n: number; icon: "conservation" | "appeal" } | null;
     current?: number;
     pick?: CardPick | null;
+    /** 手牌里的动物打折以后要花多少钱（和牌上印的不一样才写，12-18 11:41） */
+    cost?: number;
 }) {
     if (id === HIDDEN) return <div className="lp-card-back" aria-label="看不到的牌" />;
     const can = pick?.ready && pick.onClick;
@@ -62,6 +65,12 @@ export function CardThumb({
             onMouseLeave={() => useZoom.setState({ zoom: null })}
         >
             <ArkCard id={id} kind={kind} current={current} />
+            {/* 打折后的钱：牌上印的钱右边，白底黑字 */}
+            {cost !== undefined && (
+                <span className="lp-cost lp-num" title={`打折后 ${cost} 元`}>
+                    {cost}
+                </span>
+            )}
             {(label || (tokens ?? 0) > 0 || endScore) && (
                 <span className="lp-side">
                     {/* 压了几张：白底红字圆牌子 */}

@@ -86,6 +86,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "takePartnerZoo":
         case "sponsorForMoney":
         case "discardFinalScoring":
+        case "chooseMap":
             return clone(d);
     }
 }

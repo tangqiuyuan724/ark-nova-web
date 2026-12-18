@@ -20,20 +20,29 @@ interface Ask {
 
 const useConfirm = create<{ ask: Ask | null }>(() => ({ ask: null }));
 
-/** 这条指令会从牌库盲抽几张、翻开几张（狩猎、洞察力、食腐这些，12-18 00:41）；走不了、都没有是 0 */
-export function deckReveals(state: GameState, seat: Seat, move: Move): { draws: number; looks: number } {
-    if (validateMove(state, seat, move) !== null) return { draws: 0, looks: 0 };
+type LookFrom = "deck" | "discard" | "finalScoring";
+
+/**
+ * 这条指令会从牌库盲抽几张、翻开几张（狩猎、洞察力 12-18 00:41；食腐从弃牌堆抽、抵抗抽终局计分卡 12-18 11:43）；
+ * 走不了、都没有是 0。from：翻开的是哪一叠
+ */
+export function deckReveals(state: GameState, seat: Seat, move: Move): { draws: number; looks: number; from: LookFrom } {
+    if (validateMove(state, seat, move) !== null) return { draws: 0, looks: 0, from: "deck" };
     try {
         const r = applyMove(state, seat, move);
         let draws = 0;
         let looks = 0;
+        let from: LookFrom = "deck";
         for (const e of r.events) {
             if (e.type === "drewCards" && e.seat === seat) draws += e.cards.length;
-            if (e.type === "lookedAtCards" && e.from === "deck") looks += e.cards.length;
+            if (e.type === "lookedAtCards" && e.seat === seat) {
+                looks += e.cards.length;
+                from = e.from;
+            }
         }
-        return { draws, looks };
+        return { draws, looks, from };
     } catch {
-        return { draws: 0, looks: 0 };
+        return { draws: 0, looks: 0, from: "deck" };
     }
 }
 export const blindDraws = (state: GameState, seat: Seat, move: Move) => deckReveals(state, seat, move).draws;
@@ -43,7 +52,7 @@ export const blindDraws = (state: GameState, seat: Seat, move: Move) => deckReve
  * 返回值和 send 一样：马上发了、发成功是 true；要问的先返回 false，点了"抽"以后再发、再做 after
  */
 export function sendChecked(state: GameState, seat: Seat, move: Move, after?: () => void): boolean {
-    const { draws: n, looks } = deckReveals(state, seat, move);
+    const { draws: n, looks, from } = deckReveals(state, seat, move);
     if (n === 0 && looks === 0) {
         const ok = send(seat, move);
         if (ok) after?.();
@@ -53,16 +62,16 @@ export function sendChecked(state: GameState, seat: Seat, move: Move, after?: ()
         ask: {
             text:
                 looks > 0 ? (
-                    // 狩猎、洞察力这些要翻开牌库的牌（12-18 00:41）
+                    // 狩猎、洞察力这些要翻开牌库的牌（12-18 00:41）；食腐从弃牌堆抽、抵抗抽终局计分卡（12-18 11:43）
                     <>
-                        要翻开牌库的 <b className="lp-num">{looks}</b> 张，翻了不能撤销
+                        {LOOK_TEXT[from]} <b className="lp-num">{looks}</b> 张，{from === "deck" ? "翻" : "抽"}了不能撤销
                     </>
                 ) : (
                     <>
                         从牌库抽 <b className="lp-num">{n}</b> 张，抽了不能撤销
                     </>
                 ),
-            ok: looks > 0 ? "翻开" : "抽",
+            ok: looks > 0 && from === "deck" ? "翻开" : "抽",
             run: () => {
                 if (send(seat, move)) after?.();
             },
@@ -70,6 +79,12 @@ export function sendChecked(state: GameState, seat: Seat, move: Move, after?: ()
     });
     return false;
 }
+
+const LOOK_TEXT: Record<LookFrom, string> = {
+    deck: "要翻开牌库的",
+    discard: "要从弃牌堆抽",
+    finalScoring: "要抽终局计分卡",
+};
 
 /** 做了不能反悔的，先问一句（弃终局计分卡，12-17 22:13） */
 export function confirmThen(text: React.ReactNode, ok: string, run: () => void) {

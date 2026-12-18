@@ -18,6 +18,7 @@ export function CardRow({
     empty,
     pick,
     current,
+    cost,
 }: {
     ids: readonly string[];
     scale: number;
@@ -26,12 +27,14 @@ export function CardRow({
     pick?: (card: string) => CardPick | null;
     /** 终局计分卡现在能拿几个保护点（M5-5） */
     current?: (card: string) => number;
+    /** 手牌里的动物打折后要花多少钱（12-18 11:41；没打折是 undefined） */
+    cost?: (card: string) => number | undefined;
 }) {
     return (
         <div className="tb-cards" style={{ "--arkNovaZooCardScale": scale } as React.CSSProperties}>
             {ids.length === 0 && empty && <p className="lp-empty">{empty}</p>}
             {ids.map((id, i) => (
-                <CardThumb key={`${id}-${i}`} id={id} kind={kind} pick={pick?.(id)} current={current?.(id)} />
+                <CardThumb key={`${id}-${i}`} id={id} kind={kind} pick={pick?.(id)} current={current?.(id)} cost={cost?.(id)} />
             ))}
         </div>
     );

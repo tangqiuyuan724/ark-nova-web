@@ -1,13 +1,14 @@
 // 开局留牌放在底部悬浮框里点（M2-5）：发的 8 张换掉手牌那一排，点牌选上 / 取消，标题条上"留下这 4 张"。
 // M4-2 起动物能力也用这一排：狩猎翻开的、洞察力 / 食腐抽出来的、抵抗抽出来的终局计分卡（点着选，"留下"）。
 // （执着挑基础保护项目在单独的小窗里，BaseProjectWindow.tsx）
-import { abilityLabel, validateMove, type GameState, type Seat } from "@ark/engine";
+import { abilityLabel, validateMove, zooMap, type GameState, type Move, type Seat } from "@ark/engine";
 import type { ReactNode } from "react";
 
 import { RULE_ERROR_TEXT } from "../labels";
 import { send } from "../localGame";
-import { togglePicked, useAct } from "./actMode";
-import { keepMove } from "./decideMode";
+import { mapName } from "../mapSetup";
+import { setAct, togglePicked, useAct } from "./actMode";
+import { keepMove, type DecideAct } from "./decideMode";
 import { abilityDecision, canKeep, pickedMove, togglePick, type AbilityAct } from "./abilityMode";
 import type { CardPick } from "./picks";
 
@@ -20,12 +21,15 @@ export interface KeepDock {
     tab?: string;
     /** 这排是终局计分卡（抵抗） */
     kind?: "zoo" | "endgame";
+    /** 不是牌、要自己画的一排（开局选地图，12-18 11:39） */
+    body?: ReactNode;
 }
 
 export function useKeepDock(state: GameState, seat: Seat, actor: Seat | null): KeepDock | null {
     const m = useAct((s) => s.mode);
     if (actor === null || seat !== actor || m === null || m.seat !== actor) return null;
     if (m.kind === "ability") return abilityDock(state, m);
+    if (m.kind === "decide" && m.dkind === "chooseMap") return mapDock(state, m);
     if (m.kind !== "decide" || m.dkind !== "keepCards") return null;
     const d = state.pending.find((x) => x.id === m.decision);
     if (d?.kind !== "keepCards") return null;
@@ -46,6 +50,42 @@ export function useKeepDock(state: GameState, seat: Seat, actor: Seat | null): K
                 onClick={() => send(actor, move)}
             >
                 留下这 {d.keep} 张
+            </button>
+        ),
+    };
+}
+
+/** 开局选地图（12-18 11:39）：一排地图，点一张选上，"用这张地图" */
+function mapDock(state: GameState, m: DecideAct): KeepDock | null {
+    const d = state.pending.find((x) => x.id === m.decision);
+    if (d?.kind !== "chooseMap") return null;
+    const picked = m.picked[0] ?? null;
+    const move: Move = { t: "decide", id: d.id, choice: { kind: "chooseMap", map: picked ?? "" } };
+    return {
+        title: picked ? `选地图：${mapName(picked)}` : "选地图",
+        tab: "地图",
+        ids: d.options,
+        pick: () => null,
+        body: (
+            <div className="map-pick" role="radiogroup" aria-label="选地图">
+                {d.options.map((id) => (
+                    <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        aria-checked={picked === id}
+                        className={`map-pick-one${picked === id ? " on" : ""}`}
+                        onClick={() => setAct({ ...m, picked: [id] })}
+                    >
+                        <img src={`/img/maps/${zooMap(id).image}.jpg`} alt="" loading="lazy" />
+                        <span>{mapName(id)}</span>
+                    </button>
+                ))}
+            </div>
+        ),
+        action: (
+            <button className="lp-btn lp-btn-main" disabled={picked === null} onClick={() => send(m.seat, move)}>
+                用这张地图
             </button>
         ),
     };

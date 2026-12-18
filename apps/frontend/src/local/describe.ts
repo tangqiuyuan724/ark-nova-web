@@ -29,6 +29,7 @@ import {
 } from "./labels";
 import { finalItemText, gainText } from "./finalItems";
 import { scoreFromVp } from "./score";
+import { mapName } from "./mapSetup";
 
 /** 座位号 → 名字 */
 export type Names = readonly string[];
@@ -102,6 +103,8 @@ export function describeManualOp(op: ManualOp): string {
 
 function choice(c: DecisionChoice): string {
     switch (c.kind) {
+        case "chooseMap":
+            return `选地图：${mapName(c.map)}`;
         case "takeFromDisplay":
             return c.slot === null ? "不拿（展示区没有能拿的）" : `拿展示区第 ${c.slot + 1} 格`;
         case "drawCards": {
@@ -232,6 +235,8 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
     switch (e.type) {
         case "setup":
             return `开局，${who(e.startSeat)}先手`;
+        case "mapChosen":
+            return `${who(e.seat)}选了${mapName(e.map)}`;
         case "keptCards":
             return `${who(e.seat)}留下${cards(e.cards)}，弃掉${cards(e.discarded)}`;
         case "displayRevealed":

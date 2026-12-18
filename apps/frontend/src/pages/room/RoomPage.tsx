@@ -263,7 +263,7 @@ function WaitingRoom({ code, meta, me }: { code: string; meta: RoomMetaJson; me:
                         </label>
                         <div className="room-opt">
                             <span>地图</span>
-                            <MapChooser setup={mapSetup} onChange={setMapSetup} seats={players.map((p) => ({ name: p.nickname, color: playerColor(p.seat) }))} />
+                            <MapChooser setup={mapSetup} onChange={setMapSetup} />
                         </div>
                         <label className="room-opt">
                             <input type="checkbox" checked={meta.allowSpectate} onChange={(e) => void setSpectate(e.target.checked)} />
@@ -293,7 +293,7 @@ function WaitingRoom({ code, meta, me }: { code: string; meta: RoomMetaJson; me:
                                 type="button"
                                 className="lp-btn lp-btn-main room-start"
                                 disabled={players.length < 2}
-                                onClick={() => void startGame({ promo, botSpeed, allowSpectate: meta.allowSpectate, ...mapOptions(mapSetup, players.length) })}
+                                onClick={() => void startGame({ promo, botSpeed, allowSpectate: meta.allowSpectate, ...mapOptions(mapSetup) })}
                                 title={players.length < 2 ? "至少要 2 个人。可以加一个电脑" : undefined}
                             >
                                 {players.length < 2 ? "还差一个人" : `开局（${players.length} 人）`}

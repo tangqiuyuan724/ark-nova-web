@@ -1,5 +1,6 @@
 // 待决定。按 id 认；同一个人的几个决定可以自己挑先后。
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
+import { dealStartingHands, setMap } from "./setup.js";
 import { continueAnimalEffects, moveAnimalIn, playAnimal, runAnimalItems, validateAnimalPlay, validateMoveInAll } from "./animals.js";
 import { finishAnimalsAction, isSmall, wazaReveal } from "./effects/sponsors/index.js";
 import { takeMapBonus } from "./bonuses.js";
@@ -91,6 +92,9 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return p.finalScoring.includes(choice.card) ? null : "not-in-hand";
         case "keepCards":
             return "wrong-choice"; // 开局选牌用 keepCards 指令
+        case "chooseMap":
+            if (choice.kind !== "chooseMap") return "wrong-choice";
+            return d.options.includes(choice.map) ? null : "not-in-options";
         case "takeFromDisplay": {
             if (choice.kind !== "takeFromDisplay") return "wrong-choice";
             const slots = takeableSlots(state, d.range, d.smallAnimal === true);
@@ -175,6 +179,13 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     if (isAbilityDecision(d)) {
         applyAbilityDecision(state, seat, d, choice, events);
         return afterDecide(state, events);
+    }
+    // 开局选地图（12-18 11:39）：都选完了再发 8 张
+    if (d.kind === "chooseMap" && choice.kind === "chooseMap") {
+        setMap(state.players[seat], choice.map);
+        events.push({ type: "mapChosen", seat, map: choice.map });
+        if (!state.pending.some((x) => x.kind === "chooseMap")) dealStartingHands(state);
+        return events;
     }
     if (choice.kind === "takeFromDisplay" && choice.slot !== null) {
         const card = state.board.display[choice.slot]!;

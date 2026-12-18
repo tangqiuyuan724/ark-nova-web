@@ -39,6 +39,9 @@ export { combinations } from "./combinations.js";
 
 export function getLegalMoves(state: GameState, seat: Seat): Move[] {
     if (state.phase === "setup") {
+        // 开局选地图（12-18 11:39）
+        const m = state.pending.find((x) => x.seat === seat && x.kind === "chooseMap");
+        if (m?.kind === "chooseMap") return m.options.map((map) => ({ t: "decide", id: m.id, choice: { kind: "chooseMap", map } }));
         const d = state.pending.filter(isKeepDecision).find((x) => x.seat === seat);
         if (d === undefined) return [];
         return combinations(d.options, d.keep).map((keep) => ({ t: "keepCards", keep }));
@@ -55,6 +58,7 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
             if (isAbilityDecision(d)) return abilityDecisionChoices(state, seat, d).map((choice) => ({ t: "decide", id: d.id, choice }));
             switch (d.kind) {
                 case "keepCards":
+                case "chooseMap":
                     return [];
                 case "takeFromDisplay": {
                     const slots = takeableSlots(state, d.range, d.smallAnimal === true);

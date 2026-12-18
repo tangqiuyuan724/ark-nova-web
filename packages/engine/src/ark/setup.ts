@@ -19,9 +19,22 @@ import {
     WORKERS_TOTAL,
 } from "./constants.js";
 import { BUILDINGS } from "./buildings.js";
-import { ZOO_MAPS, zooMap } from "./content/maps/index.js";
+import { MAP_IDS, ZOO_MAPS, zooMap } from "./content/maps/index.js";
 import { randomInt, seedFromString, shuffle } from "./rng.js";
 import { CONTRACT_VERSION, type BonusTile, type Decision, type GameState, type PlayerState, type Seat, type SetupOptions } from "./types.js";
+
+/** 用这张地图：地图 A 开局就有一个空的 3 格饲养区和一个贩售亭（地图上印的） */
+export function setMap(p: PlayerState, id: string) {
+    p.map = id;
+    p.buildings = zooMap(id).start.map((b) => ({ type: b.building, hexes: [...b.hexes], ...(BUILDINGS[b.building].standard ? { occupied: false } : {}) }));
+}
+
+/** 每人自己选的地图都选完了：照先手起的顺序每人发 8 张，排"留 4 张"（和不选地图时发的一样） */
+export function dealStartingHands(state: GameState) {
+    for (const seat of state.turnOrder) {
+        state.pending.push({ id: `keep-${seat}`, seat, kind: "keepCards", options: state.board.deck.splice(0, START_DEAL), keep: START_KEEP });
+    }
+}
 
 /** 随机发地图的池子：进阶地图（地图 A、0 是新手用的，不发）。M5-7、M5-8 再加 5~8、1a~8a */
 export const RANDOM_MAP_POOL: readonly string[] = ["m1", "m2", "m3", "m4"];
@@ -92,8 +105,9 @@ export function createGame(options: SetupOptions, seed: string): GameState {
         });
     }
     for (const seat of turnOrder) {
-        const dealt = deck.splice(0, START_DEAL);
-        pending.push({ id: `keep-${seat}`, seat, kind: "keepCards", options: dealt, keep: START_KEEP });
+        // 每人自己选地图（12-18 11:39）：先选地图，都选完了再发 8 张（dealStartingHands）；牌库这中间没人动，发到的一样
+        if (options.chooseMaps) pending.push({ id: `map-${seat}`, seat, kind: "chooseMap", options: [...MAP_IDS] });
+        else pending.push({ id: `keep-${seat}`, seat, kind: "keepCards", options: deck.splice(0, START_DEAL), keep: START_KEEP });
         players[seat].finalScoring = finals.splice(0, FINAL_SCORING_DEAL);
     }
 
@@ -103,11 +117,11 @@ export function createGame(options: SetupOptions, seed: string): GameState {
 
     // 地图（M5-6）：随机发的也放在最后抽，前面的发牌不受影响。地图 A 开局就有一个空的 3 格饲养区和一个贩售亭（地图上印的）
     let maps: string[];
-    if (options.randomMaps) [maps, rng] = dealRandomMaps(n, rng);
+    if (options.chooseMaps) maps = [];
+    else if (options.randomMaps) [maps, rng] = dealRandomMaps(n, rng);
     else maps = options.maps ?? Array.from({ length: n }, () => options.map ?? "mA");
     players.forEach((p, seat) => {
-        p.map = maps[seat];
-        p.buildings = zooMap(maps[seat]).start.map((b) => ({ type: b.building, hexes: [...b.hexes], ...(BUILDINGS[b.building].standard ? { occupied: false } : {}) }));
+        if (maps[seat] !== undefined) setMap(p, maps[seat]);
     });
 
     return {

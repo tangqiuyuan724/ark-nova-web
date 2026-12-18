@@ -28,7 +28,7 @@ import { startSponsorPlace, usePlace } from "./placeMode";
 import { clearStage, stageOrSend } from "./effectStage";
 import { abilityDecision, abilityMove, togglePick } from "./abilityMode";
 import { confirmThen, sendChecked } from "./confirm";
-import { finalScoringName } from "../labels";
+import { cardName, finalScoringName } from "../labels";
 import { useFocused } from "./decisionFocus";
 
 export interface CardPick {
@@ -258,8 +258,18 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
             if (d?.kind === "digging") {
                 const tryPick = (move: Move, badge: string): CardPick | null =>
                     validateMove(state, actor, move) === null ? { ready: true, badge, onClick: () => void sendChecked(state, actor, move) } : null;
+                // 弃展示区的一张马上从牌库补一张，翻出来的牌撤销不了，也先问（12-18 11:47）；弃手牌抽一张的 sendChecked 会问
+                const digDisplay = (i: number): CardPick | null => {
+                    const move = abilityMove(m, { kind: "digging", slot: i });
+                    if (validateMove(state, actor, move) !== null) return null;
+                    return {
+                        ready: true,
+                        badge: "弃掉，补一张",
+                        onClick: () => confirmThen(`弃掉展示区的「${cardName(state.board.display[i]!)}」，从牌库补一张，补了不能撤销`, "弃", () => void send(actor, move)),
+                    };
+                };
                 return {
-                    display: (i) => (state.board.display[i] ? tryPick(abilityMove(m, { kind: "digging", slot: i }), "弃掉，补一张") : null),
+                    display: (i) => (state.board.display[i] ? digDisplay(i) : null),
                     hand: (card) => tryPick(abilityMove(m, { kind: "digging", discard: card }), "弃掉，换一张"),
                 };
             }

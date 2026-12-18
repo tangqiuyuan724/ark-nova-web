@@ -18,7 +18,7 @@ export function StartScreen() {
 
     const start = () => {
         const list = names.slice(0, count).map((n, i) => n.trim() || DEFAULT_NAMES[i]);
-        newGame({ playerCount: count, names: list, seed: seed.trim() || randomSeed(), maps: mapOptions(mapSetup, count) });
+        newGame({ playerCount: count, names: list, seed: seed.trim() || randomSeed(), maps: mapOptions(mapSetup) });
     };
 
     return (
@@ -79,11 +79,7 @@ export function StartScreen() {
 
                 <div className="lp-field">
                     <span className="lp-field-label">地图</span>
-                    <MapChooser
-                        setup={mapSetup}
-                        onChange={setMapSetup}
-                        seats={names.slice(0, count).map((n, i) => ({ name: n.trim() || DEFAULT_NAMES[i], color: playerColor(i) }))}
-                    />
+                    <MapChooser setup={mapSetup} onChange={setMapSetup} />
                 </div>
 
                 <div className="lp-field">

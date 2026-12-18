@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 21;
+export const CONTRACT_VERSION = 22;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -61,6 +61,11 @@ export interface SetupOptions {
     map?: string;
     maps?: string[];
     randomMaps?: boolean;
+    /**
+     * 每人开局后自己选（12-18 11:39）：先每人排一个"选地图"的决定，都选完了才发 8 张（发的牌和不选地图时一样）。
+     * 写了它，map、maps、randomMaps 都不看
+     */
+    chooseMaps?: boolean;
     /** 加入推广牌（水豚等），默认不加 */
     promo?: boolean;
 }
@@ -212,6 +217,13 @@ export interface PlayerState {
 
 /** 待决定的事。按 id 认，同一个人的几个决定可以自己挑先后（大创的做法） */
 export type Decision =
+    | {
+          id: string;
+          seat: Seat;
+          /** 开局每人自己选地图（chooseMaps，12-18 11:39）：都选完了才发 8 张 */
+          kind: "chooseMap";
+          options: string[];
+      }
     | {
           id: string;
           seat: Seat;
@@ -757,6 +769,8 @@ export type DecisionChoice =
     | { kind: "takePartnerZoo"; continent: ContinentTag | null }
     | { kind: "sponsorForMoney"; play: SponsorPlay | null }
     | { kind: "discardFinalScoring"; card: FinalScoringId }
+    /** 开局选哪张地图（12-18 11:39） */
+    | { kind: "chooseMap"; map: string }
     /**
      * 终局计分：scoringCards 是终局计分卡给的保护点（每张 0~4）；conservation、appeal 是带终局图标的牌给的。
      * 都加到轨道上，不拿轨道上的奖励
@@ -800,6 +814,8 @@ export type DecisionChoice =
 
 export type GameEvent =
     | { type: "setup"; startSeat: Seat }
+    /** 开局选了哪张地图（chooseMaps，12-18 11:39） */
+    | { type: "mapChosen"; seat: Seat; map: string }
     | {
           type: "keptCards";
           seat: Seat;

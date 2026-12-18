@@ -114,6 +114,41 @@ describe("开局分地图", () => {
     });
 });
 
+describe("开局每人自己选地图（12-18 11:39）", () => {
+    it("先选地图、不发牌；都选完了发 8 张，和不选地图时发的一样；地图 A 有开局建筑", () => {
+        const s = createGame({ playerCount: 3, chooseMaps: true }, "choose-maps");
+        const plain = createGame({ playerCount: 3 }, "choose-maps");
+        expect(s.phase).toBe("setup");
+        expect(s.pending.map((d) => d.kind)).toEqual(["chooseMap", "chooseMap", "chooseMap"]);
+        expect(s.players.every((p) => p.hand.length === 0 && p.buildings.length === 0)).toBe(true);
+        expect(checkInvariants(s)).toEqual([]);
+        let t = s;
+        const pick = ["m2", "mA", "m4"];
+        for (const seat of s.turnOrder) {
+            const d = t.pending.find((x) => x.seat === seat && x.kind === "chooseMap")!;
+            expect(validateMove(t, seat, { t: "decide", id: d.id, choice: { kind: "chooseMap", map: "m99" } })).toBe("not-in-options");
+            const r = applyMove(t, seat, { t: "decide", id: d.id, choice: { kind: "chooseMap", map: pick[seat] } });
+            expect(r.events).toContainEqual({ type: "mapChosen", seat, map: pick[seat] });
+            t = r.state;
+            expect(checkInvariants(t)).toEqual([]);
+        }
+        expect(t.players.map((p) => p.map)).toEqual(pick);
+        expect(t.players[1].buildings).toHaveLength(2);
+        const keeps = (x: GameState) => x.pending.filter((d) => d.kind === "keepCards").map((d) => (d.kind === "keepCards" ? d.options : []));
+        expect(keeps(t)).toEqual(keeps(plain));
+        expect(t.board.deck).toEqual(plain.board.deck);
+    });
+
+    it("选到一半：已经选了的不能再选；没选的还在等", () => {
+        const s = createGame({ playerCount: 2, chooseMaps: true }, "choose-maps-2");
+        const first = s.turnOrder[0];
+        const d = s.pending.find((x) => x.seat === first)!;
+        const r = applyMove(s, first, { t: "decide", id: d.id, choice: { kind: "chooseMap", map: "m1" } });
+        expect(getLegalMoves(r.state, first)).toEqual([]);
+        expect(r.state.pending.map((x) => x.kind)).toEqual(["chooseMap"]);
+    });
+});
+
 describe("新的地图奖励", () => {
     const fresh = () => {
         const s = started(2, "m56-bonus");
@@ -250,10 +285,10 @@ describe("商业港口（地图 4）", () => {
 });
 
 describe("随机电脑在新地图上打完整局", () => {
-    it.each([["m0"], ["m1"], ["m2"], ["m3"], ["m4"], ["random"]])("%s：打到出成绩，每步都过不变量", (map) => {
+    it.each([["m0"], ["m1"], ["m2"], ["m3"], ["m4"], ["random"], ["choose"]])("%s：打到出成绩，每步都过不变量", (map) => {
         const random = seeded(map.length * 77 + map.charCodeAt(1));
-        const opts = map === "random" ? { randomMaps: true } : { map };
-        let s = createGame({ playerCount: map === "random" ? 4 : 2, ...opts }, `m56-full-${map}`);
+        const opts = map === "random" ? { randomMaps: true } : map === "choose" ? { chooseMaps: true } : { map };
+        let s = createGame({ playerCount: map === "random" || map === "choose" ? 4 : 2, ...opts }, `m56-full-${map}`);
         for (let step = 0; s.phase !== "ended"; step++) {
             if (step > 6000) throw new Error(`走了 6000 步还没打完`);
             const seat = seatsToAct(s)[0];

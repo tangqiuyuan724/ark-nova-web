@@ -2178,3 +2178,64 @@
   justify-content: flex-end;
   gap: 6px;
 }
+
+/* 开局选地图（12-18 11:39）：悬浮框里一排地图缩略图，点一张选上 */
+.map-pick {
+  display: flex;
+  gap: 10px;
+  height: 100%;
+  overflow-x: auto;
+  padding: 4px 2px;
+}
+.map-pick-one {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--panel);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+}
+.map-pick-one img {
+  height: 100%;
+  max-height: 150px;
+  min-height: 0;
+  aspect-ratio: 4038 / 2130;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.map-pick-one:hover {
+  border-color: var(--line);
+}
+.map-pick-one.on {
+  border-color: var(--who, var(--lagoon));
+  background: var(--sun-soft, #fff7d6);
+}
+.map-pick-one:focus-visible {
+  outline: 2px solid var(--lagoon);
+  outline-offset: 2px;
+}
+
+/* 手牌里的动物打折后的钱（12-18 11:41）：牌上印的钱右边，白底黑字，跟着牌一起缩放 */
+.lp-cost {
+  position: absolute;
+  left: 22.5%;
+  top: 13.5%;
+  min-width: calc(var(--arkNovaZooCardScale, 0.5) * 62px);
+  padding: 0 calc(var(--arkNovaZooCardScale, 0.5) * 8px);
+  border: calc(var(--arkNovaZooCardScale, 0.5) * 3px) solid #222;
+  border-radius: calc(var(--arkNovaZooCardScale, 0.5) * 10px);
+  background: #fff;
+  color: #111;
+  font-size: calc(var(--arkNovaZooCardScale, 0.5) * 40px);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}

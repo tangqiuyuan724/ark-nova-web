@@ -39,7 +39,7 @@ import { create } from "zustand";
 import { send, useLocalGame } from "../localGame";
 import { sendChecked } from "./confirm";
 
-export type DecideKind = "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "moveIn" | "pilfer" | "archaeologist" | "wazaSize" | "animalEffects";
+export type DecideKind = "chooseMap" | "keepCards" | "upgradeAction" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "moveIn" | "pilfer" | "archaeologist" | "wazaSize" | "animalEffects";
 export type ToolSub = "take" | "discard" | "upgrade" | null;
 
 /** 正在挑的保护项目 */
@@ -255,7 +255,7 @@ export function toggleDiscard(card: string) {
 }
 
 /** 在桌面上接着做的决定有哪几种 */
-export const DECIDE_KINDS: readonly DecideKind[] = ["keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "moveIn", "pilfer", "archaeologist", "wazaSize", "animalEffects"];
+export const DECIDE_KINDS: readonly DecideKind[] = ["chooseMap", "keepCards", "upgradeAction", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "moveIn", "pilfer", "archaeologist", "wazaSize", "animalEffects"];
 export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", "extraAction", ...DECIDE_KINDS, ...ABILITY_DECISION_KINDS] as const;
 
 /**

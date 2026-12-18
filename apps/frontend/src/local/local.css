@@ -1058,15 +1058,3 @@
   font: inherit;
   font-size: 15px;
 }
-.map-each {
-  display: grid;
-  gap: 6px;
-}
-.map-each-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.map-each-name {
-  min-width: 5em;
-}

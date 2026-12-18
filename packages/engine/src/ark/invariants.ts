@@ -102,6 +102,7 @@ export function checkInvariants(state: GameState): string[] {
     // 别人的待决定：开局选牌、休息里、"弃终局计分卡"（第一次有人到保护点 10 时所有人都弃）、被偷可以有
     const othersOk = (d: (typeof state.pending)[number]) =>
         d.kind === "keepCards" ||
+        d.kind === "chooseMap" ||
         d.kind === "discardFinalScoring" ||
         (d.kind === "pilfer" && d.thief === state.turn) || // 被偷的人在小偷的回合里选（M4-5）
         state.phase === "break" ||

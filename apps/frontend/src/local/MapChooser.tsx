@@ -19,8 +19,8 @@ function MapSelect({ value, onChange, label }: { value: string; onChange: (id: s
     );
 }
 
-/** seats：每个座位的名字和颜色（每人自己选时一人一个下拉框） */
-export function MapChooser({ setup, onChange, seats }: { setup: MapSetup; onChange: (s: MapSetup) => void; seats: { name: string; color: string }[] }) {
+/** 每人自己选的不在这里选：开局后在底部悬浮框里各自点（12-18 11:39） */
+export function MapChooser({ setup, onChange }: { setup: MapSetup; onChange: (s: MapSetup) => void }) {
     return (
         <div className="map-chooser">
             <div className="lp-segment" role="radiogroup" aria-label="怎么分地图">
@@ -31,17 +31,6 @@ export function MapChooser({ setup, onChange, seats }: { setup: MapSetup; onChan
                 ))}
             </div>
             {setup.mode === "same" && <MapSelect value={setup.map} onChange={(map) => onChange({ ...setup, map })} label="地图" />}
-            {setup.mode === "each" && (
-                <div className="map-each">
-                    {seats.map((s, i) => (
-                        <label key={i} className="map-each-row">
-                            <span className="lp-dot" style={{ background: s.color }} />
-                            <span className="map-each-name">{s.name}</span>
-                            <MapSelect value={setup.maps[i] ?? "mA"} onChange={(id) => onChange({ ...setup, maps: setup.maps.map((x, j) => (j === i ? id : x)) })} label={`${s.name}的地图`} />
-                        </label>
-                    ))}
-                </div>
-            )}
         </div>
     );
 }

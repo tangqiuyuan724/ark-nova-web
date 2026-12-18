@@ -5,7 +5,7 @@
 //  - 能收起来，只剩一条"手牌 3 张、终局计分卡 2 张"；收不收记在浏览器里
 //  - 手牌里有能点的牌（打动物、打赞助商、弃牌）时自己展开，免得点不到
 //  - 自己的高度写进 --dock-h，页面底下留出同样高的空，最下面的东西不会被它挡住
-import { handLimit, type PlayerState } from "@ark/engine";
+import { animalById, animalCost, handLimit, type PlayerState } from "@ark/engine";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Ico } from "./Icon";
@@ -61,7 +61,7 @@ export function HandDock({
     /** 终局计分卡按现在的动物园能拿几个保护点（写在卡面的盾牌上，M5-5） */
     finalPoints?: (card: string) => number;
     /** 开局留牌时，左边换成发的那几张（标题、牌、能不能点、确定按钮）；M4-2 起动物能力翻开、抽出的牌也是 */
-    keep?: { title: string; ids: readonly string[]; pick: (card: string) => CardPick | null; action: ReactNode; tab?: string; kind?: "zoo" | "endgame" } | null;
+    keep?: { title: string; ids: readonly string[]; pick: (card: string) => CardPick | null; action: ReactNode; tab?: string; kind?: "zoo" | "endgame"; body?: ReactNode } | null;
     /** 行动栏：做决定的按钮、操作的人的行动卡和 X 标记（table/DockActions.tsx）；什么都没有是 null */
     actions?: ReactNode;
     /** 有要现在做的决定：收着的话自己展开 */
@@ -183,10 +183,12 @@ export function HandDock({
                         <div className="hd-hand" role="tabpanel">
                             {tab === "final" ? (
                                 <CardRow ids={p.finalScoring} scale={scale} kind="endgame" pick={finalPick} current={finalPoints} />
+                            ) : keep?.body ? (
+                                keep.body
                             ) : keep ? (
                                 <CardRow ids={keep.ids} scale={scale} pick={keep.pick} kind={keep.kind} />
                             ) : (
-                                <CardRow ids={p.hand} scale={scale} pick={pick} />
+                                <CardRow ids={p.hand} scale={scale} pick={pick} cost={(id) => discountedCost(p, id)} />
                             )}
                         </div>
                         {actions && <div className="hd-acts">{actions}</div>}
@@ -201,4 +203,12 @@ export function HandDock({
             )}
         </section>
     );
+}
+
+/** 手牌里的动物打折后要花多少钱：伙伴动物园、小型 / 大型动物专家（engine 的 animalCost）；和牌上印的一样就不写 */
+function discountedCost(p: PlayerState, id: string): number | undefined {
+    const a = animalById(id);
+    if (a === undefined) return undefined;
+    const c = animalCost(p, a, "hand");
+    return c !== a.price ? c : undefined;
 }
