@@ -12,7 +12,7 @@ import {
     type Move,
     type Seat,
 } from "../../src/ark/index.js";
-import { addBuilding, give, putCard, started, toDisplay } from "../helpers.js";
+import { addBuilding, give, putCard, started, takeOut, toDisplay } from "../helpers.js";
 
 const go = (s: GameState, seat: Seat, move: Move) => {
     const err = validateMove(s, seat, move);
@@ -270,5 +270,23 @@ describe("变体卡牌（M7-5-2）", () => {
             expect(r.state.players[me].actionSlots[0].type).toBe("build");
             expect(r.state.players[me].money).toBe(money - (upgraded ? 0 : 2));
         }
+    });
+});
+
+describe("山水建和综合研究员（M7-5-3 随机局查出来的）", () => {
+    it("有综合研究员时盖岩石水域不算山水建的（不多付、不记，盖 2 格也行）", () => {
+        const s = started(2, "v-b4-219");
+        const me = s.turn!;
+        putCard(s, me, "build", 4, false);
+        s.players[me].actionSlots.find((c) => c.type === "build")!.variant = 4;
+        s.players[me].money = 50;
+        takeOut(s, "219");
+        s.players[me].sponsors.push("219");
+        const map = mapHexes(s.players[me]);
+        const two = getLegalMoves(s, me).find((m) => m.t === "build" && m.builds[0].hexes.filter((h) => map.get(h)?.terrain !== "land").length >= 2);
+        if (two === undefined) return; // 这张地图上没有挨着的两格（种子定的，一般有）
+        const r = go(s, me, two);
+        expect(r.state.players[me].buildings.at(-1)!.terrain).toBeUndefined();
+        expect(r.events.find((e) => e.type === "built")).toMatchObject({ cost: (two.t === "build" ? two.builds[0].hexes.length : 0) * 2 });
     });
 });

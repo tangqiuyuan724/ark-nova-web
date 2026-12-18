@@ -11,7 +11,7 @@ import type { ActionType, Decision, GameState, Seat } from "./types.js";
 
 /** "当前行动做完以后"那一层（2 层） */
 export const isFollowUp = (d: Decision): boolean =>
-    d.kind === "moveActionCard" || d.kind === "hypnosis" || (d.kind === "extraAction" && d.remaining === undefined) || (d.kind === "marine" && d.after === true);
+    d.kind === "moveActionCard" || d.kind === "hypnosis" || (d.kind === "extraAction" && d.remaining === undefined) || (d.kind === "marine" && d.after === true) || d.kind === "sponsorExtra";
 /** 0 / 1 / 2 / 3 层 */
 const tierOf = (d: Decision): 0 | 1 | 2 | 3 => (d.kind === "extraAction" ? (d.remaining === undefined ? 3 : 1) : isFollowUp(d) ? 2 : 0);
 
@@ -37,7 +37,8 @@ export function decisionWait(state: GameState, d: Decision): DecisionWait | null
     // 协会 II 接着做：这次任务带出来的决定（保护点奖励、地图左边标记的免费饲养区、拿大学……）都答完才能接着做（12-17 22:02）
     if (d.kind === "moreAssociation" && others.some((x) => tierOf(x) === 0)) return "associationEffects";
     // 赞助商 II 再打一张：刚打出那张带出来的效果都做完（包括机灵这种"做完以后"的挪卡）才决定接着打还是结束（12-18 11:15）
-    if (d.kind === "playSponsor" && others.some((x) => (tierOf(x) === 0 || tierOf(x) === 2) && x.kind !== "discardFinalScoring")) return "actionNotDone";
+    // （变体赞助商"行动之外"那一样不算：它本来就能在打完以后做，M7-5-3）
+    if (d.kind === "playSponsor" && others.some((x) => (tierOf(x) === 0 || tierOf(x) === 2) && x.kind !== "discardFinalScoring" && x.kind !== "sponsorExtra")) return "actionNotDone";
     // 倍数标记再做一次、"做完以后"的：这次行动带出来的都做完才做（M4-4）
     const tier = tierOf(d);
     // 还在打赞助商时，挪卡这些（2 层）只等别的 0 层，不等"再打一张"和倍数的再做一次（不然三个互相等）
