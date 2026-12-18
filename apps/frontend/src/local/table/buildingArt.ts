@@ -5,16 +5,34 @@
 //  - 独特建筑：图集里是一格格的地形（水、沙地、草地、岩石）和一格格的图标，每格贴地形，第一格贴图标
 import { BUILDINGS, type BuildingType, type HexId } from "@ark/engine";
 
-export const ATLAS = { src: "/img/enclosures.jpg", w: 2516, h: 2120, size: 136, x0: 544.5, y0: 117.5 } as const;
+/** 一张贴图：格子大小、(0,0) 那格的中心在图上哪儿 */
+export interface Atlas {
+    src: string;
+    w: number;
+    h: number;
+    size: number;
+    x0: number;
+    y0: number;
+}
+
+export const ATLAS: Atlas = { src: "/img/enclosures.jpg", w: 2516, h: 2120, size: 136, x0: 544.5, y0: 117.5 };
+/**
+ * 海洋世界的水族馆（12-18 15:10 你发的截图，放大到和图集一样的格子大小）。小水族馆截图上的方块用周围的颜色抹掉了。
+ * (0,0) 是大水族馆最上面那格、小水族馆左下那格
+ */
+const AQUARIUM_LARGE: Atlas = { src: "/img/aquarium-large.jpg", w: 577, h: 1079, size: 136, x0: 365, y0: 193 };
+const AQUARIUM_SMALL: Atlas = { src: "/img/aquarium-small.jpg", w: 586, h: 432, size: 136, x0: 197.6, y0: 288.3 };
 
 type Cell = readonly [q: number, r: number];
 
-export function atlasCenter([q, r]: Cell): { x: number; y: number } {
-    return { x: ATLAS.x0 + 1.5 * ATLAS.size * q, y: ATLAS.y0 + Math.sqrt(3) * ATLAS.size * (r + q / 2) };
+export function atlasCenter([q, r]: Cell, atlas: Atlas = ATLAS): { x: number; y: number } {
+    return { x: atlas.x0 + 1.5 * atlas.size * q, y: atlas.y0 + Math.sqrt(3) * atlas.size * (r + q / 2) };
 }
 
 /** 整块板块在图集里占哪几格。full 是有动物的那面（只有标准饲养区有） */
-const TILES: Partial<Record<BuildingType, { empty: Cell[]; full?: Cell[] }>> = {
+const TILES: Partial<Record<BuildingType, { empty: Cell[]; full?: Cell[]; atlas?: Atlas }>> = {
+    smallAquarium: { empty: [[0, 0], [1, -1]], atlas: AQUARIUM_SMALL },
+    largeAquarium: { empty: [[0, 0], [0, 1], [0, 2], [0, 3], [-1, 2]], atlas: AQUARIUM_LARGE },
     kiosk: { empty: [[0, 2]] },
     pavilion: { empty: [[3, 1]] },
     enclosure1: { empty: [[-2, 1]], full: [[-2, 4]] },
@@ -39,9 +57,6 @@ const TERRAIN = {
 
 /** 独特建筑：铺什么地形、第一格贴哪个图标 */
 const UNIQUE: Record<string, { terrain: keyof typeof TERRAIN; icon: Cell }> = {
-    // 海洋世界的水族馆（M7-1）：图集里没有，铺水、第一格贴水族馆赞助商的图标
-    smallAquarium: { terrain: "water", icon: [8, -2] },
-    largeAquarium: { terrain: "water", icon: [8, -2] },
     unique243: { terrain: "sand", icon: [1, 4] }, // 狐獴窝
     unique244: { terrain: "water", icon: [7, -3] }, // 企鹅馆
     unique245: { terrain: "water", icon: [8, -2] }, // 水族馆
@@ -84,6 +99,8 @@ export interface ArtPiece {
     turns: number;
     /** 要剪成哪几格（地图上的） */
     clip: HexId[];
+    /** 从哪张图上剪；不写是建筑图集 */
+    atlas?: Atlas;
 }
 
 /**
@@ -112,7 +129,7 @@ export function artFor(type: BuildingType, hexes: readonly HexId[], occupied: bo
             const tMinR = Math.min(...target.map((c) => c[1]));
             const [q, r] = cells[0];
             const to = `${q - minQ + tMinQ},${r - minR + tMinR}`;
-            return [{ from: src[0], to, turns, clip: [...hexes] }];
+            return [{ from: src[0], to, turns, clip: [...hexes], ...(tile.atlas ? { atlas: tile.atlas } : {}) }];
         }
         cells = cells.map(rot);
     }
@@ -123,6 +140,9 @@ export function artFor(type: BuildingType, hexes: readonly HexId[], occupied: bo
 export function atlasCells(type: BuildingType): readonly Cell[] | null {
     return TILES[type]?.empty ?? null;
 }
+
+/** 这种建筑的贴图在哪张图上 */
+export const atlasOf = (type: BuildingType): Atlas => TILES[type]?.atlas ?? ATLAS;
 
 /** 铺地形加图标的建筑（独特建筑、水族馆）：放建筑小窗里画样子用；不是这种的返回 null */
 export function tiledArt(type: BuildingType): { terrain: Cell; icon: Cell } | null {

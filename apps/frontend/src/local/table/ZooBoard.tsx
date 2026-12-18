@@ -223,7 +223,8 @@ export function Building({ id, b, map }: { id: string; b: PlacedBuilding; map: Z
         <g className="zb-art">
             <title>{name}</title>
             {art.map((piece, k) => {
-                const a = atlasCenter(piece.from);
+                const atlas = piece.atlas ?? ATLAS;
+                const a = atlasCenter(piece.from, atlas);
                 const t = hexCenter(map, piece.to);
                 return (
                     <g key={k}>
@@ -234,9 +235,9 @@ export function Building({ id, b, map }: { id: string; b: PlacedBuilding; map: Z
                         </clipPath>
                         <g clipPath={`url(#${id}-${k})`}>
                             <image
-                                href={ATLAS.src}
-                                width={ATLAS.w}
-                                height={ATLAS.h}
+                                href={atlas.src}
+                                width={atlas.w}
+                                height={atlas.h}
                                 transform={`translate(${t.x} ${t.y}) rotate(${60 * piece.turns}) translate(${-a.x} ${-a.y})`}
                             />
                         </g>

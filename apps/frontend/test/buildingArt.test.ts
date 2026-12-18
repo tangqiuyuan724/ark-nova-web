@@ -10,7 +10,7 @@ const TYPES = Object.keys(BUILDINGS) as BuildingType[];
 
 /** 图集里的一点按这块图的贴法变到地图上 */
 function place(piece: NonNullable<ReturnType<typeof artFor>>[number], p: { x: number; y: number }) {
-    const a = atlasCenter(piece.from);
+    const a = atlasCenter(piece.from, piece.atlas);
     const t = hexCenter(map, piece.to);
     const ang = (Math.PI / 3) * piece.turns;
     const dx = p.x - a.x;
@@ -34,7 +34,7 @@ describe("建筑实物图", () => {
                     for (const h of hexes) expect(piece.clip).toContain(h);
                     const srcCells = allSourceCells(type, occupied);
                     for (const c of srcCells) {
-                        const p = place(piece, atlasCenter(c));
+                        const p = place(piece, atlasCenter(c, piece.atlas));
                         expect(want.some((w) => Math.hypot(w.x - p.x, w.y - p.y) < 0.5), `${type} ${c}`).toBe(true);
                     }
                 }
@@ -56,6 +56,9 @@ function allSourceCells(type: BuildingType, occupied: boolean): [number, number]
         pettingZoo: { empty: [[0, 4], [-1, 5], [-1, 6]] },
         reptileHouse: { empty: [[-2, 7], [-2, 8], [-1, 7], [0, 6], [0, 7]] },
         largeBirdAviary: { empty: [[1, 5], [1, 6], [2, 5], [2, 6], [3, 4]] },
+        // 水族馆（12-18 15:10）：各自一张图
+        smallAquarium: { empty: [[0, 0], [1, -1]] },
+        largeAquarium: { empty: [[0, 0], [0, 1], [0, 2], [0, 3], [-1, 2]] },
     };
     const t = T[type];
     return occupied && t.full ? t.full : t.empty;

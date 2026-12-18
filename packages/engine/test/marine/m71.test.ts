@@ -138,3 +138,19 @@ describe("水族馆（M7-1）", () => {
         expect(inAquarium).toBeGreaterThan(0);
     }, 240_000);
 });
+
+describe("水族馆的形状（12-18 15:08 对着板块图）", () => {
+    it("大水族馆：竖着一列 4 格，第 2、3 格中间左边挂 1 格；小水族馆 2 格", async () => {
+        const { BUILDINGS } = await import("../../src/ark/index.js");
+        expect(BUILDINGS.largeAquarium.shape).toEqual([
+            { q: 0, r: 0 },
+            { q: 0, r: 1 },
+            { q: 0, r: 2 },
+            { q: 0, r: 3 },
+            { q: -1, r: 2 },
+        ]);
+        expect(BUILDINGS.smallAquarium.size).toBe(2);
+        expect(BUILDINGS.largeAquarium.water).toBe(1);
+        expect(BUILDINGS.smallAquarium.water).toBe(1);
+    });
+});

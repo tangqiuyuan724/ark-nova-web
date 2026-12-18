@@ -4,7 +4,7 @@ import { BUILDINGS, type BuildingType } from "@ark/engine";
 import { useId } from "react";
 
 import { buildingLabel } from "../labels";
-import { ATLAS, atlasCells, atlasCenter, tiledArt } from "./buildingArt";
+import { ATLAS, atlasCells, atlasCenter, atlasOf, tiledArt } from "./buildingArt";
 
 /** 平顶六角格的六个角 */
 function corners(cx: number, cy: number, r: number): [number, number][] {
@@ -16,9 +16,10 @@ export function BuildingIcon({ type, height = 44 }: { type: BuildingType; height
     const id = useId().replace(/:/g, "");
     const cells = atlasCells(type);
     if (cells === null) return <TiledIcon type={type} height={height} id={id} />;
-    const r = ATLAS.size;
+    const atlas = atlasOf(type);
+    const r = atlas.size;
     const hexes = cells.map((c) => {
-        const { x, y } = atlasCenter(c);
+        const { x, y } = atlasCenter(c, atlas);
         return corners(x, y, r);
     });
     const xs = hexes.flat().map((p) => p[0]);
@@ -34,7 +35,7 @@ export function BuildingIcon({ type, height = 44 }: { type: BuildingType; height
                     <polygon key={i} points={pts.map((p) => p.join(",")).join(" ")} />
                 ))}
             </clipPath>
-            <image href={ATLAS.src} width={ATLAS.w} height={ATLAS.h} clipPath={`url(#bi-${id})`} />
+            <image href={atlas.src} width={atlas.w} height={atlas.h} clipPath={`url(#bi-${id})`} />
         </svg>
     );
 }

@@ -111,11 +111,11 @@ export const BUILDINGS: Record<BuildingType, BuildingInfo> = {
         special: true,
     },
     // ---------- 海洋世界的水族馆（M7-1）：建造 I 就能造，每种一个，要挨着至少 1 格水域；放海洋动物 ----------
-    // 小水族馆 2 格；大水族馆 5 格，形状网上找不到图，先借爬行馆的（《实现计划-M7》2.1 节，有图再改）
+    // 小水族馆：两格相邻；大水族馆：竖着一列 4 格，第 2、3 格中间的左边再挂 1 格（12-18 15:08 你发的板块图）。各带一个水域图标
     smallAquarium: { size: 2, shape: [P(0, 0), P(1, 0)], allowMirror: true, unique: true, needsBuildII: false, standard: false, special: true, water: 1, marine: true },
     largeAquarium: {
         size: 5,
-        shape: [P(0, 0), P(2, -1), P(1, 0), P(0, 1), P(2, 0)],
+        shape: [P(0, 0), P(0, 1), P(0, 2), P(0, 3), P(-1, 2)],
         allowMirror: true,
         unique: true,
         needsBuildII: false,
