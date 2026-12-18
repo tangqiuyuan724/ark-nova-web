@@ -4,7 +4,8 @@ import { ACTION_CARDS, type ActionType } from "@ark/engine";
 export function actionCardImg(type: ActionType, variant: number | undefined, upgraded: boolean): string {
     if (!variant) return `/img/actions/base/zh/${type}_0_${upgraded ? 2 : 1}.webp`;
     const card = ACTION_CARDS.find((c) => c.id === `${type}_${variant}_${upgraded ? 2 : 1}`);
-    return card ? encodeURI(card.image) : `/img/actions/base/zh/${type}_0_${upgraded ? 2 : 1}.webp`;
+    // ?v=2：建造变体的图一开始没传上服务器，浏览器把当时拿到的首页记成了这张图（缓存一周）；换个地址让它重新拿（12-18 22:36）
+    return card ? `${encodeURI(card.image)}?v=2` : `/img/actions/base/zh/${type}_0_${upgraded ? 2 : 1}.webp`;
 }
 
 /** 变体卡的中文名（"动物减条件"）；基础卡是 null */
