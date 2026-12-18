@@ -85,6 +85,8 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                     return d.items.map((item) => ({ t: "decide", id: d.id, choice: { kind: "animalEffect", item } }));
                 case "incomeEffects":
                     return d.items.map((item) => ({ t: "decide", id: d.id, choice: { kind: "incomeEffect", item } }));
+                case "sponsorEffects":
+                    return d.items.map((item) => ({ t: "decide", id: d.id, choice: { kind: "sponsorEffect", item } }));
                 case "laterReputation":
                     return [{ t: "decide", id: d.id, choice: { kind: "laterReputation" } }];
                 case "upgradeAction":

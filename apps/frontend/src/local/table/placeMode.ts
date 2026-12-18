@@ -143,9 +143,8 @@ export const buildMove = (m: Extract<PlaceMode, { kind: "build" }>): Extract<Mov
 /** 确认建造（小窗的"建造"按钮、地图上的对勾都是这个）：发出去，成了就退出放建筑 */
 export function confirmBuild(m: Extract<PlaceMode, { kind: "build" }>): boolean {
     if (m.planned.length === 0) return false;
-    const ok = send(m.seat, buildMove(m));
-    if (ok) clearPlace();
-    return ok;
+    // 盖住好莱坞山的 H 格要翻牌库（M5-7）：先弹框问，点了才造（12-18 13:00）
+    return sendChecked(useLocalGame.getState().state!, m.seat, buildMove(m), clearPlace);
 }
 
 export function unplan(i: number) {
@@ -179,23 +178,24 @@ export function engineerCanAdd(state: GameState, m: Extract<PlaceMode, { kind: "
  * 已经放上去、还没确定的第 i 个建筑转一下：绕着放上去时定下的锚点顺时针转 60°。
  * 放不下的方向也照样转过去（12-17 23:25），这时地图上不出确认按钮，转到放得下的方向再出来
  */
-export function rotatePlanned(state: GameState, i: number): boolean {
+export function rotatePlanned(state: GameState, i: number, step: 1 | -1 = 1): boolean {
     const m = usePlace.getState().mode;
     if (m?.kind !== "build") return false;
-    const next = nextPlannedRot(state, m, i);
+    const next = nextPlannedRot(state, m, i, step);
     if (next === null) return false;
     setMode({ ...m, planned: next.planned, anchors: m.anchors.map((a, j) => (j === i ? { at: a.at, rot: next.rot } : a)) });
     return true;
 }
 
 /** 第 i 个"这次造的"转一下是什么样（放不放得下都转）；只有 1 个方向的是 null（地图上就不画转向图标） */
-export function nextPlannedRot(_state: GameState, m: Extract<PlaceMode, { kind: "build" }>, i: number): { rot: number; planned: BuildSpec[] } | null {
+export function nextPlannedRot(_state: GameState, m: Extract<PlaceMode, { kind: "build" }>, i: number, step: 1 | -1 = 1): { rot: number; planned: BuildSpec[] } | null {
     if (!m.planned[i] || !m.anchors[i]) return null;
     const { at, rot } = m.anchors[i];
     const type = m.planned[i].building;
     const n = shapesOf(type).length;
     if (n < 2) return null;
-    const r = (rot + 1) % n;
+    // step = -1：逆时针（12-18 13:02）
+    const r = (((rot + step) % n) + n) % n;
     const hexes = hexesAt(type, r, at);
     return { rot: r, planned: m.planned.map((b, j) => (j === i ? { building: type, hexes } : b)) };
 }
@@ -240,16 +240,15 @@ export function commitOne(m: OnePlace, hexes: HexId[] | null = spotHexes(m)): bo
         const items = sponsorPlayItems(state, m.seat, sponsorById(m.card)!);
         clearPlace();
         // 要翻开牌库的牌（斑鬣狗园的狩猎）先弹框问（12-18 00:41）
-        return stageOrSend(m.seat, m.card, items, (order) =>
-            sendChecked(state, m.seat, withOrder(moveFor(m, hexes), order), () => {
+        return stageOrSend(m.seat, m.card, items, (first) =>
+            sendChecked(state, m.seat, withFirst(moveFor(m, hexes), first), () => {
                 clearStage();
                 if (!m.decision) clearAct();
             }),
         );
     }
-    const ok = send(m.seat, moveFor(m, hexes));
-    if (ok) clearPlace();
-    return ok;
+    // 免费放的建筑盖住 H 格也要翻牌库：先弹框问（12-18 13:00）
+    return sendChecked(useLocalGame.getState().state!, m.seat, moveFor(m, hexes), clearPlace);
 }
 
 /** 取消摆着的（地图上的叉）：回到跟着鼠标的虚影 */
@@ -259,20 +258,20 @@ export function unspot() {
 }
 
 /** 摆着的那个转一下：绕锚点顺时针 60°，放不下的方向也转过去（12-17 23:25：那时不出确认按钮） */
-export function rotateSpot(state: GameState): boolean {
+export function rotateSpot(state: GameState, step: 1 | -1 = 1): boolean {
     const m = usePlace.getState().mode;
     if (!m || m.kind === "build") return false;
-    const r = nextSpotRot(state, m);
+    const r = nextSpotRot(state, m, step);
     if (r === null || !m.spot) return false;
     setMode({ ...m, spot: { at: m.spot.at, rot: r } });
     return true;
 }
 
 /** 摆着的那个转一下是第几个方向；只有 1 个方向的是 null（地图上就不画转向图标） */
-export function nextSpotRot(_state: GameState, m: OnePlace): number | null {
+export function nextSpotRot(_state: GameState, m: OnePlace, step: 1 | -1 = 1): number | null {
     if (!m.spot || !m.type) return null;
     const n = shapesOf(m.type).length;
-    return n < 2 ? null : (m.spot.rot + 1) % n;
+    return n < 2 ? null : (((m.spot.rot + step) % n) + n) % n;
 }
 
 // ---------- 形状和位置 ----------
@@ -322,11 +321,12 @@ export function hexesAt(type: BuildingType, rot: number, at: HexId): HexId[] {
 }
 
 /** 赞助商牌那条指令加上先后（M5-2） */
-function withOrder(move: Move, order: string[]): Move {
-    if (order.length === 0) return move;
-    if (move.t === "sponsors" && move.play) return { ...move, play: { ...move.play, order } };
+/** 先结算哪一样（12-18 13:10：点一样马上结算一样） */
+function withFirst(move: Move, first: string | undefined): Move {
+    if (first === undefined) return move;
+    if (move.t === "sponsors" && move.play) return { ...move, play: { ...move.play, first } };
     if (move.t === "decide" && (move.choice.kind === "playSponsor" || move.choice.kind === "sponsorForMoney") && move.choice.play)
-        return { ...move, choice: { ...move.choice, play: { ...move.choice.play, order } } } as Move;
+        return { ...move, choice: { ...move.choice, play: { ...move.choice.play, first } } } as Move;
     return move;
 }
 

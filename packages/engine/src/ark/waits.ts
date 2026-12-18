@@ -19,16 +19,19 @@ const tierOf = (d: Decision): 0 | 1 | 2 | 3 => (d.kind === "extraAction" ? (d.re
 export const abilityPending = (state: GameState, seat: Seat): boolean => state.pending.some((d) => d.seat === seat && isAbilityDecision(d) && !isFollowUp(d));
 
 /** 这个决定为什么现在还不能答（要先答别的）；能答是 null */
-export type DecisionWait = "finalDiscard" | "ability" | "associationEffects" | "actionNotDone";
+export type DecisionWait = "finalDiscard" | "ability" | "associationEffects" | "actionNotDone" | "broughtOut";
 export function decisionWait(state: GameState, d: Decision): DecisionWait | null {
     const others = state.pending.filter((x) => x.seat === d.seat && x.id !== d.id);
-    // 终局计分：自己弃完终局计分卡才能填分（12-17 22:13 起别的决定不用等弃牌；大家都弃完才能结束回合，turn.ts）
+    // 有人到了保护点 10：马上弃终局计分卡，弃完才接着做别的决定（12-18 13:17，改回 12-17 22:13 之前那样）
+    if (d.kind !== "discardFinalScoring" && others.some((x) => x.kind === "discardFinalScoring")) return "finalDiscard";
+    // 终局计分：自己弃完终局计分卡才能填分；大家都弃完才能结束回合（turn.ts）
     // 上一只动物的能力（狩猎留哪张、日光浴卖哪几张……）做完才打下一只（M4-2）
     if (d.kind === "playAnimal" && (abilityPending(state, d.seat) || others.some((x) => x.kind === "animalEffects"))) return "ability";
     // 别的带出来的（动物 II 强度 5 先 +1 声望碰到声望轨的奖励"抽 1 张"、上一只的保护点奖励……）也先做完才打（12-18 11:18）
     if (d.kind === "playAnimal" && others.some((x) => tierOf(x) === 0 && x.kind !== "discardFinalScoring")) return "actionNotDone";
-    // 上一样带出来的决定（排在它前面的）做完才点下一样（12-18 00:53）
+    // 上一样带出来的决定（排在它前面的）做完才点下一样（12-18 00:53）；赞助商、休息收入的那一排也是（12-18 13:23）
     if (d.kind === "animalEffects" && state.pending.slice(0, state.pending.indexOf(d)).some((x) => x.seat === d.seat && tierOf(x) === 0)) return "ability";
+    if ((d.kind === "sponsorEffects" || d.kind === "incomeEffects") && state.pending.slice(0, state.pending.indexOf(d)).some((x) => x.seat === d.seat && tierOf(x) === 0)) return "broughtOut";
     // 协会 II 接着做：这次任务带出来的决定（保护点奖励、地图左边标记的免费饲养区、拿大学……）都答完才能接着做（12-17 22:02）
     if (d.kind === "moreAssociation" && others.some((x) => tierOf(x) === 0)) return "associationEffects";
     // 赞助商 II 再打一张：刚打出那张带出来的效果都做完（包括机灵这种"做完以后"的挪卡）才决定接着打还是结束（12-18 11:15）

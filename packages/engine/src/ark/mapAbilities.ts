@@ -124,7 +124,8 @@ export function revealUntil(state: GameState, seat: Seat, wanted: (card: CardId)
         if (wanted(c)) found = c;
         else revealed.push(c);
     }
-    events.push({ type: "lookedAtCards", seat, card: source, keyword, cards: found ? [...revealed, found] : [...revealed], from: "deck", privateTo: null });
+    // 翻了哪几张只有自己看得到，别人只知道翻了几张、几张进了弃牌堆（12-18 13:23）
+    events.push({ type: "lookedAtCards", seat, card: source, keyword, cards: found ? [...revealed, found] : [...revealed], from: "deck", privateTo: seat, until: { found: found !== null } });
     state.board.discard.push(...revealed);
     if (found !== null) {
         state.players[seat].hand.push(found);

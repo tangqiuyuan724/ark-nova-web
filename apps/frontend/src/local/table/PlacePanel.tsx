@@ -70,10 +70,16 @@ export function PlaceWindow({ state, actor }: { state: GameState; actor: Seat | 
 
 function PlaceBody({ state, mode }: { state: GameState; mode: PlaceMode }) {
     const rots = useMemo(() => (mode.type ? workingRots(state, mode) : []), [state, mode]);
+    // 顺时针、逆时针两个按钮（12-18 13:02），图标的箭头和转的方向一致
     const turn = mode.type !== null && rots.length > 1 && (
-        <button className="lp-btn" onClick={() => rotate(1, state)} title="转向（R 键，Shift+R 反着转）">
-            转向 R
-        </button>
+        <>
+            <button className="lp-btn" onClick={() => rotate(1, state)} title="顺时针转（R 键）" aria-label="顺时针转">
+                <RotateGlyph dir={1} /> R
+            </button>
+            <button className="lp-btn" onClick={() => rotate(-1, state)} title="逆时针转（Shift+R）" aria-label="逆时针转">
+                <RotateGlyph dir={-1} /> ⇧R
+            </button>
+        </>
     );
 
     if (mode.kind === "free" || mode.kind === "sponsor") {
@@ -232,5 +238,27 @@ function Palette({
                 );
             })}
         </div>
+    );
+}
+
+/** 按钮上的转向图标：3/4 圆弧，箭头在末端顺着转的方向；dir = -1 左右镜像成逆时针 */
+function RotateGlyph({ dir }: { dir: 1 | -1 }) {
+    const R = 6.5;
+    const deg = Math.PI / 180;
+    const a0 = 150 * deg;
+    const a1 = a0 + 270 * deg;
+    // 逆时针：x 取反（左右镜像），圆弧绕向也反过来
+    const [sx, sy] = [dir * R * Math.cos(a0), R * Math.sin(a0)];
+    const [ex, ey] = [dir * R * Math.cos(a1), R * Math.sin(a1)];
+    const [tx, ty] = [dir * -Math.sin(a1), Math.cos(a1)];
+    const [nx, ny] = [dir * Math.cos(a1), Math.sin(a1)];
+    const tip = [ex + tx * 4.5, ey + ty * 4.5];
+    const b1 = [ex + nx * 3.4, ey + ny * 3.4];
+    const b2 = [ex - nx * 3.4, ey - ny * 3.4];
+    return (
+        <svg width="20" height="20" viewBox="-10 -10 20 20" aria-hidden="true" style={{ verticalAlign: "-4px" }}>
+            <path d={`M ${sx} ${sy} A ${R} ${R} 0 1 ${dir === 1 ? 1 : 0} ${ex} ${ey}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            <path d={`M ${tip[0]} ${tip[1]} L ${b1[0]} ${b1[1]} L ${b2[0]} ${b2[1]} Z`} fill="currentColor" />
+        </svg>
     );
 }

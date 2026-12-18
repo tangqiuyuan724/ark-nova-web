@@ -1,0 +1,376 @@
+{
+  "id": "m4a",
+  "image": "plan4a",
+  "name": "商业港口（替换版）",
+  "_note": "替换版 4a。和地图 A 同一套格子坐标。地形按颜色自动分、Claude 叠在 maps/plan4a.jpg 上逐格核对过；放置奖励、建造 II 是对着图读的；左右两边的奖励和地图 4 一样（12-18，M5-8）",
+  "layout": {
+    "x0": 724,
+    "y0": 346,
+    "size": 136
+  },
+  "hexes": [
+    {
+      "q": 0,
+      "r": 0,
+      "terrain": "land",
+      "buildII": true
+    },
+    {
+      "q": 0,
+      "r": 1,
+      "terrain": "land"
+    },
+    {
+      "q": 0,
+      "r": 2,
+      "terrain": "land",
+      "bonus": "cardInRange"
+    },
+    {
+      "q": 0,
+      "r": 3,
+      "terrain": "land"
+    },
+    {
+      "q": 0,
+      "r": 4,
+      "terrain": "water"
+    },
+    {
+      "q": 0,
+      "r": 5,
+      "terrain": "land"
+    },
+    {
+      "q": 1,
+      "r": -1,
+      "terrain": "land"
+    },
+    {
+      "q": 1,
+      "r": 0,
+      "terrain": "land",
+      "bonus": "sponsorByLevel"
+    },
+    {
+      "q": 1,
+      "r": 1,
+      "terrain": "water"
+    },
+    {
+      "q": 1,
+      "r": 2,
+      "terrain": "land"
+    },
+    {
+      "q": 1,
+      "r": 3,
+      "terrain": "land"
+    },
+    {
+      "q": 1,
+      "r": 4,
+      "terrain": "land",
+      "bonus": "cardInRange"
+    },
+    {
+      "q": 1,
+      "r": 5,
+      "terrain": "water"
+    },
+    {
+      "q": 2,
+      "r": -1,
+      "terrain": "land"
+    },
+    {
+      "q": 2,
+      "r": 0,
+      "terrain": "water"
+    },
+    {
+      "q": 2,
+      "r": 1,
+      "terrain": "water"
+    },
+    {
+      "q": 2,
+      "r": 2,
+      "terrain": "land"
+    },
+    {
+      "q": 2,
+      "r": 3,
+      "terrain": "land"
+    },
+    {
+      "q": 2,
+      "r": 4,
+      "terrain": "land"
+    },
+    {
+      "q": 3,
+      "r": -2,
+      "terrain": "land"
+    },
+    {
+      "q": 3,
+      "r": -1,
+      "terrain": "land",
+      "bonus": "xToken"
+    },
+    {
+      "q": 3,
+      "r": 0,
+      "terrain": "water"
+    },
+    {
+      "q": 3,
+      "r": 1,
+      "terrain": "land",
+      "bonus": "cardInRange"
+    },
+    {
+      "q": 3,
+      "r": 2,
+      "terrain": "rock"
+    },
+    {
+      "q": 3,
+      "r": 3,
+      "terrain": "rock"
+    },
+    {
+      "q": 3,
+      "r": 4,
+      "terrain": "land"
+    },
+    {
+      "q": 4,
+      "r": -2,
+      "terrain": "land"
+    },
+    {
+      "q": 4,
+      "r": -1,
+      "terrain": "land"
+    },
+    {
+      "q": 4,
+      "r": 0,
+      "terrain": "land"
+    },
+    {
+      "q": 4,
+      "r": 1,
+      "terrain": "land"
+    },
+    {
+      "q": 4,
+      "r": 2,
+      "terrain": "land"
+    },
+    {
+      "q": 4,
+      "r": 3,
+      "terrain": "land",
+      "bonus": "cardInRange"
+    },
+    {
+      "q": 5,
+      "r": -3,
+      "terrain": "water"
+    },
+    {
+      "q": 5,
+      "r": -2,
+      "terrain": "land"
+    },
+    {
+      "q": 5,
+      "r": -1,
+      "terrain": "land",
+      "bonus": "xToken"
+    },
+    {
+      "q": 5,
+      "r": 0,
+      "terrain": "land",
+      "buildII": true
+    },
+    {
+      "q": 5,
+      "r": 1,
+      "terrain": "land"
+    },
+    {
+      "q": 5,
+      "r": 2,
+      "terrain": "land"
+    },
+    {
+      "q": 5,
+      "r": 3,
+      "terrain": "rock"
+    },
+    {
+      "q": 6,
+      "r": -3,
+      "terrain": "land",
+      "bonus": "reputation1"
+    },
+    {
+      "q": 6,
+      "r": -2,
+      "terrain": "land",
+      "buildII": true
+    },
+    {
+      "q": 6,
+      "r": -1,
+      "terrain": "rock"
+    },
+    {
+      "q": 6,
+      "r": 0,
+      "terrain": "rock"
+    },
+    {
+      "q": 6,
+      "r": 1,
+      "terrain": "land",
+      "bonus": "clever"
+    },
+    {
+      "q": 6,
+      "r": 2,
+      "terrain": "land"
+    },
+    {
+      "q": 7,
+      "r": -4,
+      "terrain": "land"
+    },
+    {
+      "q": 7,
+      "r": -3,
+      "terrain": "rock"
+    },
+    {
+      "q": 7,
+      "r": -2,
+      "terrain": "land",
+      "bonus": "multiplier"
+    },
+    {
+      "q": 7,
+      "r": -1,
+      "terrain": "land"
+    },
+    {
+      "q": 7,
+      "r": 0,
+      "terrain": "land"
+    },
+    {
+      "q": 7,
+      "r": 1,
+      "terrain": "rock"
+    },
+    {
+      "q": 7,
+      "r": 2,
+      "terrain": "land"
+    },
+    {
+      "q": 8,
+      "r": -4,
+      "terrain": "water"
+    },
+    {
+      "q": 8,
+      "r": -3,
+      "terrain": "water"
+    },
+    {
+      "q": 8,
+      "r": -2,
+      "terrain": "land",
+      "buildII": true
+    },
+    {
+      "q": 8,
+      "r": -1,
+      "terrain": "land"
+    },
+    {
+      "q": 8,
+      "r": 0,
+      "terrain": "land"
+    },
+    {
+      "q": 8,
+      "r": 1,
+      "terrain": "land"
+    }
+  ],
+  "start": [],
+  "leftSide": [
+    {
+      "bonus": "displayCard",
+      "recurring": true
+    },
+    {
+      "bonus": "enclosure2",
+      "recurring": true
+    },
+    {
+      "bonus": "money5",
+      "recurring": true
+    },
+    {
+      "bonus": "university",
+      "recurring": false
+    },
+    {
+      "bonus": "worker",
+      "recurring": false
+    },
+    {
+      "bonus": "money12",
+      "recurring": false
+    },
+    {
+      "bonus": "xToken3",
+      "recurring": false
+    }
+  ],
+  "leftSpaceY": [
+    256,
+    481,
+    697,
+    958,
+    1172,
+    1390,
+    1602
+  ],
+  "partnerZooSpaces": [
+    null,
+    "upgrade",
+    "worker",
+    "conservation1"
+  ],
+  "universitySpaces": [
+    null,
+    "upgrade",
+    "conservation1"
+  ],
+  "workerSpaces": [
+    null,
+    null,
+    "conservation1"
+  ],
+  "harbor": [
+    "0,5"
+  ]
+}

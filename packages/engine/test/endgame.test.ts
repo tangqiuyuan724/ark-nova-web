@@ -320,8 +320,8 @@ describe("随机电脑打完整局", () => {
     });
 });
 
-describe("弃终局计分卡（12-17 22:13）：不挡自己别的决定；大家都弃完才能结束回合；弃了不能撤销", () => {
-    it("别的决定不用等弃牌；结束回合要等所有人都弃完", () => {
+describe("弃终局计分卡（12-18 13:17）：先弃完才做自己别的决定；大家都弃完才能结束回合；到 10 的那一步、弃的那一步都不能撤销", () => {
+    it("自己别的决定、指令要等先弃；别人照样能弃；结束回合要等所有人都弃完", () => {
         let s = started();
         const seat = s.turn!;
         const other = ((seat + 1) % 2) as 0 | 1;
@@ -331,16 +331,24 @@ describe("弃终局计分卡（12-17 22:13）：不挡自己别的决定；大�
             { id: "d2", seat, kind: "discardFinalScoring" },
             { id: "d3", seat: other, kind: "discardFinalScoring" },
         ];
-        expect(decisionWait(s, s.pending[0])).toBeNull();
-        expect(validateMove(s, seat, { t: "decide", id: "d1", choice: { kind: "conservationTile", tile: null } })).toBeNull();
-        expect(getLegalMoves(s, seat).some((m) => m.t === "decide" && m.id === "d1")).toBe(true);
-        s = applyMove(s, seat, { t: "decide", id: "d1", choice: { kind: "conservationTile", tile: null } }).state;
+        const tile = { t: "decide", id: "d1", choice: { kind: "conservationTile", tile: null } } as const;
+        expect(decisionWait(s, s.pending[0])).toBe("finalDiscard");
+        expect(validateMove(s, seat, tile)).not.toBeNull();
+        expect(getLegalMoves(s, seat).every((m) => m.t === "decide" && m.id === "d2")).toBe(true);
+        expect(seatsToAct(s)).toContain(other);
         s = applyMove(s, seat, { t: "decide", id: "d2", choice: { kind: "discardFinalScoring", card: s.players[seat].finalScoring[0] } }).state;
+        expect(validateMove(s, seat, tile)).toBeNull();
+        s = applyMove(s, seat, tile).state;
         // 自己的都做完了，对手还没弃：不能结束回合
         expect(validateMove(s, seat, { t: "endTurn" })).toBe("decision-pending");
-        expect(seatsToAct(s)).toContain(other);
         s = applyMove(s, other, { t: "decide", id: "d3", choice: { kind: "discardFinalScoring", card: s.players[other].finalScoring[0] } }).state;
         expect(validateMove(s, seat, { t: "endTurn" })).toBeNull();
+    });
+
+    it("让保护点第一次到 10 的那一步不能撤销", () => {
+        const s = started();
+        const seat = s.turn!;
+        expect(validateUndo(s, seat, { seat, events: [{ type: "conservation10", seat }] })).toBe("irreversible");
     });
 
     it("弃终局计分卡的那一步不能撤销", () => {

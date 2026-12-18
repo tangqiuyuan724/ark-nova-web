@@ -40,4 +40,21 @@ describe("放归野外翻哪个饲养区", () => {
         // 不写：自动挑
         expect(validateMove(s, me, sup())).toBeNull();
     });
+
+    it("只能翻够大的里面最小的那一号；满足岩石、水要求的优先（12-18 13:15）", () => {
+        const s = started(2, "rel-small");
+        const me = s.turn!;
+        const p = s.players[me];
+        const bird = ANIMALS.find((a) => a.source === "Base" && a.size === 2 && !(a.rock ?? 0) && !(a.water ?? 0))!;
+        p.buildings = p.buildings.filter((b) => !b.type.startsWith("enclosure"));
+        const small = placeBuilding(s, me, "enclosure2", {}, true);
+        const big = placeBuilding(s, me, "enclosure4", {}, true);
+        const tiny = placeBuilding(s, me, "enclosure1", {}, true);
+        for (const b of p.buildings) if (b.type.startsWith("enclosure")) b.occupied = true;
+        const choices = flipChoices(p, bird).map((b) => b.hexes[0]);
+        expect(choices).toEqual([small[0]]);
+        expect(choices).not.toContain(big[0]);
+        expect(choices).not.toContain(tiny[0]);
+    });
 });
+

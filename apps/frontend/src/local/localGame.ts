@@ -226,9 +226,19 @@ export function leaveGame() {
  * 执行一条指令。引擎不认就在提示条上写原因，返回 false。
  * 联机时先在自己的视图上查一遍（查不过的不发），过了就发给服务器、返回 true；服务器拒绝了再在提示条上写原因
  */
-export function send(seat: Seat, move: Move): boolean {
+/**
+ * 发之前要先问一句的（保护点第一次到 10，12-18 13:17）：guard 返回 true 是它弹框问了，这次先不发，点了确认它再带 confirmed 发。
+ * confirm.tsx 装上；sendChecked 自己已经问过，发的时候带 confirmed
+ */
+let guard: ((seat: Seat, move: Move) => boolean) | null = null;
+export function setSendGuard(g: typeof guard) {
+    guard = g;
+}
+
+export function send(seat: Seat, move: Move, confirmed = false): boolean {
     const { state, steps, online } = get();
     if (state === null) return false;
+    if (!confirmed && guard !== null && guard(seat, move)) return false;
     if (online !== null) {
         const err = online.you === null ? "not-your-turn" : validateMove(state, online.you, move);
         if (err !== null) {
@@ -278,6 +288,7 @@ export function undoBlocked(s: Pick<LocalGame, "state" | "steps" | "auto" | "onl
     if (lastEvents.some((e) => e.type === "lookedAtCards")) return "这一步翻开、抽出了牌，撤销不了";
     // 弃终局计分卡（12-17 22:13）
     if (lastEvents.some((e) => e.type === "finalScoringDiscarded")) return "弃了终局计分卡，撤销不了";
+    if (lastEvents.some((e) => e.type === "conservation10")) return "这一步保护点到了 10、大家都要弃终局计分卡，撤销不了";
     return null;
 }
 
@@ -338,7 +349,7 @@ export function autoStep(goal: AutoGoal): "continue" | "reached" | "stuck" {
         return "stuck";
     }
     const move = pickRandomMove(moves);
-    if (!send(seat, move)) return "stuck";
+    if (!send(seat, move, true)) return "stuck";
     if (goal === "step") return "reached";
     const now = get().state!;
     if (now.phase === "ended") return "reached";

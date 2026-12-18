@@ -1,4 +1,4 @@
-// 地图的格子数据：地图 A、0、1~4（M5-6）、5~8（M5-7），替换版 M5-8 加。
+// 地图的格子数据：地图 A、0、1~4（M5-6）、5~8（M5-7）、替换版 1a~8a（M5-8）。
 import mapAJson from "./mapA.json";
 import map0Json from "./map0.json";
 import map1Json from "./map1.json";
@@ -9,6 +9,14 @@ import map5Json from "./map5.json";
 import map6Json from "./map6.json";
 import map7Json from "./map7.json";
 import map8Json from "./map8.json";
+import map1aJson from "./map1a.json";
+import map2aJson from "./map2a.json";
+import map3aJson from "./map3a.json";
+import map4aJson from "./map4a.json";
+import map5aJson from "./map5a.json";
+import map6aJson from "./map6a.json";
+import map7aJson from "./map7a.json";
+import map8aJson from "./map8a.json";
 import type { BuildingType } from "../../buildings.js";
 
 export type Terrain = "land" | "rock" | "water";
@@ -99,6 +107,15 @@ export const ZOO_MAPS: Record<string, ZooMapData> = {
     m6: map6Json as ZooMapData,
     m7: map7Json as ZooMapData,
     m8: map8Json as ZooMapData,
+    // 替换版（M5-8）：格子布局不一样，左右两边的奖励、特殊能力和原版一样
+    m1a: map1aJson as ZooMapData,
+    m2a: map2aJson as ZooMapData,
+    m3a: map3aJson as ZooMapData,
+    m4a: map4aJson as ZooMapData,
+    m5a: map5aJson as ZooMapData,
+    m6a: map6aJson as ZooMapData,
+    m7a: map7aJson as ZooMapData,
+    m8a: map8aJson as ZooMapData,
 };
 
 /** 能选的地图，按这个顺序列在开局设置里 */

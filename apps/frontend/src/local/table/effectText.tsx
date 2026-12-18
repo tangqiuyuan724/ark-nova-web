@@ -14,7 +14,7 @@ function decisionText(d: Decision): string {
     if (d.kind === "placeBuilding") return `免费放${d.buildings.map(buildingLabel).join("或")}`;
     if (d.kind === "moveActionCard") return "挪一张行动卡到 1 号位";
     if (d.kind === "drawCards") return `抽 ${d.remaining} 张（牌库或声望范围）`;
-    if (d.kind === "takeFromDisplay") return "从展示区拿 1 张";
+    if (d.kind === "takeFromDisplay") return "从展示区任意拿 1 张";
     if (isAbilityDecision(d)) return abilityLabel(d.keyword, d.value);
     return DECISION_LABEL[d.kind];
 }
@@ -33,6 +33,7 @@ export function PreviewText({ preview, seat }: { preview: EffectPreview; seat: S
         if (money.length > 0) parts.push(<span key="others">别人各 +{money[0].amount} 元</span>);
     }
     if (preview.draws > 0 && preview.decisions.length === 0) parts.push(<span key="draw">抽 {preview.draws} 张</span>);
+    if (preview.displayTakes > 0) parts.push(<span key="display">从展示区任意拿 {preview.displayTakes} 张（前面的人拿完再轮到）</span>);
     preview.decisions.forEach((d, i) => parts.push(<span key={`d-${i}`}>{decisionText(d)}</span>));
     if (parts.length === 0) parts.push(<span key="none">这次什么也不拿</span>);
     return <span className="et-parts">{parts}</span>;
@@ -46,7 +47,7 @@ export function visibleItems(state: GameState, seat: Seat, card: string, items: 
     const shown = items.filter((item) => {
         if (item !== "effect" && !item.startsWith("sponsor:")) return true;
         const p = previewPlayItem(state, seat, card, item);
-        return p.gains.length > 0 || p.decisions.length > 0 || p.draws > 0;
+        return p.gains.length > 0 || p.decisions.length > 0 || p.draws > 0 || p.displayTakes > 0;
     });
     return shown.length > 0 ? shown : [...items];
 }

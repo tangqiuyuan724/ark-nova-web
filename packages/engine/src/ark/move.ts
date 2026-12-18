@@ -13,8 +13,8 @@ import { applyHarbor, validateHarbor } from "./mapAbilities.js";
 import { isKeepDecision, type ActionType, type Applied, type CardId, type GameEvent, type GameState, type Move, type RuleError, type Seat } from "./types.js";
 
 /**
- * 还有人没弃终局计分卡。12-17 22:13 起：弃牌不再挡住别的决定（自己的别的决定可以先做，先不用弃），
- * 只是大家都弃完才能结束这一回合、往下走；终局计分时自己弃完才能填分（decide.ts 的 decisionWait）
+ * 还有人没弃终局计分卡：大家都弃完才能结束这一回合、往下走。
+ * 12-18 13:17 起每个人自己的别的决定、指令都要等自己先弃（waits.ts 的 decisionWait、validatePlain）
  */
 export function waitingForFinalDiscards(state: GameState): boolean {
     return state.pending.some((d) => d.kind === "discardFinalScoring");
@@ -47,6 +47,8 @@ export function validateMove(state: GameState, seat: Seat, move: Move): RuleErro
 }
 
 function validatePlain(state: GameState, seat: Seat, move: Move): RuleError | null {
+    // 要弃终局计分卡的人先弃，弃完才能做别的（工具箱的手动结算不拦，12-18 13:17）
+    if (state.phase === "actions" && move.t !== "decide" && move.t !== "manual" && state.pending.some((d) => d.seat === seat && d.kind === "discardFinalScoring")) return "decision-pending";
     switch (move.t) {
         case "keepCards":
             return validateKeepCards(state, seat, move.keep);

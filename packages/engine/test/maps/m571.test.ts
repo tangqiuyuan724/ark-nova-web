@@ -1,6 +1,7 @@
 // M5-7-1：观测塔进先后那一排；休息收入点先后；推广牌 281 游戏厅、282 推销团队；按钮上的具体效果（preview）
 import { describe, expect, it } from "vitest";
 import {
+    decisionWait,
     ANIMALS,
     animalPlayItems,
     applyMove,
@@ -151,5 +152,54 @@ describe("推广牌：282 推销团队", () => {
         const r = go(s, me, { t: "sponsors", x: 0, play: { card: "217", from: "hand" } });
         expect(r.state.players[other].money).toBe(money + 2);
         expect(r.state.players[other].appeal).toBe(appeal + 1);
+    });
+});
+
+describe("休息里从展示区拿牌、科学实验室抽牌：没人排在前面就马上拿（12-18 13:09）", () => {
+    it("点了地图左边「从展示区任意拿 1 张」，马上排出拿牌的决定", () => {
+        const s = breakReady("m571-display");
+        const me = s.turn!;
+        s.players[me].leftTaken = [0, 2]; // 地图 A 左边第 1 格：展示区任意拿 1 张；第 3 格：5 元
+        const r = go(s, me, { t: "endTurn" });
+        const d = r.state.pending.find((x) => x.kind === "incomeEffects" && x.seat === me)!;
+        expect(previewIncomeItem(r.state, me, "left:0").decisions).toMatchObject([{ kind: "takeFromDisplay", seat: me }]);
+        const t = go(r.state, me, { t: "decide", id: d.id, choice: { kind: "incomeEffect", item: "left:0" } });
+        expect(t.state.pending[0]).toMatchObject({ kind: "takeFromDisplay", seat: me, range: 6 });
+        // 拿完才接着点收入的别的（12-18 13:23：桌面上先亮展示区）
+        const rest = t.state.pending.find((x) => x.kind === "incomeEffects")!;
+        expect(decisionWait(t.state, rest)).toBe("broughtOut");
+    });
+
+    it("科学实验室（201）的收入也是", () => {
+        const s = breakReady("m571-201");
+        const me = s.turn!;
+        owns(s, me, "201", "220");
+        const r = go(s, me, { t: "endTurn" });
+        const d = r.state.pending.find((x) => x.kind === "incomeEffects" && x.seat === me)!;
+        const t = go(r.state, me, { t: "decide", id: d.id, choice: { kind: "incomeEffect", item: "sponsor:201" } });
+        expect(t.state.pending[0]).toMatchObject({ kind: "drawCards", seat: me, remaining: 1 });
+    });
+});
+
+describe("打赞助商时点一样马上结算一样（12-18 13:10）", () => {
+    it("first：先结算点的那一样，剩下的排成「接着结算哪一样」，点一样结算一样", () => {
+        const s = started(2, "m571-first");
+        const me = s.turn!;
+        owns(s, me, "202", "204", "208"); // 发言人：研究 → +1 声望；科学博物馆：研究 → +1 保护点；208 凑够 3 个研究图标
+        give(s, me, "205");
+        s.players[me].money = 50;
+        putCard(s, me, "sponsors", 4);
+        const items = sponsorPlayItems(s, me, sponsorById("205")!);
+        expect(items).toContain("sponsor:202");
+        expect(items).toContain("sponsor:204");
+        expect(items.length).toBeGreaterThanOrEqual(3);
+        const [cp, rep] = [s.players[me].conservation, s.players[me].reputation];
+        const r = go(s, me, { t: "sponsors", x: 0, play: { card: "205", from: "hand", first: "sponsor:204" } });
+        expect(r.state.players[me].conservation).toBe(cp + 1);
+        expect(r.state.players[me].reputation).toBe(rep);
+        const d = r.state.pending.find((x) => x.kind === "sponsorEffects")!;
+        expect(d).toMatchObject({ seat: me, card: "205", items: items.filter((i) => i !== "sponsor:204") });
+        const t = go(r.state, me, { t: "decide", id: d.id, choice: { kind: "sponsorEffect", item: "sponsor:202" } });
+        expect(t.state.players[me].reputation).toBe(rep + 1);
     });
 });

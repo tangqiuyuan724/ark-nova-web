@@ -15,38 +15,29 @@ export interface EffectStage {
     seat: Seat;
     card: string;
     items: string[];
-    chosen: string[];
-    /** 按点的先后发出去；发成了返回 true */
-    send(order: string[]): boolean;
+    /** 发出去：first 是点的那一样，马上结算它，剩下的引擎排成"接着结算哪一样"（12-18 13:10）；不写是按默认顺序全结算 */
+    send(first?: string): boolean;
 }
 
 export const useEffectStage = create<{ stage: EffectStage | null }>(() => ({ stage: null }));
 export const clearStage = () => useEffectStage.setState({ stage: null });
 
 /** 只有一样就直接发出去；好几样先摆着等玩家点 */
-export function stageOrSend(seat: Seat, card: string, items: string[], send: (order: string[]) => boolean): boolean {
+export function stageOrSend(seat: Seat, card: string, items: string[], send: (first?: string) => boolean): boolean {
     const state = useLocalGame.getState().state;
-    if ((state ? visibleItems(state, seat, card, items) : items).length < 2) return send([]);
-    useEffectStage.setState({ stage: { seat, card, items, chosen: [], send } });
+    if ((state ? visibleItems(state, seat, card, items) : items).length < 2) return send();
+    useEffectStage.setState({ stage: { seat, card, items, send } });
     return true;
 }
 
-/** 点一样：排到下一个；只剩最后一样就发出去 */
+/** 点一样：马上打出去、先结算这一样（12-18 13:10：不再记着先后最后一起结算） */
 export function chooseStaged(item: string): boolean {
     const st = useEffectStage.getState().stage;
     if (!st) return false;
-    const chosen = [...st.chosen, item];
-    const state = useLocalGame.getState().state;
-    const shown = state ? visibleItems(state, st.seat, st.card, st.items) : st.items;
-    if (shown.filter((i) => !chosen.includes(i)).length <= 1) {
-        const ok = st.send(chosen);
-        if (ok) clearStage();
-        return ok;
-    }
-    useEffectStage.setState({ stage: { ...st, chosen } });
-    return true;
+    const ok = st.send(item);
+    if (ok) clearStage();
+    return ok;
 }
-
 
 /** 一样效果怎么显示：牌上的数值、动物能力、赞助商的触发（牌名 + 拿什么） */
 export function EffectLabel({ item, card, seat }: { item: string; card: string; seat?: Seat }) {
@@ -63,10 +54,25 @@ export function EffectLabel({ item, card, seat }: { item: string; card: string; 
 }
 
 /** 那一排按钮 */
-export function EffectOrder({ items, order, card, onClick, seat }: { items: string[]; order: string[] | undefined; card: string; onClick: (item: string) => void; seat?: Seat }) {
+export function EffectOrder({
+    items,
+    order,
+    card,
+    onClick,
+    seat,
+    always,
+}: {
+    items: string[];
+    order: string[] | undefined;
+    card: string;
+    onClick: (item: string) => void;
+    seat?: Seat;
+    /** 引擎排的"接着结算哪一样"的决定：只剩一样能点也要出按钮（拿不到东西的不列，剩下的总要点一下） */
+    always?: boolean;
+}) {
     const state = useLocalGame((s) => s.state);
     const shown = state ? visibleItems(state, seat ?? state.turn ?? 0, card, items) : items;
-    if (shown.length < 2) return null;
+    if (shown.length < (always ? 1 : 2)) return null;
     const chosen = order ?? [];
     return (
         <div className="zt-options zt-order" aria-label="先后">
@@ -86,7 +92,7 @@ export function StagedEffects({ stage }: { stage: EffectStage }) {
             <p className="zt-title">
                 <Ico name="action-sponsors" size={24} />「{cardName(stage.card)}」
             </p>
-            <EffectOrder items={stage.items} order={stage.chosen} card={stage.card} onClick={chooseStaged} seat={stage.seat} />
+            <EffectOrder items={stage.items} order={undefined} card={stage.card} onClick={chooseStaged} seat={stage.seat} />
             <div className="zt-row">
                 <button className="lp-btn" onClick={clearStage}>
                     换一张

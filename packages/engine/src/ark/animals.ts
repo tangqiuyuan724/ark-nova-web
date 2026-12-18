@@ -363,15 +363,15 @@ export function flipEnclosureFor(p: PlayerState, card: AnimalCard, at?: HexId): 
 }
 
 /**
- * 这只动物离开时能翻回空的标准饲养区（小的在前）：有动物的、够大的里面，满足它岩石、水要求的；
- * 一个都不满足就是够大的那些（勘误）。放归野外时玩家从这里面挑（12-18 02:33）
+ * 这只动物离开时能翻回空的标准饲养区：有动物的、够大的里面，满足它岩石、水要求的；一个都不满足就是够大的那些（勘误）。
+ * 再从里面只留最小的那一号（12-18 13:15）；一样小的有好几个，放归野外时玩家从这几个里挑（12-18 02:33）
  */
 export function flipChoices(p: PlayerState, card: AnimalCard): PlacedBuilding[] {
-    const occupied = p.buildings
-        .filter((b) => BUILDINGS[b.type].standard && b.occupied && enclosureSize(p, b) >= card.size)
-        .sort((x, y) => enclosureSize(p, x) - enclosureSize(p, y));
+    const occupied = p.buildings.filter((b) => BUILDINGS[b.type].standard && b.occupied && enclosureSize(p, b) >= card.size);
     const fit = occupied.filter((b) => checkRockWater(p, b, card) === null);
-    return fit.length > 0 ? fit : occupied;
+    const pool = fit.length > 0 ? fit : occupied;
+    const smallest = Math.min(...pool.map((b) => enclosureSize(p, b)));
+    return pool.filter((b) => enclosureSize(p, b) === smallest);
 }
 
 // ---------- 给随机电脑、合法走法用 ----------

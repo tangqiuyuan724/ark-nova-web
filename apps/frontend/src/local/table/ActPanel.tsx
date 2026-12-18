@@ -705,7 +705,19 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                     <Title>
                         <Ico name="action-animals" size={24} />「{cardName(d.card)}」
                     </Title>
-                    <EffectOrder items={d.items} order={undefined} card={d.card} seat={m.seat} onClick={(item) => sendChecked(state, m.seat, { t: "decide", id: d.id, choice: { kind: "animalEffect", item } })} />
+                    <EffectOrder items={d.items} order={undefined} card={d.card} seat={m.seat} always onClick={(item) => sendChecked(state, m.seat, { t: "decide", id: d.id, choice: { kind: "animalEffect", item } })} />
+                </>
+            );
+        }
+        case "sponsorEffects": {
+            // 刚打出的赞助商还没结算的几样：点哪样马上结算哪样，只剩一样自动结算（12-18 13:10）
+            if (d?.kind !== "sponsorEffects") return null;
+            return (
+                <>
+                    <Title>
+                        <Ico name="action-sponsors" size={24} />「{cardName(d.card)}」
+                    </Title>
+                    <EffectOrder items={d.items} order={undefined} card={d.card} seat={m.seat} always onClick={(item) => sendChecked(state, m.seat, { t: "decide", id: d.id, choice: { kind: "sponsorEffect", item } })} />
                 </>
             );
         }

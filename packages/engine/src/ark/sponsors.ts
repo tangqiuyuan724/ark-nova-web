@@ -17,7 +17,7 @@ import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainMoney, gainReputation } from "./resources.js";
 import { checkOrder, inOrder } from "./order.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
-import type { GameEvent, GameState, RuleError, Seat, SponsorPlay } from "./types.js";
+import type { CardId, GameEvent, GameState, RuleError, Seat, SponsorPlay } from "./types.js";
 import { validatePlacement } from "./zoo.js";
 import { sponsorLevel } from "./mapAbilities.js";
 
@@ -93,7 +93,9 @@ export function validateSponsorPlay(state: GameState, seat: Seat, play: SponsorP
     }
     if (sponsorLevel(p, play.card) > budget) return "level-too-high";
     if (!meetsSponsorConditions(state, seat, card, sponsorsUpgraded)) return "condition-not-met";
-    if (checkOrder(play.order, sponsorPlayItems(state, seat, card)) !== null) return "wrong-choice";
+    const items = sponsorPlayItems(state, seat, card);
+    if (checkOrder(play.order, items) !== null) return "wrong-choice";
+    if (play.first !== undefined && (play.order !== undefined || !items.includes(play.first))) return "wrong-choice";
 
     const building = UNIQUE_BUILDING_OF[play.card];
     if (building === undefined) return play.building === undefined ? null : "wrong-building";
@@ -133,16 +135,32 @@ export function playSponsor(state: GameState, seat: Seat, play: SponsorPlay, eve
     const tokens = SPONSOR_START_TOKENS[play.card];
     if (tokens !== undefined) (p.sponsorTokens ??= {})[play.card] = tokens;
 
-    // 吸引力、保护点、声望按自己挑的顺序拿（12-17 22:46）
-    const why = `赞助商 ${play.card}`;
-    for (const item of inOrder(play.order, items)) {
-        if (item.startsWith("sponsor:")) runTriggerItem(state, seat, item.slice("sponsor:".length), play.card, events);
-        else if (item === "effect") runOnPlay(state, seat, play.card, events);
-        else if (item === "appeal") gainAppeal(state, seat, card.appeal!, why, events);
-        if (item === "conservation") gainConservation(state, seat, card.conservationPoint!, why, events);
-        if (item === "reputation") gainReputation(state, seat, card.reputation!, why, events);
-    }
     if (sponsorNeedsManual(card)) queueManual(state, seat, play.card);
+    // 吸引力、保护点、声望、触发的效果：点一样马上结算一样（12-18 13:10），剩下的排成决定接着点；
+    // 没点（只有一样、或者电脑）按 order 一起结算
+    if (play.first !== undefined) {
+        runSponsorItems(state, seat, play.card, [play.first], events);
+        continueSponsorEffects(state, seat, play.card, items.filter((i) => i !== play.first), events);
+    } else runSponsorItems(state, seat, play.card, inOrder(play.order, items), events);
+}
+
+/** 按顺序结算打这张赞助商牌时的几样 */
+export function runSponsorItems(state: GameState, seat: Seat, cardId: CardId, items: readonly string[], events: GameEvent[]) {
+    const card = sponsorById(cardId)!;
+    const why = `赞助商 ${cardId}`;
+    for (const item of items) {
+        if (item.startsWith("sponsor:")) runTriggerItem(state, seat, item.slice("sponsor:".length), cardId, events);
+        else if (item === "effect") runOnPlay(state, seat, cardId, events);
+        else if (item === "appeal") gainAppeal(state, seat, card.appeal!, why, events);
+        else if (item === "conservation") gainConservation(state, seat, card.conservationPoint!, why, events);
+        else if (item === "reputation") gainReputation(state, seat, card.reputation!, why, events);
+    }
+}
+
+/** 还剩的几样：只剩一样直接结算，好几样排成决定等玩家点 */
+export function continueSponsorEffects(state: GameState, seat: Seat, cardId: CardId, rest: string[], events: GameEvent[]) {
+    if (rest.length === 1) runSponsorItems(state, seat, cardId, rest, events);
+    else if (rest.length > 1) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "sponsorEffects", card: cardId, items: rest });
 }
 
 /** 打出时要不要手动结算："打出时"的效果还没自动（M5 起按 effects/sponsors 算；只放独特建筑的不算） */

@@ -7,6 +7,7 @@ import { BUILDINGS } from "../../buildings.js";
 import type { Tag } from "../../content/index.js";
 import { neighbors } from "../../hex.js";
 import { iconCount } from "../../icons.js";
+import { breakDrawOne } from "../../breakTrack.js";
 import { gainConservation, gainMoney, gainXTokens } from "../../resources.js";
 import type { PlayerState } from "../../types.js";
 import { sponsorWhy, type SponsorEffect } from "./types.js";
@@ -39,7 +40,7 @@ export function sideEntranceIncome(p: PlayerState): number {
 
 export const INCOME_EFFECTS: Record<string, SponsorEffect> = {
     // 201 的收入：排进休息里"拿牌"那一队（breakTrack.ts），和地图左边"从展示区拿 1 张"一样一个个来
-    "201": { covers: ["income"], income: ({ state, owner }) => void state.board.breakDrawQueue.push(owner) },
+    "201": { covers: ["income"], income: ({ state, owner }) => breakDrawOne(state, owner) },
     "206": { covers: ["income"], income: ({ state, owner, card, events }) => gainConservation(state, owner, 1, sponsorWhy(card), events) },
     "209": { covers: ["income"], income: ({ state, owner, card, events }) => gainXTokens(state, owner, 1, sponsorWhy(card), events) },
     "220": { covers: ["income"], income: ({ state, owner, card, events }) => gainMoney(state, owner, 3, sponsorWhy(card), events) },

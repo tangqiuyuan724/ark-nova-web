@@ -60,6 +60,7 @@ export const WAIT_TEXT: Record<DecisionWait, string> = {
     ability: "动物能力做完才能打",
     associationEffects: "这次任务带来的先做完",
     actionNotDone: "这次行动带来的先做完",
+    broughtOut: "刚结算的那一样带来的先做完",
 };
 export const blockedWhy = (state: GameState, d: Decision): string | undefined => {
     const w = decisionWait(state, d);
@@ -111,6 +112,8 @@ export function decisionShort(d: Decision): string {
             return "升级行动卡";
         case "incomeEffects":
             return "休息收入";
+        case "sponsorEffects":
+            return `「${cardName(d.card)}」`;
         case "laterReputation":
             return `${d.why}的声望 +${d.amount}`;
         case "freeEnclosure":

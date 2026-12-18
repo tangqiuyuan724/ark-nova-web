@@ -15,8 +15,9 @@ import { gainMoney, gainReputation } from "./resources.js";
 import { takeBonusTile } from "./tiles.js";
 import { CONSERVATION_TILE_MONEY } from "./tracks.js";
 import type { ContinentTag } from "./content/index.js";
-import { playSponsor, validateSponsorPlay } from "./sponsors.js";
+import { continueSponsorEffects, playSponsor, runSponsorItems, validateSponsorPlay } from "./sponsors.js";
 import { sponsorById } from "./content/index.js";
+import { refillDisplay } from "./display.js";
 import { sponsorLevel } from "./mapAbilities.js";
 import { finishCard, isUpgraded, placeMultiplier } from "./turn.js";
 export { placeMultiplier } from "./turn.js";
@@ -128,6 +129,9 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
         case "incomeEffects":
             if (choice.kind !== "incomeEffect") return "wrong-choice";
             return d.items.includes(choice.item) ? null : "wrong-choice";
+        case "sponsorEffects":
+            if (choice.kind !== "sponsorEffect") return "wrong-choice";
+            return d.items.includes(choice.item) ? null : "wrong-choice";
         case "animalEffects":
             if (choice.kind !== "animalEffect") return "wrong-choice";
             return d.items.includes(choice.item) ? null : "wrong-choice";
@@ -182,6 +186,14 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         state.pending.splice(at, 0, ...state.pending.splice(before));
         return afterDecide(state, events);
     }
+    if (d.kind === "sponsorEffects" && choice.kind === "sponsorEffect") {
+        // 结算点的这一样；它带出来的决定和剩下的几样放回原来的位置（和打动物一样）
+        const before = state.pending.length;
+        runSponsorItems(state, seat, d.card, [choice.item], events);
+        continueSponsorEffects(state, seat, d.card, d.items.filter((i) => i !== choice.item), events);
+        state.pending.splice(at, 0, ...state.pending.splice(before));
+        return afterDecide(state, events);
+    }
     if (d.kind === "incomeEffects" && choice.kind === "incomeEffect") {
         // 结算点的这一样；剩一样直接做，还有好几样接着排（排在原来的位置）
         const before = state.pending.length;
@@ -208,6 +220,8 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         state.board.display[choice.slot] = null; // 回合结束才补
         state.players[seat].hand.push(card);
         events.push({ type: "tookFromDisplay", seat, slot: choice.slot, card });
+        // 休息里拿完马上补满，下一个人拿的时候展示区是满的（官方 FAQ）
+        if (state.phase === "break") refillDisplay(state, events);
     }
     if (choice.kind === "drawCards" && d.kind === "drawCards") {
         applyDrawBatch(state, seat, choice, events);
@@ -215,6 +229,7 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         // 还没抽完：换一个新编号的决定接着抽（旧的已经拿掉了）；抽完了：要弃的排上
         if (remaining > 0) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, remaining });
         else queueDiscard(state, seat, d.thenDiscard);
+        if (state.phase === "break") refillDisplay(state, events);
     }
     if (choice.kind === "discardCards") discardFromHand(state, seat, choice.cards, events);
     if (choice.kind === "playSponsor" && d.kind === "playSponsor" && choice.play !== null) {

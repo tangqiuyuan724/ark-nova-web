@@ -1,6 +1,8 @@
 // M5-3：改规则的赞助商（16 张）
 import { describe, expect, it } from "vitest";
 import {
+    eventsForViewer,
+    HIDDEN,
     animalById,
     animalCost,
     clone,
@@ -77,6 +79,15 @@ describe("便宜、少条件、标了哪种", () => {
         expect(p.hand.length).toBe(hand + 1);
         expect(animalById(p.hand.at(-1)!)!.size).toBeLessThanOrEqual(2);
         expect(meetsConditions(t.state, me, base((a) => a.size >= 4 && !(a.requirements ?? []).length), true)).toBe(false);
+        // 翻过的不是小型动物的进弃牌堆；翻了哪几张只有自己看得到（12-18 13:23）
+        const look = t.events.find((e) => e.type === "lookedAtCards");
+        expect(look?.type === "lookedAtCards" && look.privateTo).toBe(me);
+        const skipped = look?.type === "lookedAtCards" ? look.cards.slice(0, -1) : [];
+        if (skipped.length > 0) expect(t.state.board.discard.slice(-skipped.length)).toEqual(skipped);
+        for (const c of skipped) expect(t.state.board.deck).not.toContain(c);
+        const other = ((me + 1) % 2) as 0 | 1;
+        const seen = eventsForViewer(t.events, other).find((e) => e.type === "lookedAtCards");
+        expect(seen?.type === "lookedAtCards" && seen.cards.every((c) => c === HIDDEN)).toBe(true);
     });
 });
 

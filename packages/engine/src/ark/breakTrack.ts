@@ -155,6 +155,27 @@ function incomeYields(state: GameState, seat: Seat, item: string): boolean {
     return events.some((e) => (e.type === "gain" && e.amount !== 0) || e.type === "drewCards") || s.pending.length + s.board.breakDisplayQueue.length + s.board.breakDrawQueue.length > before;
 }
 
+/**
+ * 休息里"从展示区任意拿 1 张"（12-18 13:09）：前面没人排着、也没人正在拿，就马上拿（排成决定，点了收入那一样就能拿）；
+ * 不然排队，前面的拿完、补满展示区再轮到（官方 FAQ：一个个来，每拿完一个补展示区）
+ */
+export function breakDisplayTake(state: GameState, seat: Seat) {
+    const b = state.board;
+    if (b.breakDisplayQueue.length === 0 && !state.pending.some((d) => d.kind === "takeFromDisplay")) {
+        refillDisplay(state, []);
+        state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "takeFromDisplay", range: DISPLAY_SIZE });
+    } else b.breakDisplayQueue.push(seat);
+}
+
+/** 休息里科学实验室（201）的"从牌库或声望范围拿 1 张"：和上面一样，没人在前面就马上拿 */
+export function breakDrawOne(state: GameState, seat: Seat) {
+    const b = state.board;
+    if (b.breakDrawQueue.length === 0 && !state.pending.some((d) => d.kind === "drawCards")) {
+        refillDisplay(state, []);
+        state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "drawCards", remaining: 1, range: reputationRange(state, seat), thenDiscard: 0 });
+    } else b.breakDrawQueue.push(seat);
+}
+
 /** 收入的钱：吸引力 + 贩售亭 + 地图（餐厅、冰淇淋） */
 export function incomeMoney(p: PlayerState): { appeal: number; kiosks: number; map: number } {
     return { appeal: appealIncome(p.appeal), kiosks: kioskIncome(p), map: mapIncome(p) };
@@ -170,7 +191,7 @@ export function runIncomeItem(state: GameState, seat: Seat, item: string, events
     } else if (item.startsWith("left:")) {
         // 地图左边拿走了标记的紫色格子，再拿一次
         const bonus = zooMap(p.map).leftSide[Number(item.slice("left:".length))].bonus;
-        if (bonus === "displayCard") state.board.breakDisplayQueue.push(seat);
+        if (bonus === "displayCard") breakDisplayTake(state, seat);
         else takeMapBonus(state, seat, bonus, "地图左边的收入", events);
     } else if (item.startsWith("sponsor:")) runSponsorIncome(state, seat, item.slice("sponsor:".length), events);
 }

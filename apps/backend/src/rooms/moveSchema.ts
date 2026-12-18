@@ -2,7 +2,7 @@
 // 字段齐不齐、类型对不对、数字在不在范围里、字符串有没有长得离谱。格式不对的连引擎都进不去。
 // 规则上能不能走是引擎（validateMove）的事，这里只管"长得像不像一条指令"。
 // 对着引擎 types.ts 里的 Move、DecisionChoice、ManualOp 一项项写；引擎加了指令，这里也要加（测试会提醒）。
-import { BUILDING_TYPES, type BuildingType, type Move } from "@ark/engine";
+import { BUILDING_TYPES, MAP_BONUSES, type BuildingType, type MapBonus, type Move } from "@ark/engine";
 import z from "zod";
 
 /** 牌的编号、决定的编号：不长，只有字母数字和几个符号 */
@@ -38,7 +38,7 @@ const DrawBatch = {
 const Order = z.array(z.string().max(20)).max(10);
 const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex.optional(), share: Id.optional(), order: Order.optional(), first: z.string().max(20).optional() });
 
-const SponsorPlay = z.strictObject({ card: Id, from: From, building: Hexes.optional(), order: Order.optional() });
+const SponsorPlay = z.strictObject({ card: Id, from: From, building: Hexes.optional(), order: Order.optional(), first: z.string().max(20).optional() });
 
 const AssociationTask = z.discriminatedUnion("task", [
     z.strictObject({ task: z.literal("reputation") }),
@@ -77,7 +77,8 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("animalEffect"), item: z.string().max(20) }),
     z.strictObject({ kind: z.literal("upgradeAction"), card: Action }),
     z.strictObject({ kind: z.literal("laterReputation") }),
-    z.strictObject({ kind: z.literal("incomeEffect"), item: z.string() }),
+    z.strictObject({ kind: z.literal("incomeEffect"), item: z.string().max(20) }),
+    z.strictObject({ kind: z.literal("sponsorEffect"), item: z.string().max(20) }),
     z.strictObject({ kind: z.literal("freeEnclosure"), hexes: Hexes.nullable() }),
     z.strictObject({ kind: z.literal("playSponsor"), play: SponsorPlay.nullable() }),
     z.strictObject({ kind: z.literal("manualDone") }),
@@ -108,6 +109,9 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("moveIn"), cards: z.array(Id).max(20), from: z.array(Hex.nullable()).max(20).optional() }),
     // M4-3 免费放建筑（姿态、炫耀）：都不写是不放了
     z.strictObject({ kind: z.literal("placeBuilding"), building: Building.optional(), hexes: Hexes.optional() }),
+    // M5-3 考古学家拿哪种放置奖励（null 不拿）；世界动物园协会特别任务标小型还是大型（12-18 13:23 补上）
+    z.strictObject({ kind: z.literal("archaeologist"), bonus: z.enum(MAP_BONUSES as unknown as [MapBonus, ...MapBonus[]]).nullable() }),
+    z.strictObject({ kind: z.literal("wazaSize"), size: z.enum(["small", "large"]) }),
 ]);
 
 export const MoveSchema = z.discriminatedUnion("t", [

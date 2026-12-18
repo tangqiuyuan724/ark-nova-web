@@ -192,15 +192,16 @@ describe("赞助商的触发放进先后（M5-2）", () => {
         const items = sponsorPlayItems(s0, me, sponsorById("223")!);
         expect(items).toEqual(["sponsor:202", "sponsor:204"]);
         clearStage();
-        let sent: string[] | null = null;
-        stageOrSend(me, "223", items, (order) => {
-            sent = order;
+        let sent: string | undefined | null = null;
+        stageOrSend(me, "223", items, (first) => {
+            sent = first;
             return true;
         });
         expect(useEffectStage.getState().stage?.items).toEqual(items);
         expect(sent).toBeNull();
+        // 点一样马上发出去、先结算这一样（12-18 13:10）
         expect(chooseStaged("sponsor:204")).toBe(true);
-        expect(sent).toEqual(["sponsor:204"]);
+        expect(sent).toBe("sponsor:204");
         expect(useEffectStage.getState().stage).toBeNull();
     });
 });

@@ -4,10 +4,12 @@ import {
     applyMove,
     BUILDINGS,
     createGame,
+    decisionWait,
     getLegalMoves,
     isKeepDecision,
     mapHexes,
     nextRandom,
+    previewIncomeItem,
     seatsToAct,
     type ActionType,
     type BuildingType,
@@ -132,8 +134,11 @@ export function showBaseProjects(s: GameState, cards: string[]) {
 
 /** 休息收入有好几样时排成了"先结算哪一样"的决定（M5-7-1）：都按默认顺序一样样点掉 */
 export function settleIncome(s: GameState): GameState {
-    for (let d = s.pending.find((x) => x.kind === "incomeEffects"); d !== undefined && d.kind === "incomeEffects"; d = s.pending.find((x) => x.kind === "incomeEffects")) {
-        s = applyMove(s, d.seat, { t: "decide", id: d.id, choice: { kind: "incomeEffect", item: d.items[0] } }).state;
+    // 带出决定的（免费饲养区这些）放最后结算：带出来的要先做完才能接着点（12-18 13:23）
+    for (let d = s.pending.find((x) => x.kind === "incomeEffects" && decisionWait(s, x) === null); d !== undefined && d.kind === "incomeEffects"; d = s.pending.find((x) => x.kind === "incomeEffects" && decisionWait(s, x) === null)) {
+        const cur = s;
+        const item = d.items.find((i) => previewIncomeItem(cur, d!.seat, i).decisions.length === 0) ?? d.items[0];
+        s = applyMove(s, d.seat, { t: "decide", id: d.id, choice: { kind: "incomeEffect", item } }).state;
     }
     return s;
 }

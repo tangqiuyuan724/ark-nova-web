@@ -167,6 +167,8 @@ function choice(c: DecisionChoice): string {
             return "接着结算";
         case "incomeEffect":
             return "先结算收入的这一样";
+        case "sponsorEffect":
+            return "接着结算";
         case "placeBuilding":
             return c.building === undefined || c.hexes === undefined ? "不放了" : `免费放${buildingLabel(c.building)} ${hexes(c.hexes)}`;
         case "takeBaseProject":
@@ -299,6 +301,12 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "tookBaseProject":
             return `${who(e.seat)}从没翻开的基础保护项目里拿了${e.card === HIDDEN ? " 1 张" : `「${cardName(e.card)}」`}`;
         case "lookedAtCards": {
+            // 从牌库顶一张张翻到要的那张为止（12-18 13:23）：翻过的进弃牌堆，找到的进手牌；别人只看到几张
+            if (e.until) {
+                const tossed = e.until.found ? e.cards.slice(0, -1) : e.cards;
+                const got = e.until.found ? (e.cards.at(-1) === HIDDEN ? "，1 张进手牌" : `，拿到「${cardName(e.cards.at(-1)!)}」`) : "，没翻到要的";
+                return `${who(e.seat)}从牌库顶一张张翻了 ${e.cards.length} 张：${tossed.length > 0 ? `${cards(tossed).trim()}进弃牌堆` : "没有进弃牌堆的"}${got}`;
+            }
             const shown = e.from === "finalScoring" ? finals(e.cards) : cards(e.cards);
             return e.privateTo === null ? `${who(e.seat)}翻开牌库顶：${shown}` : `${who(e.seat)}${LOOK_FROM[e.from]}抽了${shown}`;
         }

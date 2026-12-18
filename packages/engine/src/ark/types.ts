@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 25;
+export const CONTRACT_VERSION = 27;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -409,6 +409,14 @@ export type Decision =
           kind: "incomeEffects";
           items: string[];
       }
+    | {
+          id: string;
+          seat: Seat;
+          /** 刚打出的赞助商还没结算的几样（12-18 13:10）：点一样结算一样 */
+          kind: "sponsorEffects";
+          card: CardId;
+          items: string[];
+      }
     // ---------- 动物能力排出来的决定（M4-2）。card、keyword、value：哪只动物的哪个能力（日志、面板标题用） ----------
     | (AbilitySource & {
           id: string;
@@ -668,6 +676,8 @@ export interface SponsorPlay {
     building?: HexId[];
     /** 吸引力、保护点、声望按什么顺序拿："appeal" | "conservation" | "reputation"（12-17 22:46） */
     order?: string[];
+    /** 先结算哪一样（12-18 13:10：点一样马上结算一样），剩下的排成"接着结算哪一样"的决定；和 order 二选一 */
+    first?: string;
 }
 
 /**
@@ -820,6 +830,8 @@ export type DecisionChoice =
     | { kind: "animalEffect"; item: string }
     /** 休息收入先结算哪一样 */
     | { kind: "incomeEffect"; item: string }
+    /** 刚打出的赞助商接着结算哪一样 */
+    | { kind: "sponsorEffect"; item: string }
     /** 姿态、炫耀：放哪种、哪几格；都不写是不放了 */
     | { kind: "placeBuilding"; building?: BuildingType; hexes?: HexId[] }
     /** 执着：拿哪张基础保护项目；null 是不拿 */
@@ -900,7 +912,8 @@ export type GameEvent =
      * 能力翻开、抽出几张来挑（M4-2）：狩猎翻牌库顶（大家都看得到，privateTo 是 null）；洞察力抽牌库、食腐抽弃牌堆、
      * 抵抗抽终局计分卡（只有本人看得到）
      */
-    | { type: "lookedAtCards"; seat: Seat; card: CardId; keyword: string; cards: CardId[]; from: "deck" | "discard" | "finalScoring"; privateTo: Seat | null }
+    /** until：从牌库顶一张张翻到要的那张为止（好莱坞山、推销团队、世界动物园协会特别任务）：找到的是最后一张、进手牌，别的进弃牌堆 */
+    | { type: "lookedAtCards"; seat: Seat; card: CardId; keyword: string; cards: CardId[]; from: "deck" | "discard" | "finalScoring"; privateTo: Seat | null; until?: { found: boolean } }
     /** 从翻开、抽出的几张里留了哪几张，别的弃了（终局计分卡放回那叠底下）。privateTo 同上 */
     | { type: "choseCards"; seat: Seat; card: CardId; keyword: string; kept: CardId[]; discarded: CardId[]; finalScoring?: boolean; privateTo: Seat | null }
     /** 日光浴卖了几张手牌（进弃牌堆，只有本人看得到是哪几张；钱在 gain 事件里） */

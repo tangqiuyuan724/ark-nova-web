@@ -1,5 +1,6 @@
 // 指令格式（zod）：引擎会给出的指令都要能过，乱写的过不了。
 // 随机打几局，每一步把所有合法走法都过一遍格式；格式太严会把正常的指令挡在门外，测试就会失败。
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyMove, createGame, getLegalMoves, pickRandomMove, seatsToAct, type PlayerCount } from "@ark/engine";
 import { MoveSchema } from "../src/rooms/moveSchema.js";
@@ -38,6 +39,18 @@ describe("指令格式", () => {
             expect(kinds.size).toBeGreaterThan(8);
         }, 120_000);
     }
+
+    // 随机打几局碰不到的决定（世界动物园协会特别任务、考古学家……）也要有：对着引擎 types.ts 的 DecisionChoice 一种种查（12-18 13:23）
+    it("引擎 DecisionChoice 的每一种 kind 格式里都有", () => {
+        const types = readFileSync(new URL("../../../packages/engine/src/ark/types.ts", import.meta.url), "utf8");
+        const start = types.indexOf("export type DecisionChoice");
+        const body = types.slice(start, types.indexOf(";\n\n", start));
+        const kinds = [...body.matchAll(/kind: "(\w+)"/g)].map((m) => m[1]);
+        expect(kinds.length).toBeGreaterThan(30);
+        const schema = readFileSync(new URL("../src/rooms/moveSchema.ts", import.meta.url), "utf8");
+        const missing = kinds.filter((k) => !schema.includes(`kind: z.literal("${k}")`));
+        expect(missing).toEqual([]);
+    });
 
     it("乱写的指令过不了：没有这种指令、少字段、多字段、数字超范围、字符串太长", () => {
         const bad: unknown[] = [

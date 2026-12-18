@@ -121,8 +121,8 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                             startSponsorPlace(actor, card, from, UNIQUE_BUILDING_OF[card], m.kind === "sponsors" ? m.x : 0, decision, state, m.kind === "sponsors" && m.hypnosis === true);
                         } else {
                             // 几样效果的先后（M5-2）：只有一样直接打出去，好几样先摆着等点
-                            stageOrSend(actor, card, sponsorPlayItems(state, actor, sponsorById(card)!), (order) =>
-                                sendChecked(state, actor, sponsorMove(m, { card, from, ...(order.length ? { order } : {}) }), () => {
+                            stageOrSend(actor, card, sponsorPlayItems(state, actor, sponsorById(card)!), (first) =>
+                                sendChecked(state, actor, sponsorMove(m, { card, from, ...(first ? { first } : {}) }), () => {
                                     clearStage();
                                     if (m.kind === "sponsors") clearAct();
                                 }),
@@ -219,8 +219,8 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                         onClick: () => {
                             if (c.building) startSponsorPlace(actor, card, "hand", UNIQUE_BUILDING_OF[card], 0, { id: m.decision, kind: "sponsorForMoney" }, state);
                             else
-                                stageOrSend(actor, card, sponsorPlayItems(state, actor, sponsorById(card)!), (order) =>
-                                    sendChecked(state, actor, { t: "decide", id: m.decision, choice: { kind: "sponsorForMoney", play: { card, from: "hand", ...(order.length ? { order } : {}) } } }, clearStage),
+                                stageOrSend(actor, card, sponsorPlayItems(state, actor, sponsorById(card)!), (first) =>
+                                    sendChecked(state, actor, { t: "decide", id: m.decision, choice: { kind: "sponsorForMoney", play: { card, from: "hand", ...(first ? { first } : {}) } } }, clearStage),
                                 );
                         },
                     };

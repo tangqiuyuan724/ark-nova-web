@@ -36,8 +36,8 @@ const go = (s: GameState, seat: Seat, move: Move) => {
 };
 
 describe("地图数据", () => {
-    it("A、0、1~8 都能选（5~8 是 M5-7 加的）", () => {
-        expect(MAP_IDS).toEqual(["mA", "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]);
+    it("A、0、1~8、1a~8a 都能选（5~8 是 M5-7、替换版是 M5-8 加的）", () => {
+        expect(MAP_IDS).toEqual(["mA", "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m1a", "m2a", "m3a", "m4a", "m5a", "m6a", "m7a", "m8a"]);
     });
 
     for (const id of ["mA", "m0", "m1", "m2", "m3", "m4"]) {

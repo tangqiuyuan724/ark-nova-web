@@ -215,9 +215,15 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                                 <OkIcon r={r} />
                             </MapTool>
                         ),
+                        // 顺时针、逆时针两个（12-18 13:02），箭头和转的方向一致
                         nextPlannedRot(state, active, i) !== null && (
-                            <MapTool key="turn" r={r} label={`把${name}转一下`} onClick={() => rotatePlanned(state, i)}>
-                                <TurnIcon r={r} />
+                            <MapTool key="turn" r={r} label={`把${name}顺时针转一下`} onClick={() => rotatePlanned(state, i, 1)}>
+                                <TurnIcon r={r} dir={1} />
+                            </MapTool>
+                        ),
+                        nextPlannedRot(state, active, i) !== null && (
+                            <MapTool key="turn-ccw" r={r} label={`把${name}逆时针转一下`} onClick={() => rotatePlanned(state, i, -1)}>
+                                <TurnIcon r={r} dir={-1} />
                             </MapTool>
                         ),
                         <MapTool key="no" r={r} label={`不造${name}了`} onClick={() => unplan(i)} danger>
@@ -246,8 +252,13 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                                     </MapTool>
                                 ),
                                 nextSpotRot(state, spotted.mode) !== null && (
-                                    <MapTool key="turn" r={r} label={`把${name}转一下`} onClick={() => rotateSpot(state)}>
-                                        <TurnIcon r={r} />
+                                    <MapTool key="turn" r={r} label={`把${name}顺时针转一下`} onClick={() => rotateSpot(state, 1)}>
+                                        <TurnIcon r={r} dir={1} />
+                                    </MapTool>
+                                ),
+                                nextSpotRot(state, spotted.mode) !== null && (
+                                    <MapTool key="turn-ccw" r={r} label={`把${name}逆时针转一下`} onClick={() => rotateSpot(state, -1)}>
+                                        <TurnIcon r={r} dir={-1} />
                                     </MapTool>
                                 ),
                                 <MapTool key="no" r={r} label={`换个地方放${name}`} onClick={unspot} danger>
@@ -396,12 +407,32 @@ function ToolColumn({ map, hexes, tools }: { map: ZooMapData; hexes: readonly He
 }
 
 const OkIcon = ({ r }: { r: number }) => <path className="zt-tool-ico" d={`M ${-r * 0.4} ${r * 0.02} L ${-r * 0.12} ${r * 0.32} L ${r * 0.42} ${-r * 0.3}`} />;
-const TurnIcon = ({ r }: { r: number }) => (
-    <>
-        <path className="zt-tool-ico" d={`M ${-r * 0.42} ${-r * 0.18} A ${r * 0.45} ${r * 0.45} 0 1 1 ${-r * 0.3} ${r * 0.34}`} />
-        <path className="zt-tool-tip" d={`M ${-r * 0.7} ${-r * 0.42} L ${-r * 0.42} ${-r * 0.06} L ${-r * 0.08} ${-r * 0.32} Z`} />
-    </>
-);
+/**
+ * 转向图标：一段 3/4 圆弧，箭头在弧的末端，顺着转的方向（12-18 13:02）。
+ * dir = 1 顺时针（屏幕上 y 朝下，角度变大就是顺时针），-1 逆时针（左右镜像）
+ */
+const TurnIcon = ({ r, dir }: { r: number; dir: 1 | -1 }) => {
+    const R = r * 0.4;
+    const deg = Math.PI / 180;
+    const a0 = 150 * deg;
+    const a1 = a0 + 270 * deg;
+    // 逆时针：x 取反（左右镜像），圆弧的绕向也跟着反过来（sweep 0）。不用 transform，CSS 会盖掉它
+    const p = (a: number) => [dir * R * Math.cos(a), R * Math.sin(a)] as const;
+    const [sx, sy] = p(a0);
+    const [ex, ey] = p(a1);
+    // 箭头：顺着切线往前一点是尖，两边沿半径方向张开
+    const [tx, ty] = [dir * -Math.sin(a1), Math.cos(a1)];
+    const [nx, ny] = [dir * Math.cos(a1), Math.sin(a1)];
+    const tip = [ex + tx * r * 0.26, ey + ty * r * 0.26];
+    const b1 = [ex - tx * r * 0.04 + nx * r * 0.2, ey - ty * r * 0.04 + ny * r * 0.2];
+    const b2 = [ex - tx * r * 0.04 - nx * r * 0.2, ey - ty * r * 0.04 - ny * r * 0.2];
+    return (
+        <>
+            <path className="zt-tool-ico" d={`M ${sx} ${sy} A ${R} ${R} 0 1 ${dir === 1 ? 1 : 0} ${ex} ${ey}`} />
+            <path className="zt-tool-tip" d={`M ${tip[0]} ${tip[1]} L ${b1[0]} ${b1[1]} L ${b2[0]} ${b2[1]} Z`} />
+        </>
+    );
+};
 const NoIcon = ({ r }: { r: number }) => <path className="zt-tool-ico" d={`M ${-r * 0.36} ${-r * 0.36} L ${r * 0.36} ${r * 0.36} M ${r * 0.36} ${-r * 0.36} L ${-r * 0.36} ${r * 0.36}`} />;
 
 function MapTool({
