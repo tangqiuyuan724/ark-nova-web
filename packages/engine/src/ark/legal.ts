@@ -235,15 +235,19 @@ export function singleBuildOptions(state: GameState, seat: Seat): BuildSpec[] {
  * 行动阶段是轮到的人，再加上有待决定的别人（排在前面，随机电脑先替他们答掉）
  */
 export function seatsToAct(state: GameState): Seat[] {
-    const withPending = [...new Set(state.pending.map((d) => d.seat))];
-    if (state.phase === "setup") return withPending;
-    if (state.phase === "break" || state.phase === "finalScoring") return withPending;
+    if (state.phase === "setup") return [...new Set(state.pending.map((d) => d.seat))];
+    // 有待决定、但每个都要等别的先做（比如"再做一个行动"要等被偷的人选给钱还是给牌）的人，这会儿没事可做，不算（12-18 14:13：
+    // 原来也算进去，服务器的电脑轮到他时没有能走的指令就停了，CI 的随机对局卡在第 51 步）
+    const answerable = [...new Set(state.pending.filter((d) => decisionWait(state, d) === null).map((d) => d.seat))];
+    if (state.phase === "break" || state.phase === "finalScoring") return answerable;
     if (state.phase === "actions" && state.turn !== null) {
-        const others = withPending.filter((s) => s !== state.turn);
+        const turn = state.turn;
+        const others = answerable.filter((s) => s !== turn);
+        if (state.pending.some((d) => d.seat === turn)) return answerable.includes(turn) ? [...others, turn] : others;
         // 轮到的人做完了、只等别人弃终局计分卡：这会儿他没事可做（12-17 22:13）
         // 只算"等别人"；毒液付不起（M4-5）还是他：要撤销换一个行动
-        const idle = state.acted && !withPending.includes(state.turn) && validateEndTurn(state, state.turn) === "decision-pending";
-        return idle ? others : [...others, state.turn];
+        const idle = state.acted && validateEndTurn(state, turn) === "decision-pending";
+        return idle ? others : [...others, turn];
     }
     return [];
 }

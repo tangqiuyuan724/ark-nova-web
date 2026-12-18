@@ -719,7 +719,8 @@ export class GameRoom extends Room<{ state: RoomMeta }> {
         this.botTimer?.clear();
         this.botTimer = null;
         if (!this.game || this.game.phase === "ended") return;
-        const seat = [...this.state.acting].find((s) => this.botKeyAt(s) !== undefined);
+        // 轮到好几个电脑时挑一个真有指令能走的（12-18 14:13：挑到没指令的那个就停了，别的电脑也不走）
+        const seat = [...this.state.acting].find((s) => this.botKeyAt(s) !== undefined && getLegalMoves(toPlayerView(this.game!, s), s).length > 0);
         if (seat === undefined) return;
         const delay = GameRoom.botDelayMs ?? BOT_DELAY[this.state.botSpeed as BotSpeed] ?? BOT_DELAY.normal;
         this.botTimer = this.clock.setTimeout(() => this.botMove(seat), delay);
