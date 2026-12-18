@@ -57,32 +57,11 @@ npm run build -w apps/frontend
 step "部署前先备份存档（服务器上留一份，再传到 OSS）"
 backup_before_deploy
 
-# 贴图（50MB）不跟着每次部署传（12-17 19:13：从 GitHub 往国内服务器传很慢，一次要 20 多分钟）。
-# 放在服务器的 $ARK_ROOT/shared/img，每个版本的 web/img 指过去。贴图有变化（git 里那个文件夹的指纹变了）才传一次
-step "贴图：和服务器上的一样就不传"
-img_tree=$(git rev-parse HEAD:apps/frontend/public/img)
-remote_tree=$(remote "cat $ARK_ROOT/shared/img/.tree 2>/dev/null" || true)
-if [ "$img_tree" = "$remote_tree" ]; then
-    echo "没变，不传"
-else
-    if [ -n "${GITHUB_ACTIONS:-}" ]; then
-        echo "贴图变了，要传 50MB。从 GitHub 传到国内很慢（可能 20 多分钟）；下次贴图有变化时，先在 Mac 上跑一次 deploy.sh 会快很多"
-    else
-        echo "贴图变了，传一次（50MB）"
-    fi
-    # 先传到 img.new，传完再换上，换的那一下网页上的贴图不会缺
-    git archive --format=tar HEAD:apps/frontend/public/img | remote "set -e
-        mkdir -p $ARK_ROOT/shared
-        rm -rf $ARK_ROOT/shared/img.new $ARK_ROOT/shared/img.old
-        mkdir $ARK_ROOT/shared/img.new
-        tar -x -C $ARK_ROOT/shared/img.new
-        echo $img_tree > $ARK_ROOT/shared/img.new/.tree
-        chmod -R a+rX $ARK_ROOT/shared
-        if [ -d $ARK_ROOT/shared/img ]; then mv $ARK_ROOT/shared/img $ARK_ROOT/shared/img.old; fi
-        mv $ARK_ROOT/shared/img.new $ARK_ROOT/shared/img
-        rm -rf $ARK_ROOT/shared/img.old"
-    echo "传好了"
-fi
+# 贴图（50MB）不跟着每次部署传（12-17 19:13：从 GitHub 往国内服务器传很慢）。没变不传，变了只传变了的那几个（12-18 22:09），见 sync-images.sh
+step "贴图：只传有变化的"
+# shellcheck source=sync-images.sh
+source "$DEPLOY_DIR/sync-images.sh"
+sync_images
 
 step "上传代码和网页 → $ARK_ROOT/releases/$release"
 remote "mkdir -p $ARK_ROOT/releases/$release/web"
