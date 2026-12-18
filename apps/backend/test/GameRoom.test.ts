@@ -175,6 +175,31 @@ describe("GameRoom", () => {
         expect(store.load(choose.room.roomId)!.options).toEqual({ playerCount: 2, chooseMaps: true });
     });
 
+    it("海洋世界、变体行动卡（M7-6）：写进存档；轮抽三轮在服务器上走得通，别人手上的变体看不到，抽完排留牌", async () => {
+        const { room, clients: [alice, bob] } = await roomWith("Va", "Vb");
+        const ra = record(alice);
+        const rb = record(bob);
+        await alice.request("start", { marine: true, variantCards: true, randomMaps: true });
+        expect(store.load(room.roomId)!.options).toEqual({ playerCount: 2, marine: true, variantCards: true, randomMaps: true });
+        await until(() => ra.latest.snap !== null && rb.latest.snap !== null, "开局的局面");
+        for (let round = 1; round <= 3; round++) {
+            for (const [c, r] of [[alice, ra], [bob, rb]] as const) {
+                await until(() => r.latest.snap!.state.version === room.state.version, `第 ${round} 轮的局面`);
+                const snap = r.latest.snap!;
+                const mine = snap.state.pending.find((x) => x.seat === snap.you && x.kind === "draftPick")!;
+                const other = snap.state.pending.find((x) => x.seat !== snap.you && x.kind === "draftPick");
+                if (other !== undefined && other.kind === "draftPick") expect(other.options.every((x) => x === "?")).toBe(true);
+                const move = getLegalMoves(snap.state, snap.you!)[0];
+                expect(move).toMatchObject({ t: "decide", id: mine.id, choice: { kind: "draftPick" } });
+                await c.request("move", { move, version: room.state.version });
+            }
+        }
+        const full = fullOf(room);
+        expect(full.draft).toBeUndefined();
+        expect(full.pending.every((d) => d.kind === "keepCards")).toBe(true);
+        for (const p of full.players) expect(p.actionSlots.filter((x) => x.variant !== undefined)).toHaveLength(2);
+    });
+
     it("大家同时留牌：照着同一个版本号交，谁先谁后都收；同一个人照着旧版本点第二下就退回", async () => {
         const { room, clients: [alice, bob] } = await roomWith("Ka", "Kb");
         const ra = record(alice);

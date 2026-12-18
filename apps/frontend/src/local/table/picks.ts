@@ -279,7 +279,10 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                 const badge = d.keyword === "MARK" ? "标示" : "弃掉";
                 const pick = (option: string): CardPick | null => {
                     if (!d.options.includes(option)) return null;
-                    return { ready: true, badge, onClick: () => void send(actor, abilityMove(m, { kind: "marine", option })) };
+                    // 排着的时候那一格可能已经被拿走了（M7-6）：引擎说不行就不让点
+                    const move = abilityMove(m, { kind: "marine", option });
+                    if (validateMove(state, actor, move) !== null) return null;
+                    return { ready: true, badge, onClick: () => void send(actor, move) };
                 };
                 return { display: (i) => pick(`slot:${i}`), hand: (card) => pick(`card:${card}`) };
             }

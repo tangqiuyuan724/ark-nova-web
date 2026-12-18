@@ -21,6 +21,16 @@ export function setSymbiosisRunner(f: typeof runBorrowed) {
 /** 能不能选 null（不做了 / 到此为止）：滑翔"拿什么"那一步每个图标都要拿一样，不能停 */
 const canStop = (d: MarineDecision) => !(d.keyword === "GLIDE" && d.step === "reward") && d.keyword !== "EXPEDITION";
 
+/**
+ * 现在还能选的（M7-6 随机局查出来的）：排决定时记下的选项，答之前可能已经变了——
+ * 比如鲨鱼攻击排着的时候先答了别的、从展示区拿走了那一格（空格还在选项里，弃了一张不存在的牌）；钱、X 标记、手牌也一样。
+ * 所以答的时候和现在的局面再对一遍；一个都不剩了就只能"到此为止"
+ */
+function liveOptions(state: GameState, seat: Seat, d: MarineDecision): string[] {
+    const now = new Set(marineOptions(state, seat, d.keyword, d.step, d.card));
+    return d.options.filter((o) => now.has(o));
+}
+
 /** 再排一次同样的（还有能选的才排）；返回排了没有 */
 function again(state: GameState, seat: Seat, d: MarineDecision, patch: Partial<MarineDecision>): boolean {
     const next = { ...d, ...patch };
@@ -38,10 +48,11 @@ function finishShark(state: GameState, seat: Seat, d: MarineDecision, acc: numbe
 
 export const marine: AbilityDecisionHandler<"marine"> = {
     kind: "marine",
-    validate(_state, _seat, d, choice) {
+    validate(state, seat, d, choice) {
         if (choice.kind !== "marine") return "wrong-choice";
-        if (choice.option === null) return canStop(d) ? null : "wrong-choice";
-        return d.options.includes(choice.option) ? null : "wrong-choice";
+        const live = liveOptions(state, seat, d);
+        if (choice.option === null) return canStop(d) || live.length === 0 ? null : "wrong-choice";
+        return live.includes(choice.option) ? null : "wrong-choice";
     },
     apply(state, seat, d, choice, events) {
         if (choice.kind !== "marine") return;
@@ -134,6 +145,13 @@ export const marine: AbilityDecisionHandler<"marine"> = {
                 p.sponsors = p.sponsors.filter((c) => c !== card);
                 if (p.sponsorTokens) delete p.sponsorTokens[card];
                 state.board.discard.push(card);
+                // 压在它下面的牌（澳洲专家的育儿袋）一起进弃牌堆；记下派走了哪张（M7-6：派走综合研究员以后，盖在岩石、水上的建筑照样留着）
+                const under = p.sponsorUnder?.[card];
+                if (under !== undefined) {
+                    state.board.discard.push(...under);
+                    delete p.sponsorUnder![card];
+                }
+                (p.sentAway ??= []).push(card);
                 events.push({ type: "sponsorSentAway", seat, card, by: d.card });
                 gainConservation(state, seat, 1, why, events);
                 return;
@@ -167,9 +185,10 @@ export const marine: AbilityDecisionHandler<"marine"> = {
             }
         }
     },
-    choices(_state, _seat, d) {
-        const out: DecisionChoice[] = d.options.map((option) => ({ kind: "marine", option }));
-        if (canStop(d)) out.push({ kind: "marine", option: null });
+    choices(state, seat, d) {
+        const live = liveOptions(state, seat, d);
+        const out: DecisionChoice[] = live.map((option) => ({ kind: "marine", option }));
+        if (canStop(d) || live.length === 0) out.push({ kind: "marine", option: null });
         return out;
     },
 };

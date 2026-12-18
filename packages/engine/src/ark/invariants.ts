@@ -61,7 +61,8 @@ export function checkInvariants(state: GameState): string[] {
         const covered = p.buildings.flatMap((bl) => bl.hexes);
         if (new Set(covered).size !== covered.length) problems.push(`${who} 有建筑叠在一起`);
         // 综合研究员（219，M5-3）能盖岩石、水；海底隧道（279，M7-3）就放在水上
-        const anyTerrain = p.sponsors.includes("219");
+        // 派走了综合研究员（M7-6）：原来盖在岩石、水上的照样留着
+        const anyTerrain = p.sponsors.includes("219") || (p.sentAway ?? []).includes("219");
         const onLand = p.buildings.filter((bl) => !BUILDINGS[bl.type].onWater).flatMap((bl) => bl.hexes);
         const onWater = p.buildings.filter((bl) => BUILDINGS[bl.type].onWater).flatMap((bl) => bl.hexes);
         if (onLand.some((h) => map.get(h) === undefined || map.get(h)!.feature !== undefined || (!anyTerrain && map.get(h)!.terrain !== "land"))) problems.push(`${who} 有建筑盖在地图外、岩石或水上`);

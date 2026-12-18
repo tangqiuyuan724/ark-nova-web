@@ -18,6 +18,7 @@ import {
     type Move,
     type PlayerCount,
     type Seat,
+    type SetupOptions,
 } from "../src/ark/index.js";
 import { LONG_TESTS, seeded, started } from "./helpers.js";
 
@@ -58,9 +59,9 @@ describe("撤销的规矩", () => {
 });
 
 /** 随机打一局，每一步对每个该做事的人调 check(局面, 座位) */
-function randomGame(n: PlayerCount, seed: string, check: (s: GameState, seat: Seat) => void, maxSteps = 2000) {
+function randomGame(n: PlayerCount, seed: string, check: (s: GameState, seat: Seat) => void, maxSteps = 2000, opts: Omit<SetupOptions, "playerCount"> = {}) {
     const random = seeded(seed.length * 7919 + n);
-    let s = createGame({ playerCount: n }, seed);
+    let s = createGame({ playerCount: n, ...opts }, seed);
     for (let step = 0; step < maxSteps && s.phase !== "ended"; step++) {
         const seats = seatsToAct(s);
         for (const seat of seats) check(s, seat);
@@ -80,9 +81,12 @@ describe("前端只有自己的视图时，算出来的和完整局面一样", (
         [3, "view-b"],
         [4, "view-c"],
     ];
-    const games = LONG_TESTS ? all : all.slice(1, 2);
-    for (const [n, seed] of games) {
-        it(`${n} 人局随机打完一局，每一步都对得上`, () => {
+    // M7-6：开着海洋世界、变体行动卡、随机地图也一样（新大学翻牌、轮抽、标示这些都要在视图上算得对）
+    type Game = [PlayerCount, string, Omit<SetupOptions, "playerCount">];
+    const marine: Game = [2, "view-marine-a", { marine: true, variantCards: true, randomMaps: true }];
+    const games: Game[] = [...(LONG_TESTS ? all : all.slice(1, 2)).map(([n, seed]): Game => [n, seed, {}]), marine, ...(LONG_TESTS ? [[4, "view-marine-c", marine[2]] as Game] : [])];
+    for (const [n, seed, opts] of games) {
+        it(`${n} 人局随机打完一局，每一步都对得上${opts.marine ? "（海洋世界 + 变体行动卡）" : ""}`, () => {
             let checked = 0;
             const end = randomGame(n, seed, (s, seat) => {
                 const view = toPlayerView(s, seat);
@@ -93,7 +97,7 @@ describe("前端只有自己的视图时，算出来的和完整局面一样", (
                     expect(validateMove(view, seat, m), `第 ${s.version} 步，座位 ${seat}：${JSON.stringify(m)}`).toBeNull();
                     checked++;
                 }
-            });
+            }, opts.marine ? 4000 : 2000, opts);
             expect(end.phase).toBe("ended");
             expect(checked).toBeGreaterThan(100);
         }, 120_000);

@@ -248,6 +248,8 @@ export interface PlayerState {
     sponsorTokens?: Record<CardId, number>;
     /** 压在赞助商牌下面的手牌（M5-2：澳洲专家的育儿袋），和动物下面压的一样没有作用 */
     sponsorUnder?: Record<CardId, CardId[]>;
+    /** 派遣走的人物赞助商（海洋科考队 270，M7-6）：综合研究员（219）派走了，原来盖在岩石、水上的建筑还在 */
+    sentAway?: CardId[];
     /** 世界动物园协会特别任务（227）标了哪种（M5-3） */
     wazaSize?: "small" | "large";
     /** 拿了留着以后用的奖励板块（海洋世界，M7-4） */
