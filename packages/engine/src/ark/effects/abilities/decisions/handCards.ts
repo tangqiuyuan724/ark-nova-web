@@ -2,6 +2,7 @@
 import { combinations } from "../../../combinations.js";
 import { gainAppeal, gainMoney } from "../../../resources.js";
 import type { CardId, GameState, Seat } from "../../../types.js";
+import { MAP_SOURCE_CARD } from "../../../bonuses.js";
 import { POUCH_APPEAL } from "../pouch.js";
 import { SELL_PRICE } from "../sunBathing.js";
 import { abilityWhy } from "../types.js";
@@ -42,7 +43,8 @@ export const tuckCards: AbilityDecisionHandler<"tuckCards"> = {
     validate(state, seat, d, choice) {
         if (choice.kind !== "tuckCards") return "wrong-choice";
         const p = state.players[seat];
-        if (choice.cards.length > 0 && !p.animals.some((a) => a.card === d.card) && !p.sponsors.includes(d.card)) return "wrong-choice";
+        // 压在动物、赞助商（澳洲专家）下面，或者地图下面（地图 7 左边的育儿袋 2，M5-7）
+        if (choice.cards.length > 0 && d.card !== MAP_SOURCE_CARD && !p.animals.some((a) => a.card === d.card) && !p.sponsors.includes(d.card)) return "wrong-choice";
         return checkCards(choice.cards, state.players[seat].hand, 0, d.max, "not-in-hand");
     },
     apply(state, seat, d, choice, events) {
@@ -51,7 +53,7 @@ export const tuckCards: AbilityDecisionHandler<"tuckCards"> = {
         const p = state.players[seat];
         const animal = p.animals.find((a) => a.card === d.card);
         if (animal) animal.under = [...(animal.under ?? []), ...choice.cards];
-        else (p.sponsorUnder ??= {})[d.card] = [...(p.sponsorUnder?.[d.card] ?? []), ...choice.cards]; // 澳洲专家（M5-2）
+        else (p.sponsorUnder ??= {})[d.card] = [...(p.sponsorUnder?.[d.card] ?? []), ...choice.cards]; // 澳洲专家（M5-2）；地图下面的记在 "map" 名下
         events.push({ type: "tuckedCards", seat, card: d.card, cards: [...choice.cards], privateTo: seat });
         gainAppeal(state, seat, POUCH_APPEAL * choice.cards.length, abilityWhy(d), events);
     },

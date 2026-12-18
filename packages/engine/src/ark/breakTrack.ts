@@ -20,6 +20,7 @@ import { neighbors } from "./hex.js";
 import { queueManual } from "./manual.js";
 import { gainMoney, gainXTokens } from "./resources.js";
 import { appealIncome } from "./tracks.js";
+import { mapIncome } from "./mapAbilities.js";
 import type { CardId, GameEvent, GameState, PlayerState, Seat } from "./types.js";
 
 /** 推休息标记 steps 格。已经在终点（这一轮已经有人叫了休息）就不动 */
@@ -122,8 +123,9 @@ function runIncomeStage(state: GameState, events: GameEvent[]) {
         const p = state.players[seat];
         const appeal = appealIncome(p.appeal);
         const kiosks = kioskIncome(p);
-        events.push({ type: "income", seat, appeal, kiosks });
-        gainMoney(state, seat, appeal + kiosks, "休息收入", events);
+        const map = mapIncome(p);
+        events.push({ type: "income", seat, appeal, kiosks, ...(map > 0 ? { map } : {}) });
+        gainMoney(state, seat, appeal + kiosks + map, "休息收入", events);
         // 地图左边拿走了标记的紫色格子，再拿一次
         const left = zooMap(p.map).leftSide;
         for (const i of [...p.leftTaken].sort((x, y) => x - y)) {

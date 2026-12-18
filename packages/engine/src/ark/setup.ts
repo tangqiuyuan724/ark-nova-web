@@ -36,8 +36,8 @@ export function dealStartingHands(state: GameState) {
     }
 }
 
-/** 随机发地图的池子：进阶地图（地图 A、0 是新手用的，不发）。M5-7、M5-8 再加 5~8、1a~8a */
-export const RANDOM_MAP_POOL: readonly string[] = ["m1", "m2", "m3", "m4"];
+/** 随机发地图的池子：进阶地图（地图 A、0 是新手用的，不发）。M5-8 再加 1a~8a */
+export const RANDOM_MAP_POOL: readonly string[] = ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"];
 
 /** 每人一张，不重复；池子不够了再从头洗一遍接着发 */
 function dealRandomMaps(n: number, rng: number): [string[], number] {

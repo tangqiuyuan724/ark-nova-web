@@ -322,7 +322,7 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "finalScoringDiscarded":
             return `${who(e.seat)}弃了${e.card === HIDDEN ? "一张终局计分卡" : `终局计分卡「${finalScoringName(e.card)}」`}`;
         case "income":
-            return `${who(e.seat)}的收入：吸引力 ${e.appeal} 元${e.kiosks > 0 ? `，贩售亭 ${e.kiosks} 元` : ""}`;
+            return `${who(e.seat)}的收入：吸引力 ${e.appeal} 元${e.kiosks > 0 ? `，贩售亭 ${e.kiosks} 元` : ""}${e.map ? `，地图 ${e.map} 元` : ""}`;
         case "breakStage":
             return e.stage === "done" ? "休息结束" : null;
         case "break":

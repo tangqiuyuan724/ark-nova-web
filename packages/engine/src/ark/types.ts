@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 23;
+export const CONTRACT_VERSION = 24;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -910,7 +910,8 @@ export type GameEvent =
     /** 弃了一张终局计分卡：只有本人看得到是哪张 */
     | { type: "finalScoringDiscarded"; seat: Seat; card: FinalScoringId; privateTo: Seat }
     /** 休息收入：吸引力那份、贩售亭那份 */
-    | { type: "income"; seat: Seat; appeal: number; kiosks: number }
+    /** map：地图带来的收入（主题餐厅、冰淇淋甜品店，M5-7），没有就不写 */
+    | { type: "income"; seat: Seat; appeal: number; kiosks: number; map?: number }
     /** 休息进到下一步 / 结束 */
     | { type: "breakStage"; stage: "discard" | "income" | "done" }
     /** 休息。displayDiscarded：展示区第 1、2 格弃掉的牌（本来就翻开着，大家都看过） */

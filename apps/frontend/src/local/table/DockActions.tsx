@@ -37,7 +37,9 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
     const toolkit = useAct((s) => s.mode?.kind === "toolkit" || (s.mode?.kind === "ability" && s.mode.dkind === "takeBaseProject"));
     // 放建筑时（赞助商牌带的建筑也是）行动面板先收起来，只看放建筑的小窗
     const placing = usePlacingFor(me, actor);
-    const doing = useActingFor(me, actor) && !toolkit && !placing;
+    // 选地图（M5-6-4）：地图、"用这张地图"都在上面那排里，行动面板没东西，不显示（12-18 12:08）
+    const choosingMap = useAct((x) => x.mode?.kind === "decide" && x.mode.dkind === "chooseMap");
+    const doing = useActingFor(me, actor) && !toolkit && !placing && !choosingMap;
     const focused = useFocused(state, actor);
     const skip = boardPickSkip(state, actor, focused?.id ?? null);
     // 好几个待决定：一排按钮挑先做哪个（12-17 21:49）

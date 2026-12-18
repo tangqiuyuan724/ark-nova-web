@@ -23,6 +23,7 @@ import { clone } from "./clone.js";
 import { combinations } from "./combinations.js";
 import { ACTION_TYPES, ANIMALS_II_REPUTATION_MIN, MAX_X_TOKENS } from "./constants.js";
 import { projectById, sponsorById } from "./content/index.js";
+import { sponsorLevel } from "./mapAbilities.js";
 import { zooMap } from "./content/maps/index.js";
 import { decisionWait, freeEnclosureOptions, pilferOptions, moveInBuilding, partnerZooOptions, takeableSlots, universityOptions } from "./decide.js";
 import { abilityDecisionChoices, isAbilityDecision } from "./effects/abilities/index.js";
@@ -122,7 +123,7 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                 }
                 case "sponsorForMoney": {
                     const p = state.players[seat];
-                    const plays = sponsorPlayOptions(state, seat, Number.MAX_SAFE_INTEGER).filter((x) => x.from === "hand" && p.money >= sponsorById(x.card)!.strength);
+                    const plays = sponsorPlayOptions(state, seat, Number.MAX_SAFE_INTEGER).filter((x) => x.from === "hand" && p.money >= sponsorLevel(p, x.card));
                     return [null, ...plays].map((play) => ({ t: "decide", id: d.id, choice: { kind: "sponsorForMoney", play } }));
                 }
                 case "discardFinalScoring":

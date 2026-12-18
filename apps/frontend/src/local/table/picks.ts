@@ -11,6 +11,7 @@ import {
     projectById,
     reputationRange,
     sponsorById,
+    sponsorLevel,
     sponsorPlayItems,
     UNIQUE_BUILDING_OF,
     validateMove,
@@ -211,7 +212,7 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                 hand: (card) => {
                     const c = choices.find((x) => x.card === card);
                     if (!c) return null;
-                    const level = sponsorById(card)!.strength;
+                    const level = sponsorLevel(state.players[actor], card);
                     return {
                         ready: true,
                         badge: `付 ${level} 元`,

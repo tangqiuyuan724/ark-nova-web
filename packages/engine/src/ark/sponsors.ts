@@ -19,6 +19,7 @@ import { checkOrder, inOrder } from "./order.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
 import type { GameEvent, GameState, RuleError, Seat, SponsorPlay } from "./types.js";
 import { validatePlacement } from "./zoo.js";
+import { sponsorLevel } from "./mapAbilities.js";
 
 /**
  * 卡面左边"声望"条件的数字（至少这么多声望）。E神的数据里没有这个数，是对着卡面读的
@@ -50,7 +51,7 @@ export function applySponsors(state: GameState, seat: Seat, x: number, play?: Sp
         gainMoney(state, seat, money, "赞助商：推休息标记", events);
     } else {
         playSponsor(state, seat, play!, events);
-        const budget = strength + 1 - sponsorById(play!.card)!.strength;
+        const budget = strength + 1 - sponsorLevel(state.players[seat], play!.card);
         if (upgraded && budget > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playSponsor", budget });
     }
     endMainAction(state, seat, "sponsors");
@@ -90,7 +91,7 @@ export function validateSponsorPlay(state: GameState, seat: Seat, play: SponsorP
         if (state.board.display[play.from] !== play.card) return "empty-slot";
         if (p.money < play.from + 1) return "not-enough-money";
     }
-    if (card.strength > budget) return "level-too-high";
+    if (sponsorLevel(p, play.card) > budget) return "level-too-high";
     if (!meetsSponsorConditions(state, seat, card, sponsorsUpgraded)) return "condition-not-met";
     if (checkOrder(play.order, sponsorPlayItems(state, seat, card)) !== null) return "wrong-choice";
 

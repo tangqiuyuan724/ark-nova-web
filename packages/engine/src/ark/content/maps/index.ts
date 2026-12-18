@@ -1,10 +1,14 @@
-// 地图的格子数据：地图 A、0、1~4（M5-6），其余地图 M5-7、M5-8 加。
+// 地图的格子数据：地图 A、0、1~4（M5-6）、5~8（M5-7），替换版 M5-8 加。
 import mapAJson from "./mapA.json";
 import map0Json from "./map0.json";
 import map1Json from "./map1.json";
 import map2Json from "./map2.json";
 import map3Json from "./map3.json";
 import map4Json from "./map4.json";
+import map5Json from "./map5.json";
+import map6Json from "./map6.json";
+import map7Json from "./map7.json";
+import map8Json from "./map8.json";
 import type { BuildingType } from "../../buildings.js";
 
 export type Terrain = "land" | "rock" | "water";
@@ -37,6 +41,10 @@ export const MAP_BONUSES = [
     "multiplier", // ×2：放一个乘数标记到一张行动卡上
     "sponsorByLevel", // 「X 叠在 @ 上」：可以付这张赞助商等级那么多钱打 1 张赞助商（照样要满足条件）
     "extraAction", // 「↻ 行动卡」：再做一个行动
+    // M5-7 地图 5~8 左边新出现的（12-18 你确认的）
+    "specialEnclosure", // 爬行馆 / 鸟禽馆：免费造其中一个，建造没升级也行（地图 5）
+    "clever2", // 「2x 1←」：机灵做两次（地图 6）
+    "pouch2", // 育儿袋 2：最多 2 张手牌压到地图下面，每张 +2 吸引力（地图 7）
 ] as const;
 export type MapBonus = (typeof MAP_BONUSES)[number];
 
@@ -47,8 +55,8 @@ export interface MapHex {
     /** 要建造 II 才能盖 */
     buildII?: boolean;
     bonus?: MapBonus;
-    /** 地图上印的特殊建筑，不能盖：观测塔（地形算岩石）、户外营地（地形算水域）（12-18 你定的） */
-    feature?: "tower" | "camp";
+    /** 地图上印的特殊建筑，不能盖：观测塔、主题餐厅（地形算岩石）、户外营地（地形算水域）（12-18 你定的） */
+    feature?: "tower" | "camp" | "restaurant";
 }
 
 export interface ZooMapData {
@@ -72,6 +80,12 @@ export interface ZooMapData {
     workerSpaces: (MapBonus | null)[];
     /** 商业港口（地图 4）：画在地图外面，这几格上有建筑就算连上了（12-18 你定的：只有 (0,5)） */
     harbor?: string[];
+    /** 研究院（地图 6）：画在地图外面，这几格上有建筑就算连上了（12-18 你定的：只有 (0,5)） */
+    institute?: string[];
+    /** 冰淇淋甜品店（地图 7）：印着贩售亭图标的格子，都被盖住（任何建筑都算，12-18 你定的）以后收入每个贩售亭多 1 元 */
+    iceCream?: string[];
+    /** 好莱坞山（地图 8）：H 格。每盖一个翻牌库到第一张赞助商牌进手牌；都盖住以后打赞助商等级 −1 */
+    hollywood?: string[];
 }
 
 export const ZOO_MAPS: Record<string, ZooMapData> = {
@@ -81,6 +95,10 @@ export const ZOO_MAPS: Record<string, ZooMapData> = {
     m2: map2Json as ZooMapData,
     m3: map3Json as ZooMapData,
     m4: map4Json as ZooMapData,
+    m5: map5Json as ZooMapData,
+    m6: map6Json as ZooMapData,
+    m7: map7Json as ZooMapData,
+    m8: map8Json as ZooMapData,
 };
 
 /** 能选的地图，按这个顺序列在开局设置里 */

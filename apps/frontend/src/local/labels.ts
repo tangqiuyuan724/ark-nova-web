@@ -109,6 +109,9 @@ export const MAP_BONUS_LABEL: Record<MapBonus, string> = {
     multiplier: "放一个乘数标记",
     sponsorByLevel: "付等级的钱打 1 张赞助商",
     extraAction: "再做一个行动",
+    specialEnclosure: "免费造爬行馆或鸟禽馆",
+    clever2: "机灵两次",
+    pouch2: "育儿袋 2：最多 2 张手牌压到地图下面",
 };
 
 export const HOUSING_LABEL: Record<Housing, string> = {

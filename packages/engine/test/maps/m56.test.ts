@@ -36,8 +36,8 @@ const go = (s: GameState, seat: Seat, move: Move) => {
 };
 
 describe("地图数据", () => {
-    it("A、0、1~4 都能选", () => {
-        expect(MAP_IDS).toEqual(["mA", "m0", "m1", "m2", "m3", "m4"]);
+    it("A、0、1~8 都能选（5~8 是 M5-7 加的）", () => {
+        expect(MAP_IDS).toEqual(["mA", "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"]);
     });
 
     for (const id of ["mA", "m0", "m1", "m2", "m3", "m4"]) {

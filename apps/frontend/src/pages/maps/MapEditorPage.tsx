@@ -33,6 +33,9 @@ const BONUS_LABEL: Record<MapBonus, string> = {
     multiplier: "×2",
     sponsorByLevel: "X@",
     extraAction: "↻",
+    specialEnclosure: "爬/鸟",
+    clever2: "2×1←",
+    pouch2: "袋2",
 };
 const TERRAIN_NEXT: Record<Terrain, Terrain | null> = { land: "rock", rock: "water", water: null };
 /** 原图尺寸（地图图片都是 4038×2130） */

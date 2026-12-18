@@ -17,6 +17,7 @@ import type { MapBonus } from "./content/maps/index.js";
 import { beginMainAction, endMainAction, isUpgraded, validateMainAction } from "./turn.js";
 import type { BuildSpec, GameEvent, GameState, PlayerState, RuleError, Seat } from "./types.js";
 import { coveredHexes, isBorder, isMapFull, mapHexes, validatePlacement } from "./zoo.js";
+import { coverHollywood } from "./mapAbilities.js";
 
 export function validateBuild(state: GameState, seat: Seat, x: number, builds: BuildSpec[]): RuleError | null {
     const err = validateMainAction(state, seat, x, "build");
@@ -101,6 +102,8 @@ export function afterBuilding(state: GameState, seat: Seat, b: BuildSpec, events
             if (options.length > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "archaeologist", options });
         }
     }
+    // 好莱坞山（地图 8，M5-7）：盖住 H 格，翻牌库到第一张赞助商进手牌（不算放置奖励）
+    coverHollywood(state, seat, b.hexes, events);
     // 水文学家（241）/ 地质学家（242）：每盖 1 格挨着水域 / 岩石的格子 1 元（M5-3）
     for (const [card, terrain] of [["241", "water"], ["242", "rock"]] as const) {
         if (!owns(p, card)) continue;

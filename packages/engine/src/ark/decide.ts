@@ -17,6 +17,7 @@ import { CONSERVATION_TILE_MONEY } from "./tracks.js";
 import type { ContinentTag } from "./content/index.js";
 import { playSponsor, validateSponsorPlay } from "./sponsors.js";
 import { sponsorById } from "./content/index.js";
+import { sponsorLevel } from "./mapAbilities.js";
 import { finishCard, isUpgraded, placeMultiplier } from "./turn.js";
 export { placeMultiplier } from "./turn.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
@@ -84,7 +85,7 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             if (choice.play.from !== "hand") return "wrong-choice";
             const card = sponsorById(choice.play.card);
             if (card === undefined) return "not-a-sponsor";
-            if (p.money < card.strength) return "not-enough-money";
+            if (p.money < sponsorLevel(p, card.id)) return "not-enough-money";
             return validateSponsorPlay(state, seat, choice.play, isUpgraded(state, seat, "sponsors"), Number.MAX_SAFE_INTEGER);
         }
         case "discardFinalScoring":
@@ -205,7 +206,7 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     if (choice.kind === "discardCards") discardFromHand(state, seat, choice.cards, events);
     if (choice.kind === "playSponsor" && d.kind === "playSponsor" && choice.play !== null) {
         playSponsor(state, seat, choice.play, events);
-        const budget = d.budget - sponsorById(choice.play.card)!.strength;
+        const budget = d.budget - sponsorLevel(state.players[seat], choice.play.card);
         if (budget > 0) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, budget });
     }
     if (choice.kind === "moreAssociation" && d.kind === "moreAssociation") applyMoreAssociation(state, seat, d, choice, events);
@@ -233,8 +234,8 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     if (choice.kind === "takeUniversity" && choice.university !== null) gainUniversity(state, seat, choice.university, events);
     if (choice.kind === "takePartnerZoo" && choice.continent !== null) gainPartnerZoo(state, seat, choice.continent, events);
     if (choice.kind === "sponsorForMoney" && choice.play !== null) {
-        const level = sponsorById(choice.play.card)!.strength;
         const p = state.players[seat];
+        const level = sponsorLevel(p, choice.play.card);
         p.money -= level;
         // 霍加狓马厩（M5-2）：用掉牌上 1 个标记
         const token = d.kind === "sponsorForMoney" ? d.token : undefined;

@@ -22,6 +22,7 @@ import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
 import type { AnimalPlay, GameEvent, GameState, Housing, PlacedBuilding, PlayerState, RuleError, Seat } from "./types.js";
 import { adjacentTerrain, enclosureSize, touchesFeature, TOWER_APPEAL } from "./zoo.js";
+import { instituteConnected } from "./mapAbilities.js";
 import { conditionSkips, isLarge, isSmall, LARGE_ANIMAL_DISCOUNT, owns, SMALL_ANIMAL_DISCOUNT, wazaAllows } from "./effects/sponsors/rules.js";
 
 const CONTINENTS: readonly ContinentTag[] = ["africa", "americas", "asia", "australia", "europe"];
@@ -86,7 +87,8 @@ export function animalCost(p: PlayerState, card: AnimalCard, from: "hand" | numb
 
 /**
  * 打出条件（牌左边）：同一个图标写几次就要几个。
- * 世界动物园协会大型动物计划（263）：大型动物可以少 1 个条件（M5-3）；世界动物园协会特别任务（227）标了以后另一种不能打
+ * 世界动物园协会大型动物计划（263）：大型动物可以少 1 个条件（M5-3）；世界动物园协会特别任务（227）标了以后另一种不能打；
+ * 研究院（地图 6）连上以后再少 1 个（M5-7；岩石、水域写在饲养区要求里，不是条件，本来就不能少）
  */
 export function meetsConditions(state: GameState, seat: Seat, card: AnimalCard, animalsUpgraded: boolean): boolean {
     const p = state.players[seat];
@@ -105,7 +107,7 @@ export function meetsConditions(state: GameState, seat: Seat, card: AnimalCard, 
             missing += Math.max(0, n - iconCount(p, req as Tag));
         }
     }
-    return missing <= conditionSkips(p, card);
+    return missing <= conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0);
 }
 
 export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPlay, animalsUpgraded: boolean): RuleError | null {

@@ -1,5 +1,5 @@
 // 桌面上的几块：一排牌、打出的牌、别人的概况（紧凑版）。协会板 M2-4 起在 AssocBoard.tsx。
-import { animalById, appealIncome, handLimit, iconCount, kioskIncome, scoreSponsorEnd, SPONSOR_END_APPEAL, type GameState, type PlayerState, type Seat, type Tag } from "@ark/engine";
+import { animalById, appealIncome, handLimit, iconCount, kioskIncome, mapIncome, scoreSponsorEnd, SPONSOR_END_APPEAL, type GameState, type PlayerState, type Seat, type Tag } from "@ark/engine";
 
 import { playerColor } from "../colors";
 import type { Names } from "../describe";
@@ -124,7 +124,7 @@ export function PlayerMini({ view, names, focus, onPick, order }: { view: GameSt
                 const p = view.players[seat];
                 const on = seat === focus;
                 const turn = view.turn === seat;
-                const income = appealIncome(p.appeal) + kioskIncome(p);
+                const income = appealIncome(p.appeal) + kioskIncome(p) + mapIncome(p);
                 return (
                     <li key={seat}>
                         <button
@@ -142,7 +142,7 @@ export function PlayerMini({ view, names, focus, onPick, order }: { view: GameSt
                             </span>
                             <span className="pm-res">
                                 <Ico name="money" size={24} n={p.money} title="钱" />
-                                <span className="pm-inc" title={`休息时的收入：吸引力 ${appealIncome(p.appeal)} + 贩售亭 ${kioskIncome(p)}`}>
+                                <span className="pm-inc" title={`休息时的收入：吸引力 ${appealIncome(p.appeal)} + 贩售亭 ${kioskIncome(p)}${mapIncome(p) > 0 ? ` + 地图 ${mapIncome(p)}` : ""}`}>
                                     <Ico name="income" size={16} />
                                     <b className="lp-num">+{income}</b>
                                 </span>
