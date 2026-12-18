@@ -8,9 +8,9 @@ export function actionCardImg(type: ActionType, variant: number | undefined, upg
     return card ? `${encodeURI(card.image)}?v=2` : `/img/actions/base/zh/${type}_0_${upgraded ? 2 : 1}.webp`;
 }
 
-/** 变体卡右上角那个圆形小图标（从卡面上剪下来的，12-18 22:46）；基础卡是 null */
-export function variantBadgeImg(type: ActionType, variant: number | undefined): string | null {
-    return variant ? `/img/actions/badges/${type}_${variant}.webp` : null;
+/** 变体卡右上角那个圆形小图标（从卡面上剪下来的，12-18 22:46；II 面的不一样，12-18 23:10）；基础卡是 null */
+export function variantBadgeImg(type: ActionType, variant: number | undefined, upgraded = false): string | null {
+    return variant ? `/img/actions/badges/${type}_${variant}${upgraded ? "_ii" : ""}.webp` : null;
 }
 
 /** 变体卡的中文名（"动物减条件"）；基础卡是 null */

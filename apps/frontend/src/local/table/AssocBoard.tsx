@@ -164,10 +164,14 @@ export function AssocBoard({ view, names, hot, donors }: { view: GameState; name
                         const y = 8 * S + (H - 16 * S) * ((i + 0.5) / MARINE_COL_ORDER.length);
                         const here = b.universities.includes(u);
                         const taken = view.players.some((p) => p.universities.includes(u));
+                        // 重复协 II 能从供应堆再拿（别人、自己拿过的也行）：能点的不淡，亮的边框也不跟着淡（12-18 23:08）
+                        const h = hot?.uni?.(u);
                         return (
-                            <g key={u} opacity={taken ? 0.2 : here ? 1 : 0.55}>
-                                <UniTile u={u} x={x} y={y} w={MARINE_UNI_W} h={MARINE_UNI_H} />
-                                <HotShape shape="uni" x={x} y={y} w={MARINE_UNI_W} h={MARINE_UNI_H} hot={hot?.uni?.(u)} label={UNIVERSITY_LABEL[u]} />
+                            <g key={u}>
+                                <g opacity={h ? 1 : taken ? 0.2 : here ? 1 : 0.55}>
+                                    <UniTile u={u} x={x} y={y} w={MARINE_UNI_W} h={MARINE_UNI_H} />
+                                </g>
+                                <HotShape shape="uni" x={x} y={y} w={MARINE_UNI_W} h={MARINE_UNI_H} hot={h} label={UNIVERSITY_LABEL[u]} />
                             </g>
                         );
                     })}

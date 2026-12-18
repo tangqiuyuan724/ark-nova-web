@@ -165,7 +165,7 @@ export function PlayerMini({ view, names, focus, onPick, order }: { view: GameSt
                                 {p.actionSlots.map((c, i) => (
                                     <span key={c.type} className={`pm-act${c.upgraded ? " up" : ""}`} title={`强度 ${i + 1}：${variantName(c.type, c.variant) ?? ACTION_LABEL[c.type]} ${c.upgraded ? "II" : "I"}`}>
                                         <Ico name={ACTION_ICON[c.type]} size={20} />
-                                        <VariantBadge type={c.type} variant={c.variant} size={18} />
+                                        <VariantBadge type={c.type} variant={c.variant} upgraded={c.upgraded} size={18} />
                                         <b className="lp-num">{i + 1}</b>
                                         <CardTokens c={c} size={14} />
                                     </span>

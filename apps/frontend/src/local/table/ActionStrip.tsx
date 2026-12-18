@@ -39,7 +39,7 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                         aria-pressed={c.on === t}
                     >
                         <Ico name={ACTION_ICON[t]} size={24} />
-                        <VariantBadge type={t} variant={s.variant} size={22} />
+                        <VariantBadge type={t} variant={s.variant} upgraded={s.upgraded} size={22} />
                         <b className={`lp-num${c.boosted(t) ? " as-boost" : ""}`}>{c.strength(t)}</b>
                         <CardTokens c={s} />
                     </button>

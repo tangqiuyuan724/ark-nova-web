@@ -115,8 +115,8 @@ export function CardTokens({ c, size = 16 }: { c: { venom?: boolean; constrictio
 }
 
 /** 变体行动卡的圆形小图标（玩家卡片、底部行动栏，12-18 22:46）；基础卡不画 */
-export function VariantBadge({ type, variant, size = 20 }: { type: ActionType; variant?: number; size?: number }) {
-    const src = variantBadgeImg(type, variant);
+export function VariantBadge({ type, variant, upgraded, size = 20 }: { type: ActionType; variant?: number; upgraded?: boolean; size?: number }) {
+    const src = variantBadgeImg(type, variant, upgraded);
     if (src === null) return null;
     const name = variantName(type, variant) ?? "";
     return <img className="variant-badge" src={src} width={size} height={size} alt={name} title={name} />;
