@@ -41,6 +41,13 @@ export const UNIVERSITY_LABEL: Record<UniversityId, string> = {
     handLimit: "手牌上限 5 + 1 声望的大学",
     science2: "2 个科研图标的大学",
     science1reputation2: "1 个科研图标 + 2 声望的大学",
+    // 海洋世界的新大学（M7-4）
+    marinePredator: "新大学（食肉）",
+    marineHerbivore: "新大学（食草）",
+    marineBird: "新大学（鸟）",
+    marineReptile: "新大学（爬行）",
+    marinePrimate: "新大学（灵长）",
+    marineSeaAnimal: "新大学（海洋）",
 };
 
 export const BONUS_TILE_LABEL: Record<BonusTile, string> = {
@@ -53,6 +60,12 @@ export const BONUS_TILE_LABEL: Record<BonusTile, string> = {
     university: "拿一所大学",
     partnerZoo: "拿一个伙伴动物园",
     sponsorMoney: "付钱打赞助商",
+    adapt3: "适应 3：抽 3 张终局计分卡再弃 3 张",
+    posture3: "姿态 3：免费放 3 个贩售亭 / 休憩亭",
+    snapHand: "精选 1 张，手牌上限 +1",
+    ignore3: "打动物时最多少 3 个条件（留着用一次）",
+    baseIcon: "支持基础保护项目时当 1 个图标（留着用一次）",
+    overtime: "加班：收回 1 个协会工人（留着用一次）",
 };
 
 /** 奖励板块的图（public/img/project-bonuses/） */
@@ -66,6 +79,12 @@ export const BONUS_TILE_IMG: Record<BonusTile, string> = {
     university: "university",
     partnerZoo: "partner-zoo",
     sponsorMoney: "sponsor-money",
+    adapt3: "adaptation-3",
+    posture3: "posture-3",
+    snapHand: "snap-and-hand-limit-plus-1",
+    ignore3: "ignore-3-requirements",
+    baseIcon: "base-project-icon-plus-1",
+    overtime: "overtime",
 };
 
 /** 保护项目条件里的图标（项目牌的 tag） */
@@ -181,6 +200,7 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     moreAssociation: "接着做协会",
     conservation2: "保护点 2 格：升级行动卡或者唤醒工人",
     conservationTile: "保护点奖励：5 元或者一块奖励板块",
+    reputationTile: "声望 15 格：拿那块奖励板块，或者 +1 吸引力",
     placeMultiplier: "把倍数标记放在一张行动卡上",
     takeUniversity: "拿一所大学",
     takePartnerZoo: "拿一个伙伴动物园",

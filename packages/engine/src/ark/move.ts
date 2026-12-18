@@ -10,6 +10,7 @@ import { applyDecide, validateDecide } from "./decide.js";
 import { applyEndTurn, applyXTokenAction, validateEndTurn, validateXTokenAction, withBorrowed } from "./turn.js";
 import { decisionWait } from "./waits.js";
 import { settleMarks } from "./effects/abilities/marine.js";
+import { applyUseTile, validateUseTile } from "./marineBoard.js";
 import { applyHarbor, validateHarbor } from "./mapAbilities.js";
 import { isKeepDecision, type ActionType, type Applied, type CardId, type GameEvent, type GameState, type Move, type RuleError, type Seat } from "./types.js";
 
@@ -69,6 +70,8 @@ function validatePlain(state: GameState, seat: Seat, move: Move): RuleError | nu
             return validateXTokenAction(state, seat, move.card);
         case "harbor":
             return validateHarbor(state, seat, move.card);
+        case "tile":
+            return validateUseTile(state, seat, move);
         case "decide":
             return validateDecide(state, seat, move.id, move.choice);
         case "endTurn":
@@ -115,6 +118,9 @@ function applyPlain(state: GameState, seat: Seat, move: Move): GameEvent[] {
             break;
         case "harbor":
             events = applyHarbor(state, seat, move.card);
+            break;
+        case "tile":
+            events = applyUseTile(state, seat, move);
             break;
         case "decide":
             events = applyDecide(state, seat, move.id, move.choice);

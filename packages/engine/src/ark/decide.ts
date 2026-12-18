@@ -11,7 +11,7 @@ import { applyMoreAssociation, checkPartnerZoo, checkUniversity, gainPartnerZoo,
 import { activateWorker } from "./bonuses.js";
 import { continueBreak, runIncomeItem } from "./breakTrack.js";
 import { continueFinalScoring } from "./endGame.js";
-import { gainMoney, gainReputation } from "./resources.js";
+import { gainAppeal, gainMoney, gainReputation } from "./resources.js";
 import { takeBonusTile } from "./tiles.js";
 import { CONSERVATION_TILE_MONEY } from "./tracks.js";
 import type { ContinentTag } from "./content/index.js";
@@ -70,6 +70,9 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             if (choice.kind !== "conservationTile") return "wrong-choice";
             if (choice.tile === null) return null;
             return Number.isInteger(choice.tile) && choice.tile >= 0 && choice.tile < state.board.bonusTiles[d.space].length ? null : "wrong-choice";
+        case "reputationTile":
+            if (choice.kind !== "reputationTile") return "wrong-choice";
+            return !choice.take || state.board.reputationTile !== undefined ? null : "wrong-choice";
         case "placeMultiplier":
             if (choice.kind !== "placeMultiplier") return "wrong-choice";
             return p.actionSlots.some((a) => a.type === choice.card) ? null : "wrong-choice";
@@ -266,6 +269,15 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
             events.push({ type: "bonusTile", seat, tile, space: d.space });
             takeBonusTile(state, seat, tile, events);
         }
+    }
+    // 声望 15 格（海洋世界，M7-4）：拿那块奖励板块，或者 +1 吸引力
+    if (choice.kind === "reputationTile" && d.kind === "reputationTile") {
+        const tile = state.board.reputationTile;
+        if (choice.take && tile !== undefined) {
+            delete state.board.reputationTile;
+            events.push({ type: "bonusTile", seat, tile, space: 15 });
+            takeBonusTile(state, seat, tile, events);
+        } else gainAppeal(state, seat, 1, "声望已满 15", events);
     }
     if (choice.kind === "pilfer" && d.kind === "pilfer") applyPilfer(state, d.thief, seat, choice.give, abilityWhy(d.from), events);
     if (choice.kind === "placeMultiplier") placeMultiplier(state, seat, choice.card, "奖励板块", events);

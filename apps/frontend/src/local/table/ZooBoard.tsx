@@ -19,7 +19,8 @@ const PARTNER_ZOO_X = 2945;
 const PARTNER_ZOO_Y = [1530, 1220, 790, 475];
 // 大学空位（房子形阴影框）的中心，从地图图片上量的：宽 ~375、高 ~262、屋顶占 ~0.27
 const UNIVERSITY_X = 3427;
-const UNIVERSITY_Y = [1755, 1466, 1176];
+// 第 4 所（海洋世界的新大学，M7-4）地图上没有格子，接着往上放
+const UNIVERSITY_Y = [1755, 1466, 1176, 886];
 
 const CARD_W = 700;
 const CARD_H = (CARD_W * 410) / 295;

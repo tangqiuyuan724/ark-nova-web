@@ -50,5 +50,10 @@ export function gainReputation(state: GameState, seat: Seat, amount: number, why
     passReputation(state, seat, from, p.reputation, (bonus, w) => takeMapBonus(state, seat, bonus, w, events));
     // 到了 15 还多出来的改成吸引力；卡牌没升级、卡在 9 的，多出来的不要（规则书没说能存着）
     const extra = amount - got;
-    if (extra > 0 && cap === REPUTATION_MAX) gainAppeal(state, seat, extra, `${why}（声望已满 15）`, events);
+    if (extra > 0 && cap === REPUTATION_MAX) {
+        // 海洋世界（M7-4）：15 格上有奖励板块时，多出来的一点可以换成那块（排成决定，二选一）
+        const tile = state.board.reputationTile !== undefined && !state.pending.some((d) => d.seat === seat && d.kind === "reputationTile");
+        if (extra - (tile ? 1 : 0) > 0) gainAppeal(state, seat, extra - (tile ? 1 : 0), `${why}（声望已满 15）`, events);
+        if (tile) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "reputationTile" });
+    }
 }

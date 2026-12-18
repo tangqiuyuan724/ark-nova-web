@@ -10,7 +10,8 @@
 import { CONTINENT_TAGS, iconCount, UNIVERSITY_SCIENCE_ICONS } from "./icons.js";
 import { iconsPlayed } from "./effects/sponsors/index.js";
 import { owns, VETERINARIAN_PROJECT_STRENGTH, WILDCARD_SPONSORS } from "./effects/sponsors/rules.js";
-import { projectById } from "./content/index.js";
+import { animalById, projectById, sponsorById } from "./content/index.js";
+import { revealUntil } from "./mapAbilities.js";
 import { takeMapBonus } from "./bonuses.js";
 import { clone } from "./clone.js";
 import { DONATION_AFTER, DONATION_COSTS, MAX_PARTNER_ZOOS, PARTNER_ZOO_NEEDS_II_FROM, REPUTATION_MAX, REPUTATION_TASK, TASK_STRENGTH } from "./constants.js";
@@ -20,8 +21,9 @@ import { supportProject, validateSupport } from "./projects.js";
 import { gainConservation, gainReputation, reputationCap } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
 import type { AssociationTask, AssociationTaskType, Decision, DecisionChoice, GameEvent, GameState, ProjectSupport, RuleError, Seat, UniversityId } from "./types.js";
+import { ALL_BASE_UNIVERSITIES, isMarineUniversity, MARINE_UNIVERSITIES, MARINE_UNIVERSITY_TAG } from "./marineBoard.js";
 
-export const ALL_UNIVERSITIES: readonly UniversityId[] = ["handLimit", "science2", "science1reputation2"];
+export const ALL_UNIVERSITIES: readonly UniversityId[] = [...ALL_BASE_UNIVERSITIES, ...MARINE_UNIVERSITIES];
 
 /** 下一次捐赠多少钱；给了 seat 就算上出版物（273，M7-3）：每个研究图标少 1 元，最少 0 */
 export function donationCost(state: GameState, seat?: Seat): number {
@@ -207,6 +209,8 @@ export function checkUniversity(state: GameState, seat: Seat, university: Univer
     const p = state.players[seat];
     if (!ALL_UNIVERSITIES.includes(university)) return "wrong-choice";
     if (p.universities.includes(university)) return "already-have";
+    // 海洋世界的新大学（M7-4）：每人最多一所
+    if (isMarineUniversity(university) && p.universities.some(isMarineUniversity)) return "already-have";
     if (!state.board.universities.includes(university)) return "not-available";
     return null;
 }
@@ -235,6 +239,8 @@ export function projectSupportOptions(state: GameState, seat: Seat, upgraded: bo
         const wildcards: (string | undefined)[] = [
             undefined,
             ...(card.type === "Base" ? WILDCARD_SPONSORS.filter((w) => owns(p, w) && (p.sponsorTokens?.[w] ?? 0) >= 1) : []),
+            // "基础项目 +1"板块（海洋世界，M7-4）
+            ...(card.type === "Base" && (p.keptTiles ?? []).includes("baseIcon") ? ["tile"] : []),
         ];
         for (let slot = 0; slot < card.slots.length; slot++) {
             for (const token of tokens) {
@@ -263,12 +269,19 @@ export function gainPartnerZoo(state: GameState, seat: Seat, continent: Continen
 /** 拿一所大学：板上拿走，大学自己的声望，地图右边那格印着奖励就拿 */
 export function gainUniversity(state: GameState, seat: Seat, university: UniversityId, events: GameEvent[]) {
     const p = state.players[seat];
-    state.board.universities = state.board.universities.filter((u) => u !== university);
+    // 新大学（M7-4）：泛用大学从板上拿走（6 种都不能拿了），休息时放回来
+    state.board.universities = state.board.universities.filter((u) => u !== university && !(isMarineUniversity(university) && isMarineUniversity(u)));
     const index = p.universities.length;
     p.universities.push(university);
     events.push({ type: "university", seat, university });
-    // 大学的研究图标也算打出了图标（12-18 00:10 定的）
-    iconsPlayed(state, seat, Array<Tag>(UNIVERSITY_SCIENCE_ICONS[university]).fill("science"), events);
+    // 大学的研究图标也算打出了图标（12-18 00:10 定的）；新大学还有一个动物图标
+    const animal = isMarineUniversity(university) ? [MARINE_UNIVERSITY_TAG[university] as Tag] : [];
+    iconsPlayed(state, seat, [...Array<Tag>(UNIVERSITY_SCIENCE_ICONS[university]).fill("science"), ...animal], events);
+    // 新大学：从牌库一张张翻，第一张带那种动物图标的进手牌，翻过的按顺序放回牌库底
+    if (isMarineUniversity(university)) {
+        const tag = MARINE_UNIVERSITY_TAG[university];
+        revealUntil(state, seat, (c) => (animalById(c)?.tags ?? sponsorById(c)?.tags ?? []).includes(tag), "university", "MARINE_UNIVERSITY", events, "bottom");
+    }
     const reputation = university === "handLimit" ? 1 : university === "science1reputation2" ? 2 : 0;
     const bonus = zooMap(p.map).universitySpaces[index];
     // 地图这格是升级行动卡、声望又会卡在 9（卡牌行动卡还没升级）：声望先不加，排成"晚点拿的声望"，
@@ -293,6 +306,11 @@ export function resetAssociation(state: GameState, events: GameEvent[]) {
     }
     const everyone = <T>(has: (p: (typeof state.players)[number]) => T[], x: T) => state.players.every((p) => has(p).includes(x));
     state.board.partnerZoos = (CONTINENT_TAGS as ContinentTag[]).filter((c) => !everyone((p) => p.partnerZoos, c));
-    state.board.universities = ALL_UNIVERSITIES.filter((u) => !everyone((p) => p.universities, u));
+    state.board.universities = ALL_BASE_UNIVERSITIES.filter((u) => !everyone((p) => p.universities, u));
+    // 海洋世界：泛用大学放回去——旁边还没人拿走的几种又能拿（M7-4）
+    if (state.options.marine) {
+        const taken = new Set(state.players.flatMap((p) => p.universities));
+        state.board.universities.push(...MARINE_UNIVERSITIES.filter((u) => !taken.has(u)));
+    }
     events.push({ type: "associationReset", partnerZoos: [...state.board.partnerZoos], universities: [...state.board.universities] });
 }

@@ -38,7 +38,7 @@ export function advanceBreak(state: GameState, seat: Seat, steps: number, events
     }
 }
 
-export const handLimit = (p: PlayerState) => (p.universities.includes("handLimit") ? HAND_LIMIT_UNIVERSITY : HAND_LIMIT);
+export const handLimit = (p: PlayerState) => (p.universities.includes("handLimit") ? HAND_LIMIT_UNIVERSITY : HAND_LIMIT) + (p.handBonus ?? 0); // 精选和手牌 +1 板块（M7-4）
 
 /** 从叫休息的人起顺时针的座位顺序 */
 function fromCaller(state: GameState): Seat[] {

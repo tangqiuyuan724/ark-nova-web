@@ -18,6 +18,7 @@ import { CONTINENT_TAGS, projectIconCount } from "./icons.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { MIGRATION_CP, owns, WILDCARD_SPONSORS } from "./effects/sponsors/rules.js";
 import type { CardId, GameEvent, GameState, PlayerState, ProjectState, ProjectSupport, RuleError, Seat } from "./types.js";
+import { hasKept, useKept } from "./marineBoard.js";
 
 /** 场上的项目（上方 + 下方基础项目）里找这张 */
 export function projectOnBoard(state: GameState, card: string): ProjectState | undefined {
@@ -45,7 +46,10 @@ export function validateSupport(state: GameState, seat: Seat, s: ProjectSupport,
     if (!Number.isInteger(s.slot) || s.slot < 0 || s.slot >= card.slots.length) return "wrong-choice";
     if (checkOrder(s.order, projectEffectItems(card, s.slot)) !== null) return "wrong-choice";
     if (s.first !== undefined && (s.order !== undefined || !projectSupportItems(p, card, s).includes(s.first))) return "wrong-choice";
-    if (s.wildcard !== undefined) {
+    if (s.wildcard === "tile") {
+        // "基础项目 +1"板块（海洋世界，M7-4）
+        if (card.type !== "Base" || !hasKept(p, "baseIcon")) return "wrong-choice";
+    } else if (s.wildcard !== undefined) {
         if (card.type !== "Base" || !(WILDCARD_SPONSORS as readonly string[]).includes(s.wildcard) || !owns(p, s.wildcard)) return "wrong-choice";
         if ((p.sponsorTokens?.[s.wildcard] ?? 0) < 1) return "wrong-choice";
     }
@@ -109,7 +113,8 @@ export function supportProject(state: GameState, seat: Seat, s: ProjectSupport, 
     events.push({ type: "projectSupported", seat, card: s.card, slot: s.slot, token: s.token });
 
     if (s.release !== undefined) releaseAnimal(state, seat, s.release, events, s.enclosure);
-    if (s.wildcard !== undefined) {
+    if (s.wildcard === "tile") useKept(p, "baseIcon", events);
+    else if (s.wildcard !== undefined) {
         p.sponsorTokens![s.wildcard] -= 1;
         events.push({ type: "sponsorTokenUsed", seat, card: s.wildcard });
     }

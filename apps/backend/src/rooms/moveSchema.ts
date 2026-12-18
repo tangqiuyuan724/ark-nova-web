@@ -13,7 +13,18 @@ const Hexes = z.array(Hex).min(1).max(8);
 const Action = z.enum(["animals", "cards", "build", "association", "sponsors"]);
 const Building = z.enum(BUILDING_TYPES as [BuildingType, ...BuildingType[]]);
 const Continent = z.enum(["africa", "americas", "asia", "australia", "europe"]);
-const University = z.enum(["handLimit", "science2", "science1reputation2"]);
+const University = z.enum([
+    "handLimit",
+    "science2",
+    "science1reputation2",
+    // 海洋世界的新大学（M7-4）
+    "marinePredator",
+    "marineHerbivore",
+    "marineBird",
+    "marineReptile",
+    "marinePrimate",
+    "marineSeaAnimal",
+]);
 /** 展示区第几格（0 起） */
 const Slot = z.number().int().min(0).max(5);
 /** 花几个 X 标记 */
@@ -86,6 +97,8 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("moreAssociation"), task: AssociationTask.nullable(), donate: z.boolean().optional() }),
     z.strictObject({ kind: z.literal("conservation2"), upgrade: Action.optional() }),
     z.strictObject({ kind: z.literal("conservationTile"), tile: Small(0, 1).nullable() }),
+    // 声望 15 格（海洋世界，M7-4）
+    z.strictObject({ kind: z.literal("reputationTile"), take: z.boolean() }),
     z.strictObject({ kind: z.literal("placeMultiplier"), card: Action }),
     z.strictObject({ kind: z.literal("takeUniversity"), university: University.nullable() }),
     z.strictObject({ kind: z.literal("takePartnerZoo"), continent: Continent.nullable() }),
@@ -128,6 +141,8 @@ export const MoveSchema = z.discriminatedUnion("t", [
     z.strictObject({ t: z.literal("manual"), op: ManualOp }),
     z.strictObject({ t: z.literal("xToken"), card: Action }),
     z.strictObject({ t: z.literal("harbor"), card: Id }),
+    // 留着的奖励板块（海洋世界，M7-4）
+    z.strictObject({ t: z.literal("tile"), tile: z.enum(["overtime", "sponsorMoney"]), task: z.enum(["reputation", "partnerZoo", "university", "project"]).optional() }),
     z.strictObject({ t: z.literal("decide"), id: Id, choice: DecisionChoice }),
     z.strictObject({ t: z.literal("endTurn") }),
 ]);

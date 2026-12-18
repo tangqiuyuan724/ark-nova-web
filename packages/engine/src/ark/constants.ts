@@ -91,3 +91,5 @@ export const HAND_LIMIT_UNIVERSITY = 5;
 
 /** 基础版 9 块奖励板块（你 12-17 确认的；5 元、唤醒工人、升级是轨道上固定的奖励，不是板块） */
 export const BONUS_TILES = ["reputation2", "xToken3", "enclosure3", "draw3", "money10", "multiplier", "university", "partnerZoo", "sponsorMoney"] as const;
+/** 海洋世界多的 6 块（M7-4）：开了海洋世界 15 块一起洗 */
+export const MARINE_BONUS_TILES = ["adapt3", "posture3", "snapHand", "ignore3", "baseIcon", "overtime"] as const;

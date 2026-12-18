@@ -88,6 +88,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "manual":
         case "conservation2":
         case "conservationTile":
+        case "reputationTile":
         case "placeMultiplier":
         case "takeUniversity":
         case "takePartnerZoo":

@@ -1282,6 +1282,24 @@
   stroke-width: 12;
   stroke-linejoin: round;
 }
+/* 海洋世界的协会板（M7-4，12-18 16:47 照图改）：大学那栏的空位、右边那一条新大学、泛用大学的彩色圆 */
+.ab-uni-slot {
+  fill: rgba(255, 255, 255, 0.28);
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 5;
+  stroke-dasharray: 18 12;
+}
+.ab-marine-col {
+  fill: #e9eef3;
+  stroke: #b7c3cf;
+  stroke-width: 4;
+}
+.ab-uni-any {
+  display: inline-block;
+  border-radius: 50%;
+  background: conic-gradient(#d84b3c, #f2a43a, #f4d23d, #5fae4f, #3d8fd6, #7b4fb5, #d84b3c);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.85);
+}
 .ab-uni-in {
   display: flex;
   align-items: center;
@@ -2281,4 +2299,11 @@
 }
 .tb-size b {
   font-size: 13px;
+}
+
+/* 声望 15 格上的奖励板块（海洋世界，M7-4） */
+.rt-tile {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
 }

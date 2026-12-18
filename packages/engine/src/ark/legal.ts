@@ -35,6 +35,7 @@ import { validateHarbor } from "./mapAbilities.js";
 import { isUpgraded, owesVenom, strengthOf, validateEndTurn, withBorrowed } from "./turn.js";
 import { isKeepDecision, type ActionType, type AssociationTask, type Decision, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
+import { hasKept, overtimeTasks } from "./marineBoard.js";
 
 export { combinations } from "./combinations.js";
 
@@ -119,6 +120,8 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                     return [null, ...state.board.bonusTiles[d.space].map((_, i) => i)].map((tile) => ({ t: "decide", id: d.id, choice: { kind: "conservationTile", tile } }));
                 case "placeMultiplier":
                     return ACTION_TYPES.map((card) => ({ t: "decide", id: d.id, choice: { kind: "placeMultiplier", card } }));
+                case "reputationTile":
+                    return [false, ...(state.board.reputationTile !== undefined ? [true] : [])].map((take) => ({ t: "decide", id: d.id, choice: { kind: "reputationTile", take } }));
                 case "takeUniversity": {
                     const opts = universityOptions(state, seat);
                     return (opts.length === 0 ? [null] : opts).map((university) => ({ t: "decide", id: d.id, choice: { kind: "takeUniversity", university } }));
@@ -162,7 +165,13 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
     if (state.acted) return validateEndTurn(state, seat) === null ? [{ t: "endTurn" }] : [];
     // 商业港口（M5-6）：只在行动前列出来（随机电脑别每一步都去弃牌）
     const harbor: Move[] = state.players[seat].hand.filter((card) => validateHarbor(state, seat, card) === null).map((card) => ({ t: "harbor", card }));
-    return [...harbor, ...avoidVenomTrap(state, seat, mainActionMoves(state, seat, ACTION_TYPES, true))];
+    // 留着的奖励板块（海洋世界，M7-4）：加班、付钱打赞助商
+    const p = state.players[seat];
+    const tiles: Move[] = [
+        ...(hasKept(p, "overtime") ? overtimeTasks(p).map((task): Move => ({ t: "tile", tile: "overtime", task })) : []),
+        ...(hasKept(p, "sponsorMoney") ? [{ t: "tile", tile: "sponsorMoney" } as Move] : []),
+    ].filter((m) => validateMove(state, seat, m) === null);
+    return [...harbor, ...tiles, ...avoidVenomTrap(state, seat, mainActionMoves(state, seat, ACTION_TYPES, true))];
 }
 
 /**

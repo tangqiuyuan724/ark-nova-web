@@ -38,3 +38,4 @@ export * from "./undo.js";
 export * from "./effects/abilities/index.js";
 export * from "./effects/sponsors/index.js";
 export * from "./preview.js";
+export * from "./marineBoard.js";

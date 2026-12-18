@@ -25,7 +25,7 @@ import {
     type Seat,
 } from "@ark/engine";
 
-import { ACTION_LABEL, buildingLabel, cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
+import { ACTION_LABEL, BONUS_TILE_LABEL, buildingLabel, cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { CardThumb } from "../TablePanels";
 import { inHypnosis, setSub, startAction } from "./actMode";
 import {
@@ -671,6 +671,26 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                 </>
             );
         // 大学的声望晚点拿（12-18 11:53）：先升级卡牌行动卡，声望就能过 9
+        // 声望 15 格（海洋世界，M7-4）：拿那块奖励板块，或者 +1 吸引力
+        case "reputationTile": {
+            if (d?.kind !== "reputationTile") return null;
+            const tile = state.board.reputationTile;
+            return (
+                <>
+                    <Title>声望 15 格</Title>
+                    <div className="zt-row">
+                        {tile && (
+                            <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "reputationTile", take: true } }} main>
+                                拿「{BONUS_TILE_LABEL[tile]}」
+                            </MoveButton>
+                        )}
+                        <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "reputationTile", take: false } }}>
+                            <Ico name="appeal" size={18} n="+1" />
+                        </MoveButton>
+                    </div>
+                </>
+            );
+        }
         case "laterReputation":
             if (d?.kind !== "laterReputation") return null;
             return (

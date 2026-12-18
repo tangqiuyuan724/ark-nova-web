@@ -4,11 +4,11 @@
 //  - 捐赠：捐过的格子盖上"已捐"，下一次的格子描黄边
 //  - 能点的（做协会行动、奖励板块拿大学 / 伙伴动物园时）：叶绿描边；选中的：向日葵黄
 // 坐标是原图（3335×986）上的像素，量的时候先缩到 1400 宽再乘回来（S）。
-import { CONTINENT_TAGS, DONATION_COSTS, type AssociationTaskType, type ContinentTag, type GameState, type Seat, type UniversityId } from "@ark/engine";
+import { CONTINENT_TAGS, DONATION_COSTS, isMarineUniversity, MARINE_UNIVERSITY_TAG, type AssociationTaskType, type ContinentTag, type GameState, type Seat, type UniversityId } from "@ark/engine";
 
 import type { Names } from "../describe";
 import { CONTINENT_LABEL, UNIVERSITY_LABEL } from "../labels";
-import { Ico } from "./Icon";
+import { Ico, TAG_BADGE } from "./Icon";
 import { CUBE_SPRITE, Sprite, WORKER_SPRITE } from "./sprites";
 
 const W = 3335;
@@ -37,12 +37,31 @@ const ZOO_AT: Record<ContinentTag, [number, number]> = {
     australia: [781 * S, 240 * S],
 };
 const ZOO_R = 64 * S;
-const UNI_AT: Record<UniversityId, [number, number]> = {
+const UNI_AT: Partial<Record<UniversityId, [number, number]>> = {
     handLimit: [1090 * S, 88 * S],
     science2: [973 * S, 238 * S],
     science1reputation2: [1163 * S, 238 * S],
 };
 const UNI_R = 62 * S;
+/**
+ * 海洋世界的协会板（12-18 16:47 你发的图）：大学那一栏改成 2×2——左上手牌上限、右上泛用大学（新大学）、
+ * 左下 2 个科研、右下 1 个科研 + 2 声望；板子右边一条竖着放 6 所新大学（鸟、食肉、灵长、食草、爬行、海洋）
+ */
+const MARINE_UNI_AT: Record<"handLimit" | "generic" | "science2" | "science1reputation2", [number, number]> = {
+    handLimit: [983 * S, 119 * S],
+    generic: [1165 * S, 119 * S],
+    science2: [983 * S, 250 * S],
+    science1reputation2: [1165 * S, 250 * S],
+};
+/** 大学那一栏印着旧位置的部分盖掉重画（"4"字不盖） */
+const MARINE_UNI_COVER = { x: 930 * S, y: 18 * S, w: 324 * S, h: 300 * S };
+const BOARD_BLUE = "rgb(128,214,247)";
+/** 右边那一条 */
+const MARINE_COL_W = 170 * S;
+const MARINE_UNI_W = 132 * S;
+const MARINE_UNI_H = 62 * S;
+/** 竖条里 6 所的先后（照图） */
+const MARINE_COL_ORDER = ["marineBird", "marinePredator", "marinePrimate", "marineHerbivore", "marineReptile", "marineSeaAnimal"] as const;
 /** 捐赠格：左边一列（2 人局挡住）、右边一列，从上往下；最后一个是 ∞（之后每次 12 元） */
 const DONATE_LEFT = [168, 238, 308].map((y) => [40 * S, y * S] as const);
 const DONATE_RIGHT = [98, 168, 238, 308].map((y) => [145 * S, y * S] as const);
@@ -76,9 +95,12 @@ export function AssocBoard({ view, names, hot, donors }: { view: GameState; name
     const b = view.board;
     const n = view.options.playerCount;
     const next = donationCell(n, b.donations);
+    const marine = view.options.marine === true;
+    // 泛用大学还在板上（6 种新大学还能挑哪几种）
+    const generic = b.universities.some(isMarineUniversity);
 
     return (
-        <svg className="ab" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="协会板">
+        <svg className="ab" viewBox={`0 0 ${W + (marine ? MARINE_COL_W : 0)} ${H}`} role="img" aria-label="协会板">
             <image href="/img/association-board.jpg" width={W} height={H} />
 
             {/* 捐赠：捐过的盖上，下一次的描黄边 */}
@@ -110,9 +132,20 @@ export function AssocBoard({ view, names, hot, donors }: { view: GameState; name
                 );
             })}
 
+            {/* 海洋世界：大学那一栏换成 2×2，先把印着的旧位置盖掉，画 4 个淡的空位 */}
+            {marine && (
+                <g>
+                    <rect x={MARINE_UNI_COVER.x} y={MARINE_UNI_COVER.y} width={MARINE_UNI_COVER.w} height={MARINE_UNI_COVER.h} fill={BOARD_BLUE} />
+                    {Object.values(MARINE_UNI_AT).map(([x, y], i) => (
+                        <polygon key={i} className="ab-uni-slot" points={housePoints(UNI_TILE_W, UNI_TILE_H, 0)} transform={`translate(${x - UNI_TILE_W / 2} ${y - UNI_TILE_H / 2})`} />
+                    ))}
+                    {generic && <GenericUniTile x={MARINE_UNI_AT.generic[0]} y={MARINE_UNI_AT.generic[1]} />}
+                </g>
+            )}
+
             {/* 大学 */}
             {(Object.keys(UNI_AT) as UniversityId[]).map((u) => {
-                const [x, y] = UNI_AT[u];
+                const [x, y] = marine ? MARINE_UNI_AT[u as keyof typeof MARINE_UNI_AT] : UNI_AT[u]!;
                 const here = b.universities.includes(u);
                 return (
                     <g key={u}>
@@ -121,6 +154,25 @@ export function AssocBoard({ view, names, hot, donors }: { view: GameState; name
                     </g>
                 );
             })}
+
+            {/* 海洋世界的新大学（M7-4）：板子右边那一条。泛用大学还在板上时，没人拿走的亮着，点一所就拿 */}
+            {marine && (
+                <g>
+                    <rect className="ab-marine-col" x={W + 10 * S} y={8 * S} width={MARINE_COL_W - 18 * S} height={H - 16 * S} rx={14 * S} />
+                    {MARINE_COL_ORDER.map((u, i) => {
+                        const x = W + MARINE_COL_W / 2;
+                        const y = 8 * S + (H - 16 * S) * ((i + 0.5) / MARINE_COL_ORDER.length);
+                        const here = b.universities.includes(u);
+                        const taken = view.players.some((p) => p.universities.includes(u));
+                        return (
+                            <g key={u} opacity={taken ? 0.2 : here ? 1 : 0.55}>
+                                <UniTile u={u} x={x} y={y} w={MARINE_UNI_W} h={MARINE_UNI_H} />
+                                <HotShape shape="uni" x={x} y={y} w={MARINE_UNI_W} h={MARINE_UNI_H} hot={hot?.uni?.(u)} label={UNIVERSITY_LABEL[u]} />
+                            </g>
+                        );
+                    })}
+                </g>
+            )}
 
             {/* 声望、保护项目整栏 */}
             {(["reputation", "project"] as const).map((t) => {
@@ -177,7 +229,7 @@ function HotCircle({ cx, cy, r, hot, label, className = "" }: { cx: number; cy: 
 }
 
 /** 能拿的伙伴动物园、大学：照板块的外形描边（M2-6，原来是圆圈） */
-function HotShape({ shape, x, y, hot, label }: { shape: "zoo" | "uni"; x: number; y: number; hot?: Hot | null; label: string }) {
+function HotShape({ shape, x, y, hot, label, w: uw, h: uh }: { shape: "zoo" | "uni"; x: number; y: number; hot?: Hot | null; label: string; w?: number; h?: number }) {
     if (!hot) return null;
     const common = {
         className: `ab-hot ab-hot-shape${hot.on ? " on" : ""}`,
@@ -199,8 +251,8 @@ function HotShape({ shape, x, y, hot, label }: { shape: "zoo" | "uni"; x: number
             </svg>
         );
     }
-    const w = UNI_TILE_W;
-    const h = UNI_TILE_H;
+    const w = uw ?? UNI_TILE_W;
+    const h = uh ?? UNI_TILE_H;
     return (
         <polygon points={housePoints(w, h, 0)} transform={`translate(${x - w / 2} ${y - h / 2})`} {...common}>
             <title>{hot.title ?? label}</title>
@@ -269,6 +321,26 @@ export function ZooTile({ c, x, y, w = ZOO_TILE_W }: { c: ContinentTag; x: numbe
  * 大学板块：房子形状（屋顶占三成多），淡蓝底、深蓝边，里面照板上印的：
  * 手牌上限 5 + 1 声望；2 个科研；1 个科研 + 2 声望。w、h 给多大就画多大（协会板上扁一点，地图上方一点）
  */
+/** 泛用大学（海洋世界）：一个科研 + 一个彩色的"任意动物"圆 */
+function GenericUniTile({ x, y, w = UNI_TILE_W, h = UNI_TILE_H }: { x: number; y: number; w?: number; h?: number }) {
+    const roofK = 0.36;
+    const roof = h * roofK;
+    const sw = Math.max(6, w * 0.025);
+    const icon = Math.min(h * 0.44, w * 0.34);
+    return (
+        <g transform={`translate(${x - w / 2} ${y - h / 2})`} className="ab-uni-tile">
+            <title>新大学：拿的时候从右边挑一种动物</title>
+            <polygon points={housePoints(w, h, sw, roofK)} fill="#c9ced6" stroke="#24364f" strokeWidth={sw} strokeLinejoin="round" />
+            <foreignObject x={0} y={roof} width={w} height={h - roof - sw}>
+                <div className="ab-uni-in">
+                    <span className="badge-icon" data-type="Science" style={{ width: icon, height: icon, borderRadius: "50%" }} />
+                    <span className="ab-uni-any" style={{ width: icon, height: icon }} />
+                </div>
+            </foreignObject>
+        </g>
+    );
+}
+
 export function UniTile({ u, x, y, w = UNI_TILE_W, h = UNI_TILE_H, roofK = 0.36 }: { u: UniversityId; x: number; y: number; w?: number; h?: number; roofK?: number }) {
     const roof = h * roofK;
     const sw = Math.max(6, w * 0.025);
@@ -304,6 +376,12 @@ export function UniTile({ u, x, y, w = UNI_TILE_W, h = UNI_TILE_H, roofK = 0.36 
                         <>
                             {science}
                             <Ico name="reputation" size={icon} n={2} />
+                        </>
+                    )}
+                    {isMarineUniversity(u) && (
+                        <>
+                            {science}
+                            <span className="badge-icon" data-type={TAG_BADGE[MARINE_UNIVERSITY_TAG[u]]} style={{ width: icon, height: icon, borderRadius: "50%" }} />
                         </>
                     )}
                 </div>

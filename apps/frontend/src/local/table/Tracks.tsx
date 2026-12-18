@@ -39,6 +39,10 @@ export function RepSegment({ view, slot, names }: { view: GameState; slot: numbe
                         <span className="rt-left">
                             <span className="rt-n lp-num">{r}</span>
                             {bonus && REP_BONUS_ICON[bonus] && <Ico name={REP_BONUS_ICON[bonus]} size={13} />}
+                            {/* 海洋世界：15 格上的奖励板块（M7-4） */}
+                            {r === 15 && view.board.reputationTile && (
+                                <img className="rt-tile" src={`/img/project-bonuses/${BONUS_TILE_IMG[view.board.reputationTile]}.webp`} alt="" title={`声望 15 格的奖励板块：${BONUS_TILE_LABEL[view.board.reputationTile]}`} />
+                            )}
                         </span>
                         <span className="rt-cubes">
                             {who.map((s) => (

@@ -3,6 +3,7 @@
 import { baseProjectCards, finalScoringCards, zooDeckCards } from "./cards.js";
 import {
     BONUS_TILES,
+    MARINE_BONUS_TILES,
     ACTION_TYPES,
     BASE_PROJECTS_SHOWN,
     BREAK_TRACK_LENGTH,
@@ -21,6 +22,7 @@ import {
 import { BUILDINGS } from "./buildings.js";
 import { MAP_IDS, ZOO_MAPS, zooMap } from "./content/maps/index.js";
 import { randomInt, seedFromString, shuffle } from "./rng.js";
+import { ALL_BASE_UNIVERSITIES, MARINE_UNIVERSITIES } from "./marineBoard.js";
 import { CONTRACT_VERSION, type BonusTile, type Decision, type GameState, type PlayerState, type Seat, type SetupOptions } from "./types.js";
 
 /** 用这张地图：地图 A 开局就有一个空的 3 格饲养区和一个贩售亭（地图上印的） */
@@ -113,7 +115,8 @@ export function createGame(options: SetupOptions, seed: string): GameState {
 
     // 奖励板块：9 块洗混，4 块翻开放在保护点 5、8 格旁边，各 2 块（规则书第 4 页 2）。放在最后洗，前面的发牌不受影响
     let tiles: BonusTile[];
-    [tiles, rng] = shuffle([...BONUS_TILES], rng);
+    // 海洋世界（M7-4）：15 块一起洗，第 5 块放在声望 15 格
+    [tiles, rng] = shuffle(options.marine ? [...BONUS_TILES, ...MARINE_BONUS_TILES] : [...BONUS_TILES], rng);
 
     // 地图（M5-6）：随机发的也放在最后抽，前面的发牌不受影响。地图 A 开局就有一个空的 3 格饲养区和一个贩售亭（地图上印的）
     let maps: string[];
@@ -149,9 +152,10 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             })),
             projects: [],
             partnerZoos: ["africa", "americas", "asia", "australia", "europe"],
-            universities: ["handLimit", "science2", "science1reputation2"],
+            universities: options.marine ? [...ALL_BASE_UNIVERSITIES, ...MARINE_UNIVERSITIES] : [...ALL_BASE_UNIVERSITIES],
             donations: 0,
             bonusTiles: { 5: tiles.slice(0, 2), 8: tiles.slice(2, 4) },
+            ...(options.marine ? { reputationTile: tiles[4] } : {}),
             conservation10: false,
             breakStage: null,
             breakNextTurn: null,

@@ -4,8 +4,20 @@
 import { isAquarium, UNIQUE_BUILDING_OF } from "./buildings.js";
 import { animalById, sponsorById, type Tag } from "./content/index.js";
 import type { PlayerState, UniversityId } from "./types.js";
+import { marineUniversityIcons } from "./marineBoard.js";
 
-export const UNIVERSITY_SCIENCE_ICONS: Record<UniversityId, number> = { handLimit: 0, science2: 2, science1reputation2: 1 };
+export const UNIVERSITY_SCIENCE_ICONS: Record<UniversityId, number> = {
+    handLimit: 0,
+    science2: 2,
+    science1reputation2: 1,
+    // 海洋世界的新大学（M7-4）：各 1 个研究图标（还有 1 个动物图标，见 iconCount）
+    marinePredator: 1,
+    marineHerbivore: 1,
+    marineBird: 1,
+    marineReptile: 1,
+    marinePrimate: 1,
+    marineSeaAnimal: 1,
+};
 
 // 海洋类（M7）也算一种：没开海洋世界时没人有海洋类图标，数"有几种"不受影响（被替换的牌换成"各种动物类目包括海洋类"的图标）
 export const ANIMAL_CATEGORIES: readonly Tag[] = ["bird", "predator", "reptile", "herbivore", "primate", "pet", "bear", "seaAnimal"];
@@ -33,6 +45,7 @@ export function iconCount(p: PlayerState, tag: Tag): number {
     // 水族馆上印的水域图标算动物园里的水域图标（海洋世界，M7-1）
     if (tag === "water") n += p.buildings.filter((b) => isAquarium(b.type)).length;
     if (tag === "science") n += p.universities.reduce((s, u) => s + UNIVERSITY_SCIENCE_ICONS[u], 0);
+    n += marineUniversityIcons(p, tag);
     return n;
 }
 

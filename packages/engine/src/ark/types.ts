@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 30;
+export const CONTRACT_VERSION = 31;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -37,10 +37,33 @@ export type BonusTile =
     | "multiplier" // 倍数标记放在一张行动卡上（下次用这张卡做两次，M4-4；休息时拿掉）
     | "university" // 拿一所协会板上有的大学
     | "partnerZoo" // 拿一个协会板上有的伙伴动物园（第 3 个要协会 II）
-    | "sponsorMoney"; // 从手牌打一张赞助商牌，付和等级一样多的钱（条件照查）
+    | "sponsorMoney" // 从手牌打一张赞助商牌，付和等级一样多的钱（条件照查）。海洋世界：拿了留着，自己回合随时用（M7-4）
+    // ---------- 海洋世界的 6 块（M7-4，E神 ProjectBonuses.ts） ----------
+    | "adapt3" // 适应 3：抽 3 张终局计分卡，再弃 3 张
+    | "posture3" // 姿态 3：免费放 3 个贩售亭 / 休憩亭（随便搭配）
+    | "snapHand" // 马上精选 1 张（展示区任意一格）；以后手牌上限 +1
+    | "ignore3" // 留着：打一只动物时最多少 3 个条件（用一次）
+    | "baseIcon" // 留着：支持基础保护项目时当 1 个任意图标（用一次）
+    | "overtime"; // 留着：自己回合随时从协会板收回 1 个工人（用一次）
 
-/** 三种大学（协会板图）：手牌上限 5 + 1 声望；2 个科研图标；1 个科研图标 + 2 声望 */
-export type UniversityId = "handLimit" | "science2" | "science1reputation2";
+/** 拿了留在面前、以后用的奖励板块（海洋世界，M7-4） */
+export type KeptTile = "sponsorMoney" | "ignore3" | "baseIcon" | "overtime";
+
+/**
+ * 大学（协会板图）：手牌上限 5 + 1 声望；2 个科研图标；1 个科研图标 + 2 声望。
+ * 海洋世界的新大学（M7-4）：板上一所泛用大学，拿的时候从旁边 6 所里挑一种动物（食肉、食草、鸟、爬行、灵长、海洋），
+ * 每所给 1 个研究图标 + 1 个那种动物图标
+ */
+export type UniversityId =
+    | "handLimit"
+    | "science2"
+    | "science1reputation2"
+    | "marinePredator"
+    | "marineHerbivore"
+    | "marineBird"
+    | "marineReptile"
+    | "marinePrimate"
+    | "marineSeaAnimal";
 
 /** 一张保护项目和上面的标记。tokens 下标 0~2 是从左到右三档；"blocked" 是 2 人局挡住的 */
 export interface ProjectState {
@@ -210,6 +233,10 @@ export interface PlayerState {
     sponsorUnder?: Record<CardId, CardId[]>;
     /** 世界动物园协会特别任务（227）标了哪种（M5-3） */
     wazaSize?: "small" | "large";
+    /** 拿了留着以后用的奖励板块（海洋世界，M7-4） */
+    keptTiles?: KeptTile[];
+    /** 手牌上限多几张（"精选和手牌 +1"板块，M7-4） */
+    handBonus?: number;
     /** 捐过几次（欧洲会议 268 终局要数，M7-3） */
     donations?: number;
     /** 园艺师（276，M7-3）：这次行动已经因为造休憩亭拿过 X 标记了 */
@@ -337,6 +364,12 @@ export type Decision =
           /** 保护点 5、8 格：拿 5 元，或者旁边的一块奖励板块 */
           kind: "conservationTile";
           space: 5 | 8;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 声望 15 格（海洋世界，M7-4）：在 15 格上又要加声望，拿那块奖励板块，或者 +1 吸引力 */
+          kind: "reputationTile";
       }
     | {
           id: string;
@@ -626,6 +659,8 @@ export interface BoardState {
     donations: number;
     /** 保护点轨 5、8 格旁边还剩的奖励板块 */
     bonusTiles: { 5: BonusTile[]; 8: BonusTile[] };
+    /** 声望 15 格上的那块奖励板块（海洋世界，M7-4）；有人拿走了就没了 */
+    reputationTile?: BonusTile;
     /** 有人到过保护点 10 了没有（第一次到时所有人弃一张终局计分卡） */
     conservation10: boolean;
     /** 休息进行到哪一步：discard = ① 弃到手牌上限；income = ⑤ 收入里要选的。不在休息时是 null */
@@ -819,6 +854,12 @@ export type Move =
     | { t: "xToken"; card: ActionType }
     /** 商业港口（地图 4，M5-6）：港口连上以后，自己回合里随时弃 1 张手牌换 3 元，每回合 1 次 */
     | { t: "harbor"; card: CardId }
+    /**
+     * 用一块留着的奖励板块（海洋世界，M7-4），自己回合里随时用：
+     *  - overtime 加班：task 那项任务上收回 1 个工人
+     *  - sponsorMoney 付钱打赞助商：排一个"付钱打赞助商"
+     */
+    | { t: "tile"; tile: "overtime" | "sponsorMoney"; task?: AssociationTaskType }
     /** 回答一个待决定。choice 的样子看决定的种类 */
     | { t: "decide"; id: string; choice: DecisionChoice }
     | { t: "endTurn" };
@@ -854,6 +895,7 @@ export type DecisionChoice =
     | { kind: "conservation2"; upgrade?: ActionType }
     /** 保护点 5、8 格：拿第几块板块（0 起）；null 是拿 5 元 */
     | { kind: "conservationTile"; tile: number | null }
+    | { kind: "reputationTile"; take: boolean }
     | { kind: "placeMultiplier"; card: ActionType }
     | { kind: "takeUniversity"; university: UniversityId | null }
     | { kind: "takePartnerZoo"; continent: ContinentTag | null }
@@ -1001,7 +1043,9 @@ export type GameEvent =
     /** 手动结算的一步（抽牌的具体牌在 drewCards 事件里，只有本人看得到） */
     | { type: "manual"; seat: Seat; op: ManualOp }
     /** 拿了一块奖励板块 */
-    | { type: "bonusTile"; seat: Seat; tile: BonusTile; space: 5 | 8 }
+    | { type: "bonusTile"; seat: Seat; tile: BonusTile; space: 5 | 8 | 15 }
+    /** 用掉留着的奖励板块（海洋世界，M7-4） */
+    | { type: "tileUsed"; seat: Seat; tile: KeptTile }
     /** 第一次有人到保护点 10：所有人要弃一张终局计分卡 */
     | { type: "conservation10"; seat: Seat }
     /** 弃了一张终局计分卡：只有本人看得到是哪张 */

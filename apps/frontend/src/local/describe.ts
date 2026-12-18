@@ -135,6 +135,8 @@ function choice(c: DecisionChoice): string {
             return c.task !== null ? `协会接着做：${task(c.task)}` : c.donate ? "协会：捐 1 次" : "协会：不做了";
         case "conservation2":
             return c.upgrade ? `升级${ACTION_LABEL[c.upgrade]}卡` : "唤醒一个工人";
+        case "reputationTile":
+            return c.take ? "声望 15 格：拿那块奖励板块" : "声望 15 格：+1 吸引力";
         case "conservationTile":
             return c.tile === null ? "拿 5 元" : `拿旁边第 ${c.tile + 1} 块奖励板块`;
         case "placeMultiplier":
@@ -273,6 +275,8 @@ export function describeMove(move: Move): string {
             return `X 标记行动：${ACTION_LABEL[move.card]}卡挪到 1 号位，拿 1 个 X 标记`;
         case "harbor":
             return `商业港口：弃「${cardName(move.card)}」换 3 元`;
+        case "tile":
+            return move.tile === "overtime" ? `加班：收回「${TASK_NAME[move.task!]}」上的 1 个工人` : "奖励板块：付钱打赞助商";
         case "decide":
             return choice(move.choice);
         case "endTurn":
@@ -362,6 +366,8 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
             return e.dir === "x2money" ? `${who(e.seat)}用 1 个 X 标记换 ${TRADE_MONEY} 元` : `${who(e.seat)}用 ${TRADE_MONEY} 元换 1 个 X 标记`;
         case "workerReturned":
             return `${who(e.seat)}从协会任务「${TASK_NAME[e.task]}」收回 1 个工人`;
+        case "tileUsed":
+            return `${who(e.seat)}用掉了「${BONUS_TILE_LABEL[e.tile]}」`;
         case "sponsorSentAway":
             return `${who(e.seat)}派遣了「${cardName(e.card)}」（${cardName(e.by)}）`;
         case "enclosureGrown":
@@ -399,7 +405,7 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         case "displayDiscarded":
             return `${who(e.seat)}弃掉展示区第 ${e.slot + 1} 格「${cardName(e.card)}」，补展示区`;
         case "bonusTile":
-            return `${who(e.seat)}拿了奖励板块「${BONUS_TILE_LABEL[e.tile]}」（保护点 ${e.space} 格）`;
+            return `${who(e.seat)}拿了奖励板块「${BONUS_TILE_LABEL[e.tile]}」（${e.space === 15 ? "声望 15 格" : `保护点 ${e.space} 格`}）`;
         case "conservation10":
             return `${who(e.seat)}第一个到保护点 10，所有人弃一张终局计分卡`;
         case "finalScoringDiscarded":

@@ -25,6 +25,7 @@ import type { AnimalPlay, GameEvent, GameState, Housing, PlacedBuilding, PlayedA
 import { adjacentTerrain, enclosureSize, touchesFeature, TOWER_APPEAL } from "./zoo.js";
 import { instituteConnected } from "./mapAbilities.js";
 import { conditionSkips, isLarge, isSmall, LARGE_ANIMAL_DISCOUNT, owns, SMALL_ANIMAL_DISCOUNT, wazaAllows } from "./effects/sponsors/rules.js";
+import { hasKept, IGNORE_TILE_CONDITIONS, useKept } from "./marineBoard.js";
 
 const CONTINENTS: readonly ContinentTag[] = ["africa", "americas", "asia", "australia", "europe"];
 
@@ -120,7 +121,9 @@ export function animalCost(p: PlayerState, card: AnimalCard, from: "hand" | numb
 export function meetsConditions(state: GameState, seat: Seat, card: AnimalCard, animalsUpgraded: boolean): boolean {
     const p = state.players[seat];
     if (!wazaAllows(p, card)) return false;
-    return missingConditions(p, card, animalsUpgraded) <= conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0) + (p.camouflage ?? 0);
+    // "忽略 3 个条件"板块（海洋世界，M7-4）留着就能用
+    const tile = hasKept(p, "ignore3") ? IGNORE_TILE_CONDITIONS : 0;
+    return missingConditions(p, card, animalsUpgraded) <= conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0) + (p.camouflage ?? 0) + tile;
 }
 
 /** "reputation_3" 条件要几点声望 */
@@ -230,11 +233,15 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
     const items = animalPlayItems(state, seat, card, play.share === undefined ? play.at : undefined);
     const cost = animalCost(p, card, play.from);
     p.money -= cost;
-    // 伪装（海洋世界，M7-2）：别的少条件的办法不够用时才用掉
-    if ((p.camouflage ?? 0) > 0 && missingConditions(p, card, isUpgraded(state, seat, "animals")) > conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0)) {
-        p.camouflage! -= 1;
+    // 伪装（海洋世界，M7-2）、"忽略 3 个条件"板块（M7-4）：别的少条件的办法不够用时才用掉，先用伪装
+    let short = missingConditions(p, card, isUpgraded(state, seat, "animals")) - conditionSkips(p, card) - (instituteConnected(p) ? 1 : 0);
+    if (short > 0 && (p.camouflage ?? 0) > 0) {
+        const used = Math.min(short, p.camouflage!);
+        p.camouflage! -= used;
+        short -= used;
         if (p.camouflage === 0) delete p.camouflage;
     }
+    if (short > 0 && hasKept(p, "ignore3")) useKept(p, "ignore3", events);
     if (play.from === "hand") p.hand.splice(p.hand.indexOf(play.card), 1);
     else state.board.display[play.from] = null; // 回合结束才补
 
