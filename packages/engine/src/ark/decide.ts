@@ -20,7 +20,7 @@ import { takeBonusTile } from "./tiles.js";
 import { CONSERVATION_TILE_MONEY } from "./tracks.js";
 import type { ContinentTag } from "./content/index.js";
 import { continueProjectEffects, runProjectItems } from "./projects.js";
-import { continueSponsorEffects, playSponsor, runSponsorItems, validateSponsorPlay } from "./sponsors.js";
+import { continueSponsorEffects, finishSponsors, playSponsor, runSponsorItems, validateSponsorPlay } from "./sponsors.js";
 import { sponsorById } from "./content/index.js";
 import { refillDisplay } from "./display.js";
 import { sponsorLevel } from "./mapAbilities.js";
@@ -164,6 +164,13 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
         }
         case "playSponsor":
             if (choice.kind !== "playSponsor") return "wrong-choice";
+            // 变体那一样先做了以后的赞助商行动本身（12-19 00:16）：打牌或者推休息，二选一
+            if (d.main) {
+                if ((choice.play === null) !== (choice.breakMoney === true)) return "wrong-choice";
+                if (choice.breakMoney === true) return null;
+                return validateSponsorPlay(state, seat, choice.play!, d.main.upgraded, d.budget);
+            }
+            if (choice.breakMoney === true) return "wrong-choice";
             if (choice.play === null) return null;
             return validateSponsorPlay(state, seat, choice.play, isUpgraded(state, seat, "sponsors"), d.budget);
         case "manual":
@@ -274,7 +281,10 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         if (state.phase === "break") refillDisplay(state, events);
     }
     if (choice.kind === "discardCards") discardFromHand(state, seat, choice.cards, events);
-    if (choice.kind === "playSponsor" && d.kind === "playSponsor" && choice.play !== null) {
+    if (choice.kind === "playSponsor" && d.kind === "playSponsor" && d.main) {
+        // 变体那一样先做了以后，赞助商行动本身（12-19 00:16）：play 为 null 就是推休息
+        finishSponsors(state, seat, d.main.strength, d.main.upgraded, choice.play ?? undefined, choice.play === null, events);
+    } else if (choice.kind === "playSponsor" && d.kind === "playSponsor" && choice.play !== null) {
         const level = sponsorLevelNow(state, seat, choice.play.card);
         playSponsor(state, seat, choice.play, events);
         const budget = d.budget - level;
@@ -427,3 +437,4 @@ function applyPilfer(state: GameState, thief: Seat, victim: Seat, give: "money" 
     to.hand.push(card);
     events.push({ type: "pilfered", from: victim, to: thief, card, why });
 }
+

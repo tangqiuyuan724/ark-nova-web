@@ -380,12 +380,13 @@ describe("GameRoom", () => {
         const ra = record(alice);
         await until(() => ra.latest.snap !== null, "开局");
         await playSome(alice, ra, room, () => room.state.version >= 60);
-        const before = store.load(code)!.moves.length;
-        expect(before).toBeGreaterThanOrEqual(60);
 
         // "重启"：房间直接关掉（连着的人被断开），内存里什么都不剩，只剩存档
         await room.disconnect();
         await waitUntilGone(code);
+        // 关掉以后再数存档里的步数：电脑可能在关掉前又走了一两步（机器慢时会这样，12-19）
+        const before = store.load(code)!.moves.length;
+        expect(before).toBeGreaterThanOrEqual(60);
 
         // Alice 回来：凭账户建回房间，还坐原来的座位，局面就是关掉之前那一步
         const back = await colyseus.sdk.create("game", { resume: code, ...join("Za") });

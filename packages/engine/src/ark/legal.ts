@@ -112,6 +112,12 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                         .filter((c) => !c.upgraded)
                         .map((c) => ({ t: "decide", id: d.id, choice: { kind: "upgradeAction", card: c.type } }));
                 case "playSponsor":
+                    // 变体那一样先做了以后（12-19 00:16）：打牌或者推休息
+                    if (d.main)
+                        return [
+                            { t: "decide", id: d.id, choice: { kind: "playSponsor", play: null, breakMoney: true } },
+                            ...sponsorPlayOptions(state, seat, d.budget).map((play): Move => ({ t: "decide", id: d.id, choice: { kind: "playSponsor", play } })),
+                        ];
                     return [null, ...sponsorPlayOptions(state, seat, d.budget)].map((play) => ({
                         t: "decide",
                         id: d.id,
@@ -383,6 +389,9 @@ function sponsorMoves(state: GameState, seat: Seat): Move[] {
             const pool = extra.startsWith("cheap:") ? sponsorPlayOptions(state, seat, budget + 2).reverse() : plays;
             const play = pool.find((pl) => validateMove(state, seat, { t: "sponsors", x: 0, play: pl, extra }) === null);
             if (play) moves.push({ t: "sponsors", x: 0, play, extra });
+            // 只做这一样、马上生效，打牌还是休息接着选（12-19 00:16）
+            const only: Move = { t: "sponsors", x: 0, extra };
+            if (validateMove(state, seat, only) === null) moves.push(only);
         }
     }
     return moves;

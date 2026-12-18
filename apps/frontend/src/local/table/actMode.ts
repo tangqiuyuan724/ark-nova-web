@@ -84,7 +84,8 @@ export type ActMode =
     /** extra：变体赞助商卡打牌 / 休息之前先做的那一样（M7-5-3） */
     /** extraPick：变体赞助商要挑牌的那一样挑到哪一步（[种类] 或者 [赞换赞, 弃的牌]，12-18 23:27） */
     | { kind: "sponsors"; seat: Seat; x: number; hypnosis?: boolean; extra?: string; extraPick?: string[] }
-    | { kind: "playSponsor"; seat: Seat; decision: string; budget: number }
+    /** main：变体赞助商那一样先做了、赞助商行动本身还没做（打牌或推休息，12-19 00:16） */
+    | { kind: "playSponsor"; seat: Seat; decision: string; budget: number; main?: { strength: number; upgraded: boolean } }
     | { kind: "xtoken"; seat: Seat }
     /**
      * 协会（12-17 改成点了就做）：在协会板上点一项任务，马上做。
@@ -292,7 +293,7 @@ export function modeForDecision(state: GameState, seat: Seat, id?: string): ActM
     if ((DECIDE_KINDS as readonly string[]).includes(d.kind)) return { kind: "decide", seat, decision: d.id, dkind: d.kind as DecideKind, picked: [] };
     if (d?.kind === "playAnimal") return { kind: "playAnimal", seat, decision: d.id, remaining: d.remaining, pick: null };
     if (d?.kind === "drawCards") return { kind: "drawCards", seat, decision: d.id, remaining: d.remaining, deck: 0, slots: [] };
-    if (d?.kind === "playSponsor") return { kind: "playSponsor", seat, decision: d.id, budget: d.budget };
+    if (d?.kind === "playSponsor") return { kind: "playSponsor", seat, decision: d.id, budget: d.budget, ...(d.main ? { main: d.main } : {}) };
     if (d?.kind === "discardCards") return { kind: "discard", seat, decision: d.id, count: d.count, cards: [] };
     if (d?.kind === "moreAssociation")
         return { kind: "association", seat, x: 0, decision: d.id, remaining: d.remaining, done: d.done, donated: d.donated, askDonate: false, draft: null };
@@ -424,4 +425,6 @@ export function sponsorChoices(state: GameState, m: Extract<ActMode, { kind: "sp
     return out;
 }
 
+/** 只做变体赞助商那一样、马上生效（赞换赞换到的牌接着能打，12-19 00:16） */
+export const sponsorExtraOnlyMove = (m: Extract<ActMode, { kind: "sponsors" }>, extra: string): Move => ({ t: "sponsors", x: m.x, extra, ...(m.hypnosis ? { hypnosis: true } : {}) });
 export const breakMoneyMove = (m: Extract<ActMode, { kind: "sponsors" }>): Move => ({ t: "sponsors", x: m.x, breakMoney: true, ...(m.extra ? { extra: m.extra } : {}), ...(m.hypnosis ? { hypnosis: true } : {}) });

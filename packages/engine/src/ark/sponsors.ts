@@ -32,7 +32,9 @@ export const SPONSOR_APPEAL_MAX = 25;
 export function validateSponsors(state: GameState, seat: Seat, x: number, play?: SponsorPlay, breakMoney?: boolean, extra?: string): RuleError | null {
     const err = validateMainAction(state, seat, x, "sponsors");
     if (err !== null) return err;
-    if ((play === undefined) === (breakMoney !== true)) return "wrong-choice"; // 二选一
+    // 只带变体那一样（12-19 00:16）：先做它、马上生效，打牌还是推休息接着在决定里选
+    const extraOnly = extra !== undefined && play === undefined && breakMoney !== true;
+    if (!extraOnly && (play === undefined) === (breakMoney !== true)) return "wrong-choice"; // 二选一
     const upgraded = isUpgraded(state, seat, "sponsors");
     const strength = strengthOf(state, seat, "sponsors", x);
     const copy = clone(state);
@@ -43,7 +45,7 @@ export function validateSponsors(state: GameState, seat: Seat, x: number, play?:
         if (e !== null) return e;
         applySponsorExtra(copy, seat, extra, []);
     }
-    if (breakMoney === true) return null;
+    if (breakMoney === true || extraOnly) return null;
     // 赞 4C II：强度 +2
     return validateSponsorPlay(copy, seat, play!, upgraded, (upgraded ? strength + 1 : strength) + cheapBonus(copy, seat));
 }
@@ -53,7 +55,20 @@ export function applySponsors(state: GameState, seat: Seat, x: number, play?: Sp
     const upgraded = isUpgraded(state, seat, "sponsors");
     const strength = beginMainAction(state, seat, "sponsors", x, events);
     if (extra !== undefined) applySponsorExtra(state, seat, extra, events);
-    if (breakMoney === true) {
+    if (extra !== undefined && play === undefined && breakMoney !== true) {
+        // 只带变体那一样：已经生效（赞换赞换到的牌在手里了），打牌还是推休息排成决定（12-19 00:16）
+        const budget = (upgraded ? strength + 1 : strength) + cheapBonus(state, seat);
+        state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playSponsor", budget, main: { strength, upgraded } });
+    } else {
+        finishSponsors(state, seat, strength, upgraded, play, breakMoney === true, events);
+    }
+    endMainAction(state, seat, "sponsors");
+    return events;
+}
+
+/** 赞助商行动本身：推休息拿钱，或者打一张（II 面还能接着打）；再看变体那一样做完以后还能不能做 */
+export function finishSponsors(state: GameState, seat: Seat, strength: number, upgraded: boolean, play: SponsorPlay | undefined, breakMoney: boolean, events: GameEvent[]) {
+    if (breakMoney) {
         const money = upgraded ? 2 * strength : strength;
         events.push({ type: "sponsorBreak", seat, steps: strength, money });
         advanceBreak(state, seat, strength, events);
@@ -64,9 +79,7 @@ export function applySponsors(state: GameState, seat: Seat, x: number, play?: Sp
         const budget = strength + 1 + cheapBonus(state, seat) - level; // 赞 4C II 的强度 +2 算在预算里
         if (upgraded && budget > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playSponsor", budget });
     }
-    queueSponsorExtra(state, seat, breakMoney === true);
-    endMainAction(state, seat, "sponsors");
-    return events;
+    queueSponsorExtra(state, seat, breakMoney);
 }
 
 /** 打出条件（牌左边）：同一个图标写几次就要几个 */

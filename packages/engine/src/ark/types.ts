@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 35;
+export const CONTRACT_VERSION = 36;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -360,6 +360,11 @@ export type Decision =
           /** 赞助商 II：还能再打几级的赞助商牌（可以不打） */
           kind: "playSponsor";
           budget: number;
+          /**
+           * 变体赞助商那一样先做了、马上生效（赞换赞换到的牌能接着打，12-19 00:16）：赞助商行动本身还没做，
+           * 这一步打牌或者推休息（不能不做）。strength：这次行动的强度，upgraded：II 面
+           */
+          main?: { strength: number; upgraded: boolean };
       }
     | {
           id: string;
@@ -970,7 +975,7 @@ export type DecisionChoice =
     /** 免费的 2 格饲养区放哪；null 是放不下、跳过 */
     | { kind: "freeEnclosure"; hexes: HexId[] | null }
     /** 再打一张赞助商牌；null 是不打了 */
-    | { kind: "playSponsor"; play: SponsorPlay | null }
+    | { kind: "playSponsor"; play: SponsorPlay | null; breakMoney?: boolean }
     /** 协会 II 接着做：task 是再做一项；task 是 null 时 donate 是捐 1 次（捐完就结束），都没有是不做了 */
     /** takeCard：果断协 II 拿 1 张牌代替捐赠（M7-5-3），拿完就结束 */
     | { kind: "moreAssociation"; task: AssociationTask | null; donate?: boolean; takeCard?: boolean }

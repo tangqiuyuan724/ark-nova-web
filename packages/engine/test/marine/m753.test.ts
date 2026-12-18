@@ -208,6 +208,23 @@ describe("变体赞助商（M7-5-3）", () => {
         a2 = go(a2, after.me, { t: "decide", id: ex.id, choice: { kind: "sponsorExtra", option: "swap:214:2" } }).state;
         expect(a2.players[after.me].hand).toContain("223");
         expect(a2.players[after.me].hand).not.toContain("214");
+        // 只做赞换赞、马上生效（12-19 00:16）：换到的牌在手里，接着打它；或者推休息；不能不做
+        const now = withVariant("v-p4-now", "sponsors", 4, 4);
+        give(now.s, now.me, "214");
+        toDisplay(now.s, 2, "223");
+        let n2 = go(now.s, now.me, { t: "sponsors", x: 0, extra: "swap:214:2" }).state;
+        expect(n2.players[now.me].hand).toContain("223");
+        const main = n2.pending.find((x) => x.kind === "playSponsor")!;
+        expect(main).toMatchObject({ main: { strength: 5, upgraded: false } });
+        expect(validateMove(n2, now.me, { t: "decide", id: main.id, choice: { kind: "playSponsor", play: null } })).toBe("wrong-choice");
+        expect(validateMove(n2, now.me, { t: "endTurn" })).toBe("decision-pending");
+        expect(getLegalMoves(n2, now.me).some((mv) => mv.t === "decide" && mv.choice.kind === "playSponsor" && mv.choice.breakMoney === true)).toBe(true);
+        const before = n2.players[now.me].money;
+        const brk = go(n2, now.me, { t: "decide", id: main.id, choice: { kind: "playSponsor", play: null, breakMoney: true } }).state;
+        expect(brk.players[now.me].money).toBe(before + 5);
+        n2 = go(n2, now.me, { t: "decide", id: main.id, choice: { kind: "playSponsor", play: { card: "223", from: "hand" } } }).state;
+        expect(n2.players[now.me].sponsors).toContain("223");
+        expect(n2.pending.filter((x) => x.seat === now.me && x.kind === "playSponsor")).toHaveLength(0);
         const ii = withVariant("v-p4-ii", "sponsors", 4, 2, true);
         give(ii.s, ii.me, "223");
         give(ii.s, ii.me, "405");

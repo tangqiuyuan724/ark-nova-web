@@ -23,7 +23,7 @@ import {
 import { useMemo } from "react";
 
 import { send } from "../localGame";
-import { animalOptions, animalPickCost, placeAnimal, cardsInfo, cardsMove, clearAct, setAct, setActSlots, setPick, setSub, setSponsorExtra, setSponsorExtraPick, snapSlots, sponsorChoices, sponsorExtrasBefore, sponsorMove, toggleDiscard, useAct, useHarbor, type Pick } from "./actMode";
+import { animalOptions, animalPickCost, placeAnimal, cardsInfo, cardsMove, clearAct, setAct, setActSlots, setPick, setSub, setSponsorExtraPick, sponsorExtraOnlyMove, snapSlots, sponsorChoices, sponsorExtrasBefore, sponsorMove, toggleDiscard, useAct, useHarbor, type Pick } from "./actMode";
 import { extraCardPicks } from "./sponsorExtraPick";
 import { freeTokens, pickProject, projectCardCheck, releaseChoices, setDraft } from "./assocMode";
 import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMoveIn } from "./decideMode";
@@ -113,7 +113,8 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
         // 变体赞助商要挑牌的那一样（12-18 23:27）：打牌之前在手牌、展示区里挑
         if (m && m.kind === "sponsors" && m.extraPick && m.extraPick.length > 0) {
             const options = sponsorExtrasBefore(state, m).filter((o) => !o.startsWith("fund:"));
-            return extraCardPicks(options, m.extraPick, setSponsorExtra, setSponsorExtraPick);
+            // 挑完马上做（12-19 00:16）：赞换赞换到的牌进手牌，接着能打
+            return extraCardPicks(options, m.extraPick, (extra) => void sendChecked(state, actor, sponsorExtraOnlyMove(m, extra), clearAct), setSponsorExtraPick);
         }
 
         if (m && (m.kind === "sponsors" || m.kind === "playSponsor")) {

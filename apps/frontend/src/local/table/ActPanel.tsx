@@ -31,7 +31,7 @@ import {
 import { ACTION_LABEL, BONUS_TILE_LABEL, buildingLabel, cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { CardThumb } from "../TablePanels";
 import { inHypnosis, setAct, setSub, startAction } from "./actMode";
-import { isCardKind, KIND_LABEL, pickPrompt, splitOptions } from "./sponsorExtraPick";
+import { KIND_LABEL, pickPrompt, splitOptions } from "./sponsorExtraPick";
 import {
     manual,
     manualDone,
@@ -285,10 +285,10 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
             const budget = sponsorBudget(state, m);
             const choices = sponsorChoices(state, m);
             const n = choices.length;
-            const strength = m.kind === "sponsors" ? inHypnosis(state, m, "sponsors", () => strengthOf(state, m.seat, "sponsors", m.x)) : 0;
+            const strength = m.kind === "sponsors" ? inHypnosis(state, m, "sponsors", () => strengthOf(state, m.seat, "sponsors", m.x)) : (m.main?.strength ?? 0);
             return (
                 <>
-                    {m.kind === "sponsors" ? (
+                    {m.kind === "sponsors" || m.main ? (
                         <Title sub={`≤ ${budget} 级`}>
                             <Head t="sponsors" n={strength} />
                         </Title>
@@ -308,6 +308,12 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                                 </MoveButton>
                                 <Cancel />
                             </>
+                        ) : m.main ? (
+                            /* 变体那一样先做了以后：打牌（点手牌、展示区）或者推休息（12-19 00:16） */
+                            <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: m.decision, choice: { kind: "playSponsor", play: null, breakMoney: true } }}>
+                                <Ico name="money" size={18} n={`+${m.main.upgraded ? strength * 2 : strength}`} />
+                                推休息 {strength} 格
+                            </MoveButton>
                         ) : null /* 再打一张不打的：直接点下面的"结束回合"（12-18 02:02） */}
                     </div>
                 </>
@@ -731,16 +737,9 @@ function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
     }
 }
 
-/** 选好了的那一样：赞换赞写弃哪张、拿哪张（不写第几格） */
-function chosenText(state: GameState, option: string): string {
-    const [kind, card, slot] = option.split(":");
-    if (kind === "swap") return `弃「${cardName(card)}」，拿「${cardName(state.board.display[Number(slot)] ?? "")}」`;
-    return sponsorExtraText(state, option);
-}
-
 /**
  * 变体赞助商卡（M7-5-3）：打牌 / 休息之前先做的那一样，点一下选上（再点取消），和打牌、休息一起发。
- * 要挑牌的（赞换赞、弃牌拿钱、弃牌强度 +2）每种一个按钮，点了在手牌、展示区里挑（12-18 23:27）
+ * 要挑牌的（赞换赞、弃牌拿钱、弃牌强度 +2）每种一个按钮，点了在手牌、展示区里挑（12-18 23:27），挑完马上做（12-19 00:16）
  */
 function SponsorExtraRow({ state, m }: { state: GameState; m: Extract<ActMode, { kind: "sponsors" }> }) {
     // 赞换赞 II 的"弃牌钱赞"不在这里列：选了休息以后出决定，点按钮再在手牌里挑（12-18 22:52）
@@ -756,20 +755,14 @@ function SponsorExtraRow({ state, m }: { state: GameState; m: Extract<ActMode, {
                 </button>
             </div>
         );
-    const chosen = m.extra !== undefined && isCardKind(m.extra) ? m.extra : undefined;
+    // 要挑牌的挑完马上生效（赞换赞换到的牌进手牌，接着能打，12-19 00:16）
     return (
         <div className="zt-row">
-            {kinds.map((k) =>
-                chosen?.startsWith(`${k}:`) ? (
-                    <button key={k} className="lp-btn lp-btn-on" aria-pressed onClick={() => setSponsorExtra(undefined)}>
-                        {KIND_LABEL[k]}：{chosenText(state, chosen)}
-                    </button>
-                ) : (
-                    <button key={k} className="lp-btn lp-btn-ghost" onClick={() => setSponsorExtraPick([k])}>
-                        {KIND_LABEL[k]}
-                    </button>
-                ),
-            )}
+            {kinds.map((k) => (
+                <button key={k} className="lp-btn lp-btn-ghost" onClick={() => setSponsorExtraPick([k])}>
+                    {KIND_LABEL[k]}
+                </button>
+            ))}
             {plain.map((o) => (
                 <button key={o} className={`lp-btn${m.extra === o ? " lp-btn-on" : " lp-btn-ghost"}`} aria-pressed={m.extra === o} onClick={() => setSponsorExtra(m.extra === o ? undefined : o)}>
                     {sponsorExtraText(state, o)}

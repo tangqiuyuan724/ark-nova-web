@@ -95,7 +95,7 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("sponsorEffect"), item: z.string().max(20) }),
     z.strictObject({ kind: z.literal("projectEffect"), item: z.string().max(20) }),
     z.strictObject({ kind: z.literal("freeEnclosure"), hexes: Hexes.nullable() }),
-    z.strictObject({ kind: z.literal("playSponsor"), play: SponsorPlay.nullable() }),
+    z.strictObject({ kind: z.literal("playSponsor"), play: SponsorPlay.nullable(), breakMoney: z.boolean().optional() }),
     z.strictObject({ kind: z.literal("manualDone") }),
     z.strictObject({ kind: z.literal("moreAssociation"), task: AssociationTask.nullable(), donate: z.boolean().optional(), takeCard: z.boolean().optional() }),
     z.strictObject({ kind: z.literal("conservation2"), upgrade: Action.optional() }),

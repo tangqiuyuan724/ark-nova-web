@@ -191,7 +191,7 @@ export function validateEndTurn(state: GameState, seat: Seat): RuleError | null 
     if (state.turn !== seat) return "not-your-turn";
     if (!state.acted) return "not-acted";
     // 赞助商 II "再打一张"不打也行：直接结束回合就是不打了（12-18 02:02）
-    if (state.pending.some((d) => d.seat === seat && d.kind !== "playSponsor")) return "decision-pending";
+    if (state.pending.some((d) => d.seat === seat && (d.kind !== "playSponsor" || d.main !== undefined))) return "decision-pending"; // 变体那一样先做了的赞助商行动本身不能跳过（12-19 00:16）
     // 有人到了保护点 10：大家都弃完终局计分卡才能往下走（12-17 22:13）
     if (state.pending.some((d) => d.kind === "discardFinalScoring")) return "decision-pending";
     // 偷窃：被偷的人还没选给钱还是给牌（M4-5）
