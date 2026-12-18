@@ -16,7 +16,7 @@ import {
     type Move,
     type Seat,
 } from "../../src/ark/index.js";
-import { give, putCard, started, takeOut } from "../helpers.js";
+import { give, putCard, settleIncome, started, takeOut } from "../helpers.js";
 import { playAnimal } from "../abilities/play.js";
 
 const go = (s: GameState, seat: Seat, move: Move) => {
@@ -71,7 +71,7 @@ describe("收入（休息第 ⑤ 步）", () => {
         owns(s, seat, "206", "209", "220");
         const p = s.players[seat];
         const [money, cp, x] = [p.money, p.conservation, p.xTokens];
-        const r = go(s, seat, { t: "endTurn" });
+        const r = { state: settleIncome(go(s, seat, { t: "endTurn" }).state) };
         const q = r.state.players[seat];
         expect(q.conservation).toBe(cp + 1);
         expect(q.xTokens).toBe(Math.min(5, x + 1));
@@ -86,7 +86,7 @@ describe("收入（休息第 ⑤ 步）", () => {
         owns(s, seat, "236"); // 灵长类专家本身有 1 个灵长图标
         owns(s, seat, "231");
         const money = s.players[seat].money;
-        const r = go(s, seat, { t: "endTurn" });
+        const r = { state: settleIncome(go(s, seat, { t: "endTurn" }).state) };
         expect(r.state.players[seat].money).toBe(money + 5 + 3);
     });
 
@@ -101,7 +101,7 @@ describe("收入（休息第 ⑤ 步）", () => {
         p.buildings.find((b) => b.hexes.includes("0,4"))!.occupied = true;
         expect(sideEntranceIncome(p)).toBe(4);
         const money = p.money;
-        const r = go(s, seat, { t: "endTurn" });
+        const r = { state: settleIncome(go(s, seat, { t: "endTurn" }).state) };
         expect(r.state.players[seat].money).toBe(money + 5 + 4 + 2); // 贩售亭也多了 2 元：挨着有动物的饲养区、侧门（独特建筑）
     });
 
@@ -109,7 +109,7 @@ describe("收入（休息第 ⑤ 步）", () => {
         const s = breakReady("m51-201");
         const seat = s.turn!;
         owns(s, seat, "201");
-        const r = go(s, seat, { t: "endTurn" });
+        const r = { state: settleIncome(go(s, seat, { t: "endTurn" }).state) };
         const d = r.state.pending.find((x) => x.kind === "drawCards");
         expect(d).toMatchObject({ seat, remaining: 1, thenDiscard: 0 });
         expect(r.state.phase).toBe("break");

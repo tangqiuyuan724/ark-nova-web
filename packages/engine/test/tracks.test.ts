@@ -23,7 +23,7 @@ import {
     type Move,
     type PlayerCount,
 } from "../src/ark/index.js";
-import { addAnimal, give, putCard, seeded, settle, started, walkSeeds } from "./helpers.js";
+import { addAnimal, give, putCard, seeded, settle, settleIncome, started, walkSeeds } from "./helpers.js";
 
 const me = (s: GameState) => s.players[s.turn!];
 const pendingOf = (s: GameState, kind: string) => s.pending.filter((d) => d.kind === kind);
@@ -325,7 +325,7 @@ describe("休息（规则书第 18 页）", () => {
         me(s).leftTaken = [1, 2, 3, 5];
         me(s).conservationBonuses = [2];
         const money = me(s).money;
-        const r = applyMove(s, seat, { t: "endTurn" });
+        const r = { state: settleIncome(applyMove(s, seat, { t: "endTurn" }).state) };
         const p = r.state.players[seat];
         expect(p.money).toBe(money + 5 + 5); // 吸引力 0 → 5 元；左边 5 元
         expect(p.conservation).toBe(1);
@@ -340,7 +340,7 @@ describe("休息（规则书第 18 页）", () => {
         const [a, b] = [s.turn!, (s.turn! + 1) % 2];
         trimHands(s);
         for (const q of s.players) q.leftTaken = [0];
-        let r = applyMove(s, a, { t: "endTurn" });
+        let r = { state: settleIncome(applyMove(s, a, { t: "endTurn" }).state) };
         expect(r.state.pending).toMatchObject([{ seat: a, kind: "takeFromDisplay", range: 6 }]);
         const firstTop = r.state.board.deck[0];
         r = decide(r.state, a, r.state.pending[0].id, { kind: "takeFromDisplay", slot: 0 });

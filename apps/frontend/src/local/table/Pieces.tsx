@@ -45,7 +45,7 @@ export function CardRow({
  * 每列往下叠，前面的牌只露出上边一条（等级/饲养区大小、图标），最后一张整张露出来。
  * 牌和公共区的一样大（缩放在 CSS 的 .tb-stack 里，跟展示区一起变）；鼠标停上去照样放大看。
  */
-export function Tableau({ p, pick }: { p: PlayerState; pick?: (card: string) => CardPick | null }) {
+export function Tableau({ p, state, pick }: { p: PlayerState; state?: GameState; pick?: (card: string) => CardPick | null }) {
     // 育儿袋压着牌的动物：牌上边贴一个数字，压了几张（压的是哪几张只有主人看得到，M4-2；12-17 20:29 只写数字）
     const pouch = new Map(p.animals.filter((a) => (a.under?.length ?? 0) > 0).map((a) => [a.card, a.under!.length]));
     // 赞助商牌下面压的牌（澳洲专家的育儿袋）一样只写张数；牌上放着的标记画成木片（M5-4）
@@ -61,7 +61,7 @@ export function Tableau({ p, pick }: { p: PlayerState; pick?: (card: string) => 
     }[] = [
         { label: "动物", ids: p.animals.map((a) => a.card), tag: (id) => (pouch.has(id) ? String(pouch.get(id)) : undefined), pick },
         // 有终局效果的赞助商：右边挂现在的终局分（12-18 01:59）
-        { label: "赞助商", ids: p.sponsors, tag: tucked, tokens: (id) => p.sponsorTokens?.[id], endScore: (id) => endScoreOf(p, id) },
+        { label: "赞助商", ids: p.sponsors, tag: tucked, tokens: (id) => p.sponsorTokens?.[id], endScore: (id) => endScoreOf(p, id, state) },
     ];
     return (
         <div className="tb-tableau tb-stacks">
@@ -84,8 +84,8 @@ export function Tableau({ p, pick }: { p: PlayerState; pick?: (card: string) => 
 }
 
 /** 赞助商现在的终局分：侧门（257）给吸引力，别的给保护点；没有终局效果的是 null */
-function endScoreOf(p: PlayerState, id: string): { n: number; icon: "conservation" | "appeal" } | null {
-    const it = scoreSponsorEnd(p, id);
+function endScoreOf(p: PlayerState, id: string, state?: GameState): { n: number; icon: "conservation" | "appeal" } | null {
+    const it = scoreSponsorEnd(p, id, state);
     if (it === null) return null;
     return SPONSOR_END_APPEAL.includes(id) ? { n: it.appeal, icon: "appeal" } : { n: it.conservation, icon: "conservation" };
 }

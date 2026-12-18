@@ -66,6 +66,7 @@ import {
 } from "./actMode";
 import { ACTION_ICON, CardTokens, Ico } from "./Icon";
 import { EffectOrder } from "./effectStage";
+import { IncomeItemText } from "./effectText";
 import { abilityDecision, abilityMove, pickedMove, skipMove, type AbilityAct } from "./abilityMode";
 import { FloatWindow } from "./FloatWindow";
 import {
@@ -169,7 +170,7 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
             return (
                 <>
                     {head}
-                    {m.staged && <EffectOrder items={effectItemsOf(state, m.seat, m.staged.card)} order={m.order} card={m.staged.card} onClick={chooseEffect} />}
+                    {m.staged && <EffectOrder items={effectItemsOf(state, m.seat, m.staged.card, m.staged)} order={m.order} card={m.staged.card} onClick={chooseEffect} seat={m.seat} />}
                     <div className="zt-row">
                         {m.staged && (
                             <button className="lp-btn" onClick={unstageAnimal}>
@@ -677,6 +678,25 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                 </>
             );
         }
+        case "incomeEffects": {
+            // 休息收入有好几样：点哪样先结算哪样，只剩一样自动结算（12-18 12:18）
+            if (d?.kind !== "incomeEffects") return null;
+            return (
+                <>
+                    <Title>
+                        <Ico name="income" size={24} />
+                        休息收入
+                    </Title>
+                    <div className="zt-options zt-order" aria-label="先后">
+                        {d.items.map((item) => (
+                            <button key={item} type="button" className="zt-pick" onClick={() => sendChecked(state, m.seat, { t: "decide", id: d.id, choice: { kind: "incomeEffect", item } })}>
+                                <IncomeItemText state={state} seat={m.seat} item={item} />
+                            </button>
+                        ))}
+                    </div>
+                </>
+            );
+        }
         case "animalEffects": {
             // 刚打出的动物还没结算的几样：点哪样马上结算哪样，只剩一样自动结算（12-18 00:53）
             if (d?.kind !== "animalEffects") return null;
@@ -685,7 +705,7 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                     <Title>
                         <Ico name="action-animals" size={24} />「{cardName(d.card)}」
                     </Title>
-                    <EffectOrder items={d.items} order={undefined} card={d.card} onClick={(item) => sendChecked(state, m.seat, { t: "decide", id: d.id, choice: { kind: "animalEffect", item } })} />
+                    <EffectOrder items={d.items} order={undefined} card={d.card} seat={m.seat} onClick={(item) => sendChecked(state, m.seat, { t: "decide", id: d.id, choice: { kind: "animalEffect", item } })} />
                 </>
             );
         }

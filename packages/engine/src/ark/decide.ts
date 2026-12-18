@@ -9,7 +9,7 @@ import { animalById } from "./content/index.js";
 import { afterBuilding } from "./build.js";
 import { applyMoreAssociation, checkPartnerZoo, checkUniversity, gainPartnerZoo, gainUniversity, validateMoreAssociation } from "./association.js";
 import { activateWorker } from "./bonuses.js";
-import { continueBreak } from "./breakTrack.js";
+import { continueBreak, runIncomeItem } from "./breakTrack.js";
 import { continueFinalScoring } from "./endGame.js";
 import { gainMoney, gainReputation } from "./resources.js";
 import { takeBonusTile } from "./tiles.js";
@@ -125,6 +125,9 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
         case "wazaSize":
             if (choice.kind !== "wazaSize") return "wrong-choice";
             return choice.size === "small" || choice.size === "large" ? null : "wrong-choice";
+        case "incomeEffects":
+            if (choice.kind !== "incomeEffect") return "wrong-choice";
+            return d.items.includes(choice.item) ? null : "wrong-choice";
         case "animalEffects":
             if (choice.kind !== "animalEffect") return "wrong-choice";
             return d.items.includes(choice.item) ? null : "wrong-choice";
@@ -176,6 +179,16 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         const card = animalById(d.card)!;
         const ownAppeal = runAnimalItems(state, seat, card, [choice.item], d.ownAppeal, events);
         continueAnimalEffects(state, seat, card, d.items.filter((i) => i !== choice.item), ownAppeal, events);
+        state.pending.splice(at, 0, ...state.pending.splice(before));
+        return afterDecide(state, events);
+    }
+    if (d.kind === "incomeEffects" && choice.kind === "incomeEffect") {
+        // 结算点的这一样；剩一样直接做，还有好几样接着排（排在原来的位置）
+        const before = state.pending.length;
+        runIncomeItem(state, seat, choice.item, events);
+        const rest = d.items.filter((i) => i !== choice.item);
+        if (rest.length === 1) runIncomeItem(state, seat, rest[0], events);
+        else if (rest.length > 1) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "incomeEffects", items: rest });
         state.pending.splice(at, 0, ...state.pending.splice(before));
         return afterDecide(state, events);
     }

@@ -109,6 +109,8 @@ export function decisionShort(d: Decision): string {
             return "打动物";
         case "upgradeAction":
             return "升级行动卡";
+        case "incomeEffects":
+            return "休息收入";
         case "laterReputation":
             return `${d.why}的声望 +${d.amount}`;
         case "freeEnclosure":

@@ -123,7 +123,7 @@ export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPla
     }
     if (!meetsConditions(state, seat, card, animalsUpgraded)) return "condition-not-met";
     if (p.money < animalCost(p, card, play.from)) return "not-enough-money";
-    const items = animalPlayItems(state, seat, card);
+    const items = animalPlayItems(state, seat, card, play.share === undefined ? play.at : undefined);
     if (checkOrder(play.order, items) !== null) return "wrong-choice";
     if (play.first !== undefined && (play.order !== undefined || !items.includes(play.first))) return "wrong-choice";
     // 住哪二选一：和哪只食草动物住一起（群集动物，M4-3-1），或者哪个饲养区
@@ -178,7 +178,7 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
     const card = animalById(play.card)!;
     state.actionAnimals?.push(play.card);
     // 要结算的几样在放进动物园之前算（和查指令时一样；探险家要看图标是不是第一次有，M5-3）
-    const items = animalPlayItems(state, seat, card);
+    const items = animalPlayItems(state, seat, card, play.share === undefined ? play.at : undefined);
     const cost = animalCost(p, card, play.from);
     p.money -= cost;
     if (play.from === "hand") p.hand.splice(p.hand.indexOf(play.card), 1);
@@ -194,8 +194,7 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
         let tokens = 0;
         if (BUILDINGS[building.type].standard) {
             building.occupied = true;
-            // 观测塔（地图 1，M5-6）：挨着塔的标准饲养区翻到有动物那面 +2 吸引力；放归后再住进去还能拿
-            if (touchesFeature(p, building.hexes, "tower")) gainAppeal(state, seat, TOWER_APPEAL, "观测塔", events);
+            // 观测塔（地图 1，M5-6）的 +2 吸引力是先后那一排里的一样（"tower"，12-18 12:15），下面一起结算
         } else {
             housing = building.type as Housing;
             tokens = specialTokens(card, building.type)!;
@@ -225,6 +224,7 @@ export function runAnimalItems(state: GameState, seat: Seat, card: AnimalCard, i
             gainAppeal(state, seat, card.appeal!, why, events);
             ownAppeal += card.appeal!;
         } else if (item === "conservation") gainConservation(state, seat, card.conservationPoint!, why, events);
+        else if (item === "tower") gainAppeal(state, seat, TOWER_APPEAL, "观测塔", events);
         else if (item === "reputation") gainReputation(state, seat, card.reputation!, why, events);
         else {
             const i = Number(item.slice("ability:".length));
@@ -242,8 +242,17 @@ export function continueAnimalEffects(state: GameState, seat: Seat, card: Animal
 }
 
 /** 打这只动物时要结算的几样（按默认顺序）：牌上的、自己的赞助商牌被它的图标触发的（M5-2） */
-export function animalPlayItems(state: GameState, seat: Seat, card: AnimalCard): string[] {
-    return [...animalEffectItems(card), ...triggerItems(state, seat, card.id)];
+export function animalPlayItems(state: GameState, seat: Seat, card: AnimalCard, at?: HexId): string[] {
+    return [...animalEffectItems(card), ...(at !== undefined && towerFlip(state.players[seat], at) ? ["tower"] : []), ...triggerItems(state, seat, card.id)];
+}
+
+/**
+ * 住进 at 所在的饲养区会不会拿观测塔的 +2 吸引力（地图 1，M5-6）：挨着塔的标准饲养区翻到有动物那面；
+ * 放归后再住进去还能拿。在先后那一排里是一样（"tower"，12-18 12:15）
+ */
+export function towerFlip(p: PlayerState, at: HexId): boolean {
+    const building = buildingAt(p, at);
+    return building !== undefined && BUILDINGS[building.type].standard === true && !building.occupied && touchesFeature(p, building.hexes, "tower");
 }
 
 /** 打这只动物时要结算的几样（按默认顺序）：有的收入、牌上每个能力 */

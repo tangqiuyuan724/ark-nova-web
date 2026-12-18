@@ -8,6 +8,7 @@
 //      ⑤ 收入：吸引力对着的钱、贩售亭、地图左边拿走标记的紫色格子再拿一次、带收入的赞助商（手动结算）。
 //         "从展示区任意拿 1 张"从叫休息的人起顺时针一个个来，每拿完一个补展示区（官方 FAQ）
 //      ⑥ 休息标记回到起点
+import { clone } from "./clone.js";
 import { checkEndAtBreak, lastTurnsDone, startFinalScoring } from "./endGame.js";
 import { resetAssociation } from "./association.js";
 import { takeMapBonus } from "./bonuses.js";
@@ -15,7 +16,7 @@ import { BUILDINGS } from "./buildings.js";
 import { BREAK_CALLER_X_TOKENS, BREAK_DISPLAY_DISCARD, BREAK_TRACK_LENGTH, DISPLAY_SIZE, HAND_LIMIT, HAND_LIMIT_UNIVERSITY } from "./constants.js";
 import { zooMap } from "./content/maps/index.js";
 import { refillDisplay, reputationRange } from "./display.js";
-import { sponsorIncome } from "./effects/sponsors/index.js";
+import { runSponsorIncome, sponsorIncomeCards } from "./effects/sponsors/index.js";
 import { neighbors } from "./hex.js";
 import { queueManual } from "./manual.js";
 import { gainMoney, gainXTokens } from "./resources.js";
@@ -119,23 +120,59 @@ function runIncomeStage(state: GameState, events: GameEvent[]) {
     refillDisplay(state, events);
 
     // ⑤ 收入，从叫休息的人起顺时针
+    // 每人的收入有好几样（钱、地图左边紫色的格子、带收入的赞助商）：只有一样直接做，好几样排成决定让玩家点先后（12-18 12:18）
     for (const seat of fromCaller(state)) {
-        const p = state.players[seat];
-        const appeal = appealIncome(p.appeal);
-        const kiosks = kioskIncome(p);
-        const map = mapIncome(p);
+        const items = incomeItems(state, seat);
+        if (items.length === 1) runIncomeItem(state, seat, items[0], events);
+        else state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "incomeEffects", items });
+        // 还没自动的带收入的赞助商：排手动结算
+        for (const id of sponsorIncomeCards(state, seat).manual) queueManual(state, seat, id);
+    }
+}
+
+/**
+ * 这个人休息收入的几样（默认顺序）：钱、地图左边紫色的格子（从上到下）、带收入的赞助商（自动的，按打出的先后）。
+ * 这次什么也拿不到的赞助商（比如灵长类资助计划没有灵长图标）不列（12-18 12:48）
+ */
+export function incomeItems(state: GameState, seat: Seat): string[] {
+    const p = state.players[seat];
+    const left = zooMap(p.map).leftSide;
+    return [
+        "money",
+        ...[...p.leftTaken].sort((x, y) => x - y).filter((i) => left[i].recurring).map((i) => `left:${i}`),
+        ...sponsorIncomeCards(state, seat)
+            .auto.map((id) => `sponsor:${id}`)
+            .filter((item) => incomeYields(state, seat, item)),
+    ];
+}
+
+/** 在拷贝上做一遍这一样收入，看拿没拿到东西（钱、标记、排出来的决定、排队抽牌） */
+function incomeYields(state: GameState, seat: Seat, item: string): boolean {
+    const s = clone(state);
+    const events: GameEvent[] = [];
+    const before = s.pending.length + s.board.breakDisplayQueue.length + s.board.breakDrawQueue.length;
+    runIncomeItem(s, seat, item, events);
+    return events.some((e) => (e.type === "gain" && e.amount !== 0) || e.type === "drewCards") || s.pending.length + s.board.breakDisplayQueue.length + s.board.breakDrawQueue.length > before;
+}
+
+/** 收入的钱：吸引力 + 贩售亭 + 地图（餐厅、冰淇淋） */
+export function incomeMoney(p: PlayerState): { appeal: number; kiosks: number; map: number } {
+    return { appeal: appealIncome(p.appeal), kiosks: kioskIncome(p), map: mapIncome(p) };
+}
+
+/** 结算休息收入的一样 */
+export function runIncomeItem(state: GameState, seat: Seat, item: string, events: GameEvent[]) {
+    const p = state.players[seat];
+    if (item === "money") {
+        const { appeal, kiosks, map } = incomeMoney(p);
         events.push({ type: "income", seat, appeal, kiosks, ...(map > 0 ? { map } : {}) });
         gainMoney(state, seat, appeal + kiosks + map, "休息收入", events);
+    } else if (item.startsWith("left:")) {
         // 地图左边拿走了标记的紫色格子，再拿一次
-        const left = zooMap(p.map).leftSide;
-        for (const i of [...p.leftTaken].sort((x, y) => x - y)) {
-            if (!left[i].recurring) continue;
-            if (left[i].bonus === "displayCard") b.breakDisplayQueue.push(seat);
-            else takeMapBonus(state, seat, left[i].bonus, "地图左边的收入", events);
-        }
-        // 带收入的赞助商牌：自动的做掉（M5-1），还没自动的排手动结算
-        for (const id of sponsorIncome(state, seat, events)) queueManual(state, seat, id);
-    }
+        const bonus = zooMap(p.map).leftSide[Number(item.slice("left:".length))].bonus;
+        if (bonus === "displayCard") state.board.breakDisplayQueue.push(seat);
+        else takeMapBonus(state, seat, bonus, "地图左边的收入", events);
+    } else if (item.startsWith("sponsor:")) runSponsorIncome(state, seat, item.slice("sponsor:".length), events);
 }
 
 /** ⑥ 休息标记回到起点，看游戏结束；轮到下一个人（最后一回合都走完了就终局计分） */

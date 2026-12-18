@@ -12,7 +12,7 @@ import { clone } from "./clone.js";
 import { sponsorById, type SponsorCard, type Tag } from "./content/index.js";
 import { reputationRange } from "./display.js";
 import { iconCount } from "./icons.js";
-import { hasOnPlay, iconsPlayed, playedIcons, runOnPlay, runTriggerItem, sponsorManualTypes, triggerItems } from "./effects/sponsors/index.js";
+import { hasOnPlay, iconsPlayed, playedIcons, runOnPlay, runTriggerItem, sponsorManualTypes, sponsorPlayedByOthers, triggerItems } from "./effects/sponsors/index.js";
 import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainMoney, gainReputation } from "./resources.js";
 import { checkOrder, inOrder } from "./order.js";
@@ -127,6 +127,8 @@ export function playSponsor(state: GameState, seat: Seat, play: SponsorPlay, eve
 
     // 牌上的图标打出了：别人的赞助商牌马上触发（M5-1）；自己的（这张也算）放进下面的先后里（M5-2）
     iconsPlayed(state, seat, playedIcons(play.card), events, true);
+    // 别人的推销团队（282）：打出人物赞助商马上给它的主人钱和吸引力；自己的在先后那一排里
+    sponsorPlayedByOthers(state, seat, play.card, events);
     // 牌上的标记（M5）：全球繁育计划、育种计划 2 个，霍加狓马厩 3 个
     const tokens = SPONSOR_START_TOKENS[play.card];
     if (tokens !== undefined) (p.sponsorTokens ??= {})[play.card] = tokens;

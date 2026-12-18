@@ -33,6 +33,7 @@
 import { animalById, END_GAMES } from "./content/index.js";
 import type { MapHex } from "./content/maps/index.js";
 import { splitHexes } from "./effects/sponsors/immediate.js";
+import { ARCADE_END_APPEAL } from "./effects/sponsors/promo.js";
 import { neighbors, type HexId } from "./hex.js";
 import { ANIMAL_CATEGORIES, CONTINENT_TAGS, iconCount } from "./icons.js";
 import type { FinalScoreItem, GameState, PlayerState, Seat } from "./types.js";
@@ -141,12 +142,18 @@ export function scoreFinalCard(state: GameState, seat: Seat, card: string): Fina
 }
 
 /** 终局给吸引力的赞助商（其余给保护点；桌上牌右边的牌子用吸引力图标） */
-export const SPONSOR_END_APPEAL: readonly string[] = ["214", "217", "219", "257"];
+export const SPONSOR_END_APPEAL: readonly string[] = ["214", "217", "219", "257", "281"];
 
 /** 一张赞助商的终局效果；没有终局效果的是 null */
-export function scoreSponsorEnd(p: PlayerState, card: string): FinalScoreItem | null {
+export function scoreSponsorEnd(p: PlayerState, card: string, state?: GameState): FinalScoreItem | null {
     const item = (count: number, conservation: number, appeal = 0): FinalScoreItem => ({ source: card, kind: "sponsor", count, conservation, appeal });
     switch (card) {
+        case "281": {
+            // 游戏厅（推广牌）：吸引力比你少的每个人 +2 吸引力；要看别人，没给局面就不算
+            if (state === undefined) return null;
+            const n = state.players.filter((q) => q.seat !== p.seat && q.appeal < p.appeal).length;
+            return item(n, 0, n * ARCADE_END_APPEAL);
+        }
         case "201": {
             const n = iconCount(p, "science");
             return item(n, n >= 6 ? 2 : n >= 3 ? 1 : 0);
@@ -230,9 +237,12 @@ export function scoreSponsorEnd(p: PlayerState, card: string): FinalScoreItem | 
 /** 一个人终局要加的每一项：终局计分卡在前，赞助商按打出的先后 */
 export function finalBreakdown(state: GameState, seat: Seat): FinalScoreItem[] {
     const p = state.players[seat];
-    const out = p.finalScoring.map((c) => scoreFinalCard(state, seat, c));
+    // 游戏厅（281）牌上写"此效果最先结算"：排在最前面，按终局开始时的吸引力比
+    const arcade = p.sponsors.includes("281") ? [scoreSponsorEnd(p, "281", state)!] : [];
+    const out = [...arcade, ...p.finalScoring.map((c) => scoreFinalCard(state, seat, c))];
     for (const id of p.sponsors) {
-        const it = scoreSponsorEnd(p, id);
+        if (id === "281") continue;
+        const it = scoreSponsorEnd(p, id, state);
         if (it) out.push(it);
     }
     return out;

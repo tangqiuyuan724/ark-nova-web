@@ -38,8 +38,9 @@ import { create } from "zustand";
 
 import { send, useLocalGame } from "../localGame";
 import { sendChecked } from "./confirm";
+import { visibleItems } from "./effectText";
 
-export type DecideKind = "chooseMap" | "keepCards" | "upgradeAction" | "laterReputation" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "moveIn" | "pilfer" | "archaeologist" | "wazaSize" | "animalEffects";
+export type DecideKind = "chooseMap" | "keepCards" | "upgradeAction" | "laterReputation" | "incomeEffects" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "moveIn" | "pilfer" | "archaeologist" | "wazaSize" | "animalEffects";
 export type ToolSub = "take" | "discard" | "upgrade" | null;
 
 /** 正在挑的保护项目 */
@@ -185,9 +186,10 @@ function startAnimalsNow() {
 type AnimalAct = Extract<ActMode, { kind: "animals" | "playAnimal" }>;
 
 /** 这只动物打出去要结算的几样（收入、能力、自己的赞助商牌被它的图标触发的，M5-2） */
-export const effectItemsOf = (state: GameState, seat: Seat, card: string): string[] => {
+export const effectItemsOf = (state: GameState, seat: Seat, card: string, play?: AnimalPlay | null): string[] => {
     const a = animalById(card);
-    return a ? animalPlayItems(state, seat, a) : [];
+    // 住哪儿定了才知道有没有观测塔的 +2（12-18 12:15）
+    return a ? animalPlayItems(state, seat, a, play && play.share === undefined ? play.at : undefined) : [];
 };
 const liveState = () => useLocalGame.getState().state!;
 
@@ -207,7 +209,7 @@ function sendAnimal(m: AnimalAct, play: AnimalPlay, order: string[]): boolean {
  * 好几样的先摆着（还能换个地方），玩家点哪样就打出去、先结算那一样（chooseEffect，12-18 00:53）
  */
 export function placeAnimal(m: AnimalAct, play: AnimalPlay): boolean {
-    if (effectItemsOf(liveState(), m.seat, play.card).length < 2) return sendAnimal(m, play, []);
+    if (visibleItems(liveState(), m.seat, play.card, effectItemsOf(liveState(), m.seat, play.card, play)).length < 2) return sendAnimal(m, play, []);
     setAct({ ...m, staged: play, order: [] });
     return true;
 }
@@ -255,7 +257,7 @@ export function toggleDiscard(card: string) {
 }
 
 /** 在桌面上接着做的决定有哪几种 */
-export const DECIDE_KINDS: readonly DecideKind[] = ["chooseMap", "keepCards", "upgradeAction", "laterReputation", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "moveIn", "pilfer", "archaeologist", "wazaSize", "animalEffects"];
+export const DECIDE_KINDS: readonly DecideKind[] = ["chooseMap", "keepCards", "upgradeAction", "laterReputation", "incomeEffects", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "moveIn", "pilfer", "archaeologist", "wazaSize", "animalEffects"];
 export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", "extraAction", ...DECIDE_KINDS, ...ABILITY_DECISION_KINDS] as const;
 
 /**

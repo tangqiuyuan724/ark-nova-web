@@ -8,6 +8,7 @@ import { ENDGAME_EFFECTS } from "./endgame.js";
 import { IMMEDIATE_EFFECTS } from "./immediate.js";
 import { INCOME_EFFECTS } from "./income.js";
 import { OWN_ZOO_EFFECTS } from "./ownZoo.js";
+import { PROMO_EFFECTS } from "./promo.js";
 import { RULE_EFFECTS } from "./ruleEffects.js";
 import { WAZA_EFFECTS } from "./waza.js";
 import type { SponsorEffect, SponsorEffectType, TriggerChip } from "./types.js";
@@ -21,7 +22,7 @@ export { connectedHexes, splitHexes, distinctKinds, nativeAppeal, PATENTS_MAX, R
 export { VETERINARIAN_MONEY } from "./cardFace.js";
 
 /** 一张牌可能好几个文件各管一类（比如 201 的收入在 income.ts，打出时在别处），合在一起 */
-const FILES: Record<string, SponsorEffect>[] = [INCOME_EFFECTS, ANY_ZOO_EFFECTS, OWN_ZOO_EFFECTS, RULE_EFFECTS, WAZA_EFFECTS, IMMEDIATE_EFFECTS, ENDGAME_EFFECTS, CARD_FACE_EFFECTS];
+const FILES: Record<string, SponsorEffect>[] = [INCOME_EFFECTS, ANY_ZOO_EFFECTS, OWN_ZOO_EFFECTS, RULE_EFFECTS, WAZA_EFFECTS, IMMEDIATE_EFFECTS, ENDGAME_EFFECTS, CARD_FACE_EFFECTS, PROMO_EFFECTS];
 export const SPONSOR_EFFECTS: Record<string, SponsorEffect[]> = {};
 for (const file of FILES)
     for (const [id, effect] of Object.entries(file)) (SPONSOR_EFFECTS[id] ??= []).push(effect);
@@ -96,11 +97,29 @@ export function triggerItems(state: GameState, seat: Seat, cardId: string): stri
     const own = [...state.players[seat].sponsors];
     if (sponsorById(cardId) !== undefined && !own.includes(cardId)) own.push(cardId);
     return own
-        .filter((id) => (icons.length > 0 && triggersOf(state, seat, id, icons, seat, false).length > 0) || (animal !== undefined && animalHooksOf(state, seat, id, animal).length > 0))
+        .filter(
+            (id) =>
+                (icons.length > 0 && triggersOf(state, seat, id, icons, seat, false).length > 0) ||
+                (animal !== undefined && animalHooksOf(state, seat, id, animal).length > 0) ||
+                playedHooksOf(id, cardId).length > 0,
+        )
         .map((id) => `sponsor:${id}`);
 }
 
 type AnimalHook = NonNullable<SponsorEffect["animal"]>;
+type PlayedHook = NonNullable<SponsorEffect["sponsorPlayed"]>;
+/** id 这张牌管不管"有人打出 played 这张赞助商"（推销团队） */
+const playedHooksOf = (id: string, played: string): PlayedHook[] =>
+    sponsorById(played) === undefined ? [] : (SPONSOR_EFFECTS[id] ?? []).map((e) => e.sponsorPlayed).filter((h): h is PlayedHook => h !== undefined && h.applies(played));
+
+/** by 打出了 played 这张赞助商：别人的推销团队这些马上做（by 自己的在"先后"那一排里） */
+export function sponsorPlayedByOthers(state: GameState, by: Seat, played: string, events: GameEvent[]) {
+    const n = state.players.length;
+    for (let k = 1; k < n; k++) {
+        const owner = ((by + k) % n) as Seat;
+        for (const id of state.players[owner].sponsors) for (const h of playedHooksOf(id, played)) h.on({ state, owner, card: id, by, played, events });
+    }
+}
 const animalHooksOf = (state: GameState, owner: Seat, id: string, animal: AnimalCard): AnimalHook[] =>
     (SPONSOR_EFFECTS[id] ?? []).map((e) => e.animal).filter((h): h is AnimalHook => h !== undefined && h.applies(state, owner, animal));
 
@@ -119,7 +138,8 @@ export function triggerChip(id: string, cardId: string): TriggerChip {
     if (t) return t.chip(icons);
     const animal = animalById(cardId);
     const h = animal && (SPONSOR_EFFECTS[id] ?? []).map((e) => e.animal).find((x) => x !== undefined);
-    return h && animal ? h.chip(animal) : {};
+    if (h && animal) return h.chip(animal);
+    return playedHooksOf(id, cardId)[0]?.chip ?? {};
 }
 
 /** 做"先后"那一排里的一个赞助商触发 */
@@ -128,6 +148,7 @@ export function runTriggerItem(state: GameState, seat: Seat, id: string, cardId:
     for (const t of triggersOf(state, seat, id, icons, seat, true)) t.on({ state, owner: seat, card: id, by: seat, icons, events });
     const animal = animalById(cardId);
     if (animal) for (const h of animalHooksOf(state, seat, id, animal)) h.on({ state, owner: seat, card: id, events }, animal);
+    for (const h of playedHooksOf(id, cardId)) h.on({ state, owner: seat, card: id, by: seat, played: cardId, events });
 }
 
 /**
@@ -145,15 +166,19 @@ export function iconsPlayed(state: GameState, by: Seat, icons: readonly Tag[], e
     }
 }
 
-/** 休息收入：这个人的赞助商牌，自动的做掉；返回还要手动的那几张 */
-export function sponsorIncome(state: GameState, seat: Seat, events: GameEvent[]): string[] {
+/** 休息收入：这个人带收入的赞助商牌，分成自动的和还要手动的 */
+export function sponsorIncomeCards(state: GameState, seat: Seat): { auto: string[]; manual: string[] } {
+    const auto: string[] = [];
     const manual: string[] = [];
     for (const id of state.players[seat].sponsors) {
-        const card = sponsorById(id)!;
-        if (!sponsorEffectTypes(card).includes("income")) continue;
-        const effects = (SPONSOR_EFFECTS[id] ?? []).filter((e) => e.income);
-        if (effects.length === 0) manual.push(id);
-        for (const e of effects) e.income!({ state, owner: seat, card: id, events });
+        if (!sponsorEffectTypes(sponsorById(id)!).includes("income")) continue;
+        if ((SPONSOR_EFFECTS[id] ?? []).some((e) => e.income)) auto.push(id);
+        else manual.push(id);
     }
-    return manual;
+    return { auto, manual };
+}
+
+/** 做一张赞助商牌的收入（自动的） */
+export function runSponsorIncome(state: GameState, seat: Seat, id: string, events: GameEvent[]) {
+    for (const e of SPONSOR_EFFECTS[id] ?? []) e.income?.({ state, owner: seat, card: id, events });
 }

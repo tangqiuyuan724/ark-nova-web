@@ -104,26 +104,30 @@ export const HOLLYWOOD_KEYWORD = "HOLLYWOOD";
 /** 刚盖住的格子里有几个 H：每个从牌库一张张翻，第一张赞助商进手牌，别的翻完一起弃掉 */
 export function coverHollywood(state: GameState, seat: Seat, hexes: readonly HexId[], events: GameEvent[]) {
     const h = zooMap(state.players[seat].map).hollywood;
-    if (h === undefined || !hexes.some((id) => h.includes(id))) return;
+    if (h === undefined) return;
+    for (const id of hexes) if (h.includes(id)) revealUntil(state, seat, (c) => sponsorById(c) !== undefined, "map", HOLLYWOOD_KEYWORD, events);
+}
+
+/**
+ * 从牌库一张张翻，翻到第一张 wanted 的进 seat 的手牌，前面翻的都弃掉（好莱坞山、推销团队 282）。大家都看得到翻出来的。
+ * 最多翻到牌库、弃牌堆都翻过一遍（翻出来的这时还没进弃牌堆，不会再翻到）
+ */
+export function revealUntil(state: GameState, seat: Seat, wanted: (card: CardId) => boolean, source: CardId, keyword: string, events: GameEvent[]) {
     // 造建筑的检查在轻拷贝上试走（clone.ts 的 scratchFor：版图里的数组和原局面共用），换成新数组再改，不动到原局面
     state.board.deck = [...state.board.deck];
     state.board.discard = [...state.board.discard];
-    for (const id of hexes) {
-        if (!h.includes(id)) continue;
-        const revealed: CardId[] = [];
-        let found: CardId | null = null;
-        // 最多翻到牌库、弃牌堆都翻过一遍（翻出来的这时还没进弃牌堆，不会再翻到）
-        for (let left = drawableCount(state); left > 0 && found === null; left--) {
-            const [c] = drawFromDeck(state, 1, events);
-            if (c === undefined) break;
-            if (sponsorById(c) !== undefined) found = c;
-            else revealed.push(c);
-        }
-        events.push({ type: "lookedAtCards", seat, card: "map", keyword: HOLLYWOOD_KEYWORD, cards: found ? [...revealed, found] : [...revealed], from: "deck", privateTo: null });
-        state.board.discard.push(...revealed);
-        if (found !== null) {
-            state.players[seat].hand.push(found);
-            events.push({ type: "drewCards", seat, cards: [found], privateTo: seat });
-        }
+    const revealed: CardId[] = [];
+    let found: CardId | null = null;
+    for (let left = drawableCount(state); left > 0 && found === null; left--) {
+        const [c] = drawFromDeck(state, 1, events);
+        if (c === undefined) break;
+        if (wanted(c)) found = c;
+        else revealed.push(c);
+    }
+    events.push({ type: "lookedAtCards", seat, card: source, keyword, cards: found ? [...revealed, found] : [...revealed], from: "deck", privateTo: null });
+    state.board.discard.push(...revealed);
+    if (found !== null) {
+        state.players[seat].hand.push(found);
+        events.push({ type: "drewCards", seat, cards: [found], privateTo: seat });
     }
 }

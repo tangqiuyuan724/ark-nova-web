@@ -3,6 +3,9 @@
 export const ABILITY_NAME: Record<string, string> = {
     PETTING_ZOO_ANIMAL: "萌宠动物",
     SPRINT: "疾跑",
+    // 不是动物能力、借用这张表写名字的（M5-7、M5-7-1）
+    HOLLYWOOD: "好莱坞山",
+    PROMOTION_TEAM: "推销团队",
     PACK: "群居",
     ICONIC_ANIMAL: "标志性动物",
     INVENTIVE: "创造力",

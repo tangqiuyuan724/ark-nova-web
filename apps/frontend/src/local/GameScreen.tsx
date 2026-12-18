@@ -104,6 +104,19 @@ export function GameScreen() {
                     </button>
                 </div>
             )}
+            {/* 游戏进入结束（12-18 12:35）：页面顶部一条横幅，谁触发的、还有谁各走一回合；终局计分时不显示 */}
+            {state.endGame !== null && state.endGame.lastTurns.length > 0 && state.phase !== "ended" && (
+                <div className="lp-endbanner" role="status">
+                    <b style={{ color: playerColor(state.endGame.triggeredBy) }}>{names[state.endGame.triggeredBy]}</b>触发游戏结束，
+                    {state.endGame.lastTurns.map((x, i) => (
+                        <span key={x}>
+                            {i > 0 && "、"}
+                            <b style={{ color: playerColor(x) }}>{names[x]}</b>
+                        </span>
+                    ))}
+                    {state.endGame.lastTurns.length > 1 ? "各" : ""}还有一回合
+                </div>
+            )}
             <div className="da">
                 <div className="da-main" ref={main}>
                     <PublicBoard state={state} view={view} seat={seat} actor={actor} names={names} displayPick={picks.display} />
@@ -126,7 +139,7 @@ export function GameScreen() {
                                 <ZooTable state={state} view={view} seat={s} actor={actor} color={playerColor(s)} />
                             </div>
                             <div className="da-side">
-                                <Tableau p={view.players[s]} pick={s === seat ? picks.zoo : undefined} />
+                                <Tableau p={view.players[s]} state={view} pick={s === seat ? picks.zoo : undefined} />
                             </div>
                         </section>
                     ))}

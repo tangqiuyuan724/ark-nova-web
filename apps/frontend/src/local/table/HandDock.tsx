@@ -186,7 +186,7 @@ export function HandDock({
                             ) : keep?.body ? (
                                 keep.body
                             ) : keep ? (
-                                <CardRow ids={keep.ids} scale={scale} pick={keep.pick} kind={keep.kind} />
+                                <CardRow ids={keep.ids} scale={scale} pick={keep.pick} kind={keep.kind} current={keep.kind === "endgame" ? finalPoints : undefined} />
                             ) : (
                                 <CardRow ids={p.hand} scale={scale} pick={pick} cost={(id) => discountedCost(p, id)} />
                             )}

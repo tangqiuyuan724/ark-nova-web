@@ -193,6 +193,7 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     archaeologist: "考古学家：再拿一个放置奖励",
     wazaSize: "世界动物园协会特别任务：标小型还是大型",
     animalEffects: "刚打出的动物：接着结算哪一样",
+    incomeEffects: "休息收入：先结算哪一样",
     moveActionCard: "挪一张行动卡",
     extraAction: "再做一个行动",
     pickPlayer: "挑一个人",

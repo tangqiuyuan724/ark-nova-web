@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 24;
+export const CONTRACT_VERSION = 25;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -398,6 +398,16 @@ export type Decision =
           card: CardId;
           items: string[];
           ownAppeal: number;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /**
+           * 休息收入里有好几样（12-18 12:18）：玩家点一样结算一样。
+           * "money"：吸引力 + 贩售亭 + 地图的钱；"left:3"：地图左边第 4 格（紫色）；"sponsor:231"：带收入的赞助商（自动的）
+           */
+          kind: "incomeEffects";
+          items: string[];
       }
     // ---------- 动物能力排出来的决定（M4-2）。card、keyword、value：哪只动物的哪个能力（日志、面板标题用） ----------
     | (AbilitySource & {
@@ -808,6 +818,8 @@ export type DecisionChoice =
     | { kind: "wazaSize"; size: "small" | "large" }
     /** 刚打出的动物接着结算哪一样（12-18 00:53） */
     | { kind: "animalEffect"; item: string }
+    /** 休息收入先结算哪一样 */
+    | { kind: "incomeEffect"; item: string }
     /** 姿态、炫耀：放哪种、哪几格；都不写是不放了 */
     | { kind: "placeBuilding"; building?: BuildingType; hexes?: HexId[] }
     /** 执着：拿哪张基础保护项目；null 是不拿 */

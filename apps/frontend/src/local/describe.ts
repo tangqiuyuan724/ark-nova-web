@@ -165,6 +165,8 @@ function choice(c: DecisionChoice): string {
             return c.size === "small" ? "标小型动物" : "标大型动物";
         case "animalEffect":
             return "接着结算";
+        case "incomeEffect":
+            return "先结算收入的这一样";
         case "placeBuilding":
             return c.building === undefined || c.hexes === undefined ? "不放了" : `免费放${buildingLabel(c.building)} ${hexes(c.hexes)}`;
         case "takeBaseProject":

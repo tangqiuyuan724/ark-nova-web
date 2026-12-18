@@ -22,11 +22,14 @@ const useConfirm = create<{ ask: Ask | null }>(() => ({ ask: null }));
 
 type LookFrom = "deck" | "discard" | "finalScoring";
 
+/** 推销团队（282）翻牌时的关键词（engine 的 promo.ts） */
+const PROMOTION_KEYWORD = "PROMOTION_TEAM";
+
 /**
  * 这条指令会从牌库盲抽几张、翻开几张（狩猎、洞察力 12-18 00:41；食腐从弃牌堆抽、抵抗抽终局计分卡 12-18 11:43）；
  * 走不了、都没有是 0。from：翻开的是哪一叠
  */
-export function deckReveals(state: GameState, seat: Seat, move: Move): { draws: number; looks: number; from: LookFrom; untilSponsor?: boolean } {
+export function deckReveals(state: GameState, seat: Seat, move: Move): { draws: number; looks: number; from: LookFrom; untilSponsor?: string } {
     if (validateMove(state, seat, move) !== null) return { draws: 0, looks: 0, from: "deck" };
     try {
         const r = applyMove(state, seat, move);
@@ -34,12 +37,12 @@ export function deckReveals(state: GameState, seat: Seat, move: Move): { draws: 
         let looks = 0;
         let from: LookFrom = "deck";
         // 好莱坞山（M5-7）：翻到赞助商为止，翻几张事先不知道
-        let untilSponsor = false;
+        let untilSponsor: string | false = false;
         for (const e of r.events) {
             if (e.type === "drewCards" && e.seat === seat) draws += e.cards.length;
             if (e.type === "lookedAtCards" && e.seat === seat) {
-                if (e.keyword === HOLLYWOOD_KEYWORD) {
-                    untilSponsor = true;
+                if (e.keyword === HOLLYWOOD_KEYWORD || e.keyword === PROMOTION_KEYWORD) {
+                    untilSponsor = e.keyword;
                     continue;
                 }
                 looks += e.cards.length;
@@ -61,7 +64,8 @@ export const blindDraws = (state: GameState, seat: Seat, move: Move) => deckReve
 export function sendChecked(state: GameState, seat: Seat, move: Move, after?: () => void): boolean {
     const { draws: n, looks, from, untilSponsor } = deckReveals(state, seat, move);
     if (untilSponsor) {
-        useConfirm.setState({ ask: { text: "盖住 H 格要从牌库一张张翻，翻到赞助商为止，翻了不能撤销", ok: "翻", run: () => void (send(seat, move) && after?.()) } });
+        const text = untilSponsor === PROMOTION_KEYWORD ? "推销团队要从牌库一张张翻，翻到人物赞助商为止，翻了不能撤销" : "盖住 H 格要从牌库一张张翻，翻到赞助商为止，翻了不能撤销";
+        useConfirm.setState({ ask: { text, ok: "翻", run: () => void (send(seat, move) && after?.()) } });
         return false;
     }
     if (n === 0 && looks === 0) {

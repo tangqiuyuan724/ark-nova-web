@@ -277,6 +277,6 @@ describe("终局（卡面棕框）", () => {
     });
 
     it("给吸引力的几张", () => {
-        expect([...SPONSOR_END_APPEAL].sort()).toEqual(["214", "217", "219", "257"]);
+        expect([...SPONSOR_END_APPEAL].sort()).toEqual(["214", "217", "219", "257", "281"]);
     });
 });

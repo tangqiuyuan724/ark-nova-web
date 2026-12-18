@@ -77,6 +77,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "archaeologist":
         case "wazaSize":
         case "animalEffects":
+        case "incomeEffects":
         case "playSponsor":
         case "moreAssociation":
         case "manual":

@@ -33,6 +33,15 @@ export interface SponsorEffect {
      * icons：这次打出的图标，一个图标一项（一张牌两个研究图标就是两项）。tags：管哪几种图标。
      * chip：打牌的人自己的这张牌被触发时，在"先后"那一排里怎么显示（M5-2）
      */
+    /**
+     * 有人打出一张赞助商牌时（推销团队 282：人物赞助商）。打牌的人自己的放进打赞助商的"先后"那一排（"sponsor:282"），
+     * 别人的打出时马上做
+     */
+    sponsorPlayed?: {
+        applies(played: string): boolean;
+        chip: TriggerChip;
+        on(ctx: SponsorContext & { by: Seat; played: string }): void;
+    };
     icons?: {
         scope: "any" | "own";
         tags: readonly Tag[];

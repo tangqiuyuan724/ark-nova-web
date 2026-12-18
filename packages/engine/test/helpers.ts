@@ -129,3 +129,11 @@ export function showBaseProjects(s: GameState, cards: string[]) {
     b.baseProjects = cards.map((card) => ({ card, tokens: [null, null, null] }));
     b.baseProjectPile = all.filter((c) => !cards.includes(c));
 }
+
+/** 休息收入有好几样时排成了"先结算哪一样"的决定（M5-7-1）：都按默认顺序一样样点掉 */
+export function settleIncome(s: GameState): GameState {
+    for (let d = s.pending.find((x) => x.kind === "incomeEffects"); d !== undefined && d.kind === "incomeEffects"; d = s.pending.find((x) => x.kind === "incomeEffects")) {
+        s = applyMove(s, d.seat, { t: "decide", id: d.id, choice: { kind: "incomeEffect", item: d.items[0] } }).state;
+    }
+    return s;
+}
