@@ -16,7 +16,7 @@ import { MovesPanel } from "./MovesPanel";
 import { ResultSheet } from "./ResultSheet";
 import { SignBar } from "./SignBar";
 import { CardZoom } from "./TablePanels";
-import { PlayerMini, Tableau } from "./table/Pieces";
+import { PlayerMini, Tableau, ZooIcons } from "./table/Pieces";
 import { PublicBoard } from "./table/PublicBoard";
 import { TABLE_DECISIONS } from "./table/actMode";
 import { ToolWindow } from "./table/ActPanel";
@@ -117,9 +117,12 @@ export function GameScreen() {
                             aria-label={`${names[s]}的动物园`}
                         >
                             <div className="da-zoo">
-                                <h2 className="lp-h">
-                                    <span style={{ color: playerColor(s) }}>{names[s]}</span>的动物园
-                                </h2>
+                                <div className="zoo-head">
+                                    <h2 className="lp-h">
+                                        <span style={{ color: playerColor(s) }}>{names[s]}</span>的动物园
+                                    </h2>
+                                    <ZooIcons p={view.players[s]} />
+                                </div>
                                 <ZooTable state={state} view={view} seat={s} actor={actor} color={playerColor(s)} />
                             </div>
                             <div className="da-side">

@@ -91,6 +91,20 @@ const TAG_ROWS: readonly (readonly Tag[])[] = [
     ["bird", "predator", "reptile", "herbivore", "primate", "pet", "bear"],
 ];
 
+/** 动物园标题那一行右边的图标顺序：大洲、动物、科研、岩石和水（12-18 11:28） */
+const ZOO_ICON_ORDER: readonly Tag[] = ["africa", "americas", "asia", "australia", "europe", "bird", "predator", "reptile", "herbivore", "primate", "pet", "bear", "science", "rock", "water"];
+
+/** 动物园标题那一行右边：每种图标几个，没有的置灰（12-18 11:24、11:28） */
+export function ZooIcons({ p }: { p: PlayerState }) {
+    return (
+        <span className="zoo-icons" aria-label="动物园里的图标">
+            {ZOO_ICON_ORDER.map((t) => (
+                <TagBadge key={t} tag={t} n={iconCount(p, t)} size={26} title={`${tagLabel(t)}：${iconCount(p, t)}`} />
+            ))}
+        </span>
+    );
+}
+
 /**
  * 每个人一张卡（M2-6 你说的：图案做底、上面压数字，不要小字）：
  *   名字（轮到的人边框发亮）、分数

@@ -274,7 +274,7 @@
   display: grid;
   /* 地图占大头，右边只放两列叠着的打出的牌（M2-6） */
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
+  gap: 10px;
   align-items: start;
 }
 .da-zoo,
@@ -1364,10 +1364,11 @@
 .tb-stacks {
   display: flex;
   align-items: flex-start;
-  /* 每张牌右边外面挂一排牌子（12-18 01:40 / 01:59），两列之间、右边留出地方 */
-  gap: 40px;
-  padding-right: 80px;
-  --arkNovaZooCardScale: 0.42;
+  /* 每张牌右边外面挂一排牌子（12-18 01:40 / 01:59），两列之间、右边留出地方。
+     12-18 11:29、11:32 地图再大一点：牌缩小一点、两列往右挪（右边只留一个牌子的宽），省下来的给地图 */
+  gap: 34px;
+  padding-right: 24px;
+  --arkNovaZooCardScale: 0.38;
 }
 .tb-col {
   width: calc(var(--arkNovaZooCardScale) * 375px);
@@ -2158,4 +2159,22 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* 动物园标题那一行：右边是这个动物园有的图标（12-18 11:24） */
+.zoo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.zoo-head .lp-h {
+  margin-bottom: 0;
+}
+.zoo-icons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
