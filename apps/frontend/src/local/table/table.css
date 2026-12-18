@@ -2367,3 +2367,10 @@
   flex: none;
   border-radius: 50%;
 }
+
+/* 变体赞助商挑牌时的提示（12-18 23:27） */
+.zt-ask {
+  align-self: center;
+  font-weight: 700;
+  color: var(--ink);
+}

@@ -23,7 +23,8 @@ import {
 import { useMemo } from "react";
 
 import { send } from "../localGame";
-import { animalOptions, animalPickCost, placeAnimal, cardsInfo, cardsMove, clearAct, setActSlots, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, useAct, useHarbor, type Pick } from "./actMode";
+import { animalOptions, animalPickCost, placeAnimal, cardsInfo, cardsMove, clearAct, setAct, setActSlots, setPick, setSub, setSponsorExtra, setSponsorExtraPick, snapSlots, sponsorChoices, sponsorExtrasBefore, sponsorMove, toggleDiscard, useAct, useHarbor, type Pick } from "./actMode";
+import { extraCardPicks } from "./sponsorExtraPick";
 import { freeTokens, pickProject, projectCardCheck, releaseChoices, setDraft } from "./assocMode";
 import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMoveIn } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
@@ -61,7 +62,7 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
     // 好几个待决定时只亮正在做的那个（12-17 21:49）
     const focus = useFocused(state, actor)?.id ?? null;
     const harbor = useHarbor((s) => s.seat);
-    return useMemo(() => {
+    return useMemo<Picks>(() => {
         // 商业港口（M5-6）：手牌点一张弃掉换 3 元，压在别的点法上面
         if (actor !== null && seat === actor && harbor === actor) {
             return {
@@ -107,6 +108,12 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                     return pick === null ? null : { ready: true, on: pick === "on", badge: pick === "on" ? "搬" : "搬进去", onClick: () => toggleMoveIn(state, card) };
                 },
             };
+        }
+
+        // 变体赞助商要挑牌的那一样（12-18 23:27）：打牌之前在手牌、展示区里挑
+        if (m && m.kind === "sponsors" && m.extraPick && m.extraPick.length > 0) {
+            const options = sponsorExtrasBefore(state, m).filter((o) => !o.startsWith("fund:"));
+            return extraCardPicks(options, m.extraPick, setSponsorExtra, setSponsorExtraPick);
         }
 
         if (m && (m.kind === "sponsors" || m.kind === "playSponsor")) {
@@ -214,17 +221,16 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
                 : { display: () => null, hand: (card) => tryPick(manual({ op: "discard", card }), "弃") };
         }
 
-        // 赞换赞 II 点了"弃牌钱赞"：手牌里点要弃的那张（12-18 22:52）；弃了接着出"付钱打赞助商"
-        if (m && m.kind === "decide" && m.dkind === "sponsorExtra" && m.picked[0] === "fund") {
+        // 变体赞助商做完以后那一样，要挑牌的（12-18 22:52、23:27）：手牌里点要弃的那张，赞换赞再点展示区
+        if (m && m.kind === "decide" && m.dkind === "sponsorExtra" && m.picked.length > 0) {
             const d = state.pending.find((x) => x.id === m.decision);
             const options = d?.kind === "sponsorExtra" ? sponsorExtraOptions(state, actor, "after", d.breakMoney) : [];
-            return {
-                display: () => null,
-                hand: (card) =>
-                    options.includes(`fund:${card}`)
-                        ? { ready: true, badge: "弃这张", onClick: () => void send(actor, { t: "decide", id: m.decision, choice: { kind: "sponsorExtra", option: `fund:${card}` } }) }
-                        : null,
-            };
+            return extraCardPicks(
+                options,
+                m.picked,
+                (option) => void send(actor, { t: "decide", id: m.decision, choice: { kind: "sponsorExtra", option } }),
+                (picked) => setAct({ ...m, picked }),
+            );
         }
 
         // 付钱打赞助商（奖励板块、赞换赞 II）：手牌里能打的

@@ -31,6 +31,7 @@ import {
 import { ACTION_LABEL, BONUS_TILE_LABEL, buildingLabel, cardName, CONTINENT_LABEL, MAP_BONUS_LABEL, RULE_ERROR_TEXT, tagLabel, UNIVERSITY_LABEL } from "../labels";
 import { CardThumb } from "../TablePanels";
 import { inHypnosis, setAct, setSub, startAction } from "./actMode";
+import { isCardKind, KIND_LABEL, pickPrompt, splitOptions } from "./sponsorExtraPick";
 import {
     manual,
     manualDone,
@@ -70,6 +71,7 @@ import {
     sponsorChoices,
     sponsorExtrasBefore,
     setSponsorExtra,
+    setSponsorExtraPick,
     useAct,
     type ActMode,
 } from "./actMode";
@@ -729,14 +731,46 @@ function AbilityBody({ state, m }: { state: GameState; m: AbilityAct }) {
     }
 }
 
-/** 变体赞助商卡（M7-5-3）：打牌 / 休息之前先做的那一样，点一下选上（再点取消），和打牌、休息一起发 */
+/** 选好了的那一样：赞换赞写弃哪张、拿哪张（不写第几格） */
+function chosenText(state: GameState, option: string): string {
+    const [kind, card, slot] = option.split(":");
+    if (kind === "swap") return `弃「${cardName(card)}」，拿「${cardName(state.board.display[Number(slot)] ?? "")}」`;
+    return sponsorExtraText(state, option);
+}
+
+/**
+ * 变体赞助商卡（M7-5-3）：打牌 / 休息之前先做的那一样，点一下选上（再点取消），和打牌、休息一起发。
+ * 要挑牌的（赞换赞、弃牌拿钱、弃牌强度 +2）每种一个按钮，点了在手牌、展示区里挑（12-18 23:27）
+ */
 function SponsorExtraRow({ state, m }: { state: GameState; m: Extract<ActMode, { kind: "sponsors" }> }) {
     // 赞换赞 II 的"弃牌钱赞"不在这里列：选了休息以后出决定，点按钮再在手牌里挑（12-18 22:52）
     const options = sponsorExtrasBefore(state, m).filter((o) => !o.startsWith("fund:"));
     if (options.length === 0) return null;
+    const { plain, kinds } = splitOptions(options);
+    if (m.extraPick && m.extraPick.length > 0)
+        return (
+            <div className="zt-row">
+                <b className="zt-ask">{pickPrompt(options, m.extraPick)}</b>
+                <button className="lp-btn lp-btn-ghost" onClick={() => setSponsorExtraPick(undefined)}>
+                    取消
+                </button>
+            </div>
+        );
+    const chosen = m.extra !== undefined && isCardKind(m.extra) ? m.extra : undefined;
     return (
         <div className="zt-row">
-            {options.map((o) => (
+            {kinds.map((k) =>
+                chosen?.startsWith(`${k}:`) ? (
+                    <button key={k} className="lp-btn lp-btn-on" aria-pressed onClick={() => setSponsorExtra(undefined)}>
+                        {KIND_LABEL[k]}：{chosenText(state, chosen)}
+                    </button>
+                ) : (
+                    <button key={k} className="lp-btn lp-btn-ghost" onClick={() => setSponsorExtraPick([k])}>
+                        {KIND_LABEL[k]}
+                    </button>
+                ),
+            )}
+            {plain.map((o) => (
                 <button key={o} className={`lp-btn${m.extra === o ? " lp-btn-on" : " lp-btn-ghost"}`} aria-pressed={m.extra === o} onClick={() => setSponsorExtra(m.extra === o ? undefined : o)}>
                     {sponsorExtraText(state, o)}
                 </button>
@@ -797,12 +831,12 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
             // 变体赞助商卡（M7-5-3）：行动里没做的那一样，做完以后还能做（可以不做）
             if (d?.kind !== "sponsorExtra") return null;
             const options = sponsorExtraOptions(state, m.seat, "after", d.breakMoney);
-            // 赞换赞 II：一个"弃牌钱赞"按钮，点了在手牌里点要弃的那张（12-18 22:52）
-            const fund = options.some((o) => o.startsWith("fund:"));
-            if (fund && m.picked[0] === "fund")
+            // 要挑牌的每种一个按钮，点了在手牌（赞换赞再到展示区）里点（12-18 22:52、23:27，sponsorExtraPick.ts）
+            const { plain, kinds } = splitOptions(options);
+            if (m.picked.length > 0)
                 return (
                     <>
-                        <Title>选一张手牌弃掉</Title>
+                        <Title>{pickPrompt(options, m.picked)}</Title>
                         <div className="zt-row">
                             <button className="lp-btn lp-btn-ghost" onClick={() => setAct({ ...m, picked: [] })}>
                                 取消
@@ -814,12 +848,12 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
                 <>
                     <Title>{variantName("sponsors", state.variantAction?.variant) ?? "赞助商"}</Title>
                     <div className="zt-row">
-                        {fund && (
-                            <button className="lp-btn" onClick={() => setAct({ ...m, picked: ["fund"] })}>
-                                弃牌钱赞
+                        {kinds.map((k) => (
+                            <button key={k} className="lp-btn" onClick={() => setAct({ ...m, picked: [k] })}>
+                                {KIND_LABEL[k]}
                             </button>
-                        )}
-                        {options.filter((o) => !o.startsWith("fund:")).map((o) => (
+                        ))}
+                        {plain.map((o) => (
                             <MoveButton key={o} state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "sponsorExtra", option: o } }}>
                                 {sponsorExtraText(state, o)}
                             </MoveButton>

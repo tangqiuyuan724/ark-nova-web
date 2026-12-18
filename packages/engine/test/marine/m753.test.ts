@@ -197,6 +197,17 @@ describe("变体赞助商（M7-5-3）", () => {
         expect(r.state.players[me].hand).toContain("223");
         expect(r.state.players[me].hand).not.toContain("214");
         expect(r.state.board.display[5]).toBeNull();
+        // 打了赞助商以后也能换（12-18 23:31：赞换赞打牌之前、之后都行）
+        const after = withVariant("v-p4-after", "sponsors", 4, 4);
+        give(after.s, after.me, "214");
+        give(after.s, after.me, "238");
+        toDisplay(after.s, 2, "223");
+        let a2 = go(after.s, after.me, { t: "sponsors", x: 0, play: { card: "238", from: "hand" } }).state;
+        const ex = a2.pending.find((x) => x.kind === "sponsorExtra")!;
+        expect(ex).toBeDefined();
+        a2 = go(a2, after.me, { t: "decide", id: ex.id, choice: { kind: "sponsorExtra", option: "swap:214:2" } }).state;
+        expect(a2.players[after.me].hand).toContain("223");
+        expect(a2.players[after.me].hand).not.toContain("214");
         const ii = withVariant("v-p4-ii", "sponsors", 4, 2, true);
         give(ii.s, ii.me, "223");
         give(ii.s, ii.me, "405");

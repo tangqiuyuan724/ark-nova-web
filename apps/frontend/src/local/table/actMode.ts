@@ -82,7 +82,8 @@ export type ActMode =
     | { kind: "cards"; seat: Seat; x: number; deck: number; slots: number[]; snap: boolean; hypnosis?: boolean }
     | { kind: "drawCards"; seat: Seat; decision: string; remaining: number; deck: number; slots: number[] }
     /** extra：变体赞助商卡打牌 / 休息之前先做的那一样（M7-5-3） */
-    | { kind: "sponsors"; seat: Seat; x: number; hypnosis?: boolean; extra?: string }
+    /** extraPick：变体赞助商要挑牌的那一样挑到哪一步（[种类] 或者 [赞换赞, 弃的牌]，12-18 23:27） */
+    | { kind: "sponsors"; seat: Seat; x: number; hypnosis?: boolean; extra?: string; extraPick?: string[] }
     | { kind: "playSponsor"; seat: Seat; decision: string; budget: number }
     | { kind: "xtoken"; seat: Seat }
     /**
@@ -404,7 +405,8 @@ export function sponsorExtrasBefore(state: GameState, m: Extract<ActMode, { kind
         return [...new Set([...sponsorExtraOptions(view, m.seat, "before", false), ...sponsorExtraOptions(view, m.seat, "before", true)])];
     });
 }
-export const setSponsorExtra = (extra: string | undefined) => patch({ extra } as Partial<ActMode>);
+export const setSponsorExtra = (extra: string | undefined) => patch({ extra, extraPick: undefined } as Partial<ActMode>);
+export const setSponsorExtraPick = (extraPick: string[] | undefined) => patch({ extraPick } as Partial<ActMode>);
 
 /**
  * 能打的赞助商牌（每张一条；带独特建筑的，只要有一个能放的位置就算能打，放哪儿接着在地图上挑）
