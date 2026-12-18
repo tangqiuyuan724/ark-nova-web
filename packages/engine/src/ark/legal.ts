@@ -18,7 +18,7 @@
 import { animalPlayOptions, animalsCount, canBoostAnimal, movableInto, validateAnimalPlay, validateMoveInAll } from "./animals.js";
 import { actionDonationCost, associationTaskCandidates, moreAssociationTasks, validateAssociation } from "./association.js";
 import { BUILD_COST_PER_HEX, BUILDINGS, buildableTypes, UNIQUE_BUILDING_OF } from "./buildings.js";
-import { cardsTable } from "./cardsAction.js";
+import { cardsTable, validateCardsChoice } from "./cardsAction.js";
 import { clone } from "./clone.js";
 import { combinations } from "./combinations.js";
 import { ACTION_TYPES, ANIMALS_II_REPUTATION_MIN, MAX_X_TOKENS } from "./constants.js";
@@ -70,6 +70,11 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
                 case "chooseMap":
                 case "draftPick":
                     return [];
+                case "cardsChoice": {
+                    // 刨挖牌挖完：抽牌，或者精选展示区的一格
+                    const snaps = state.board.display.flatMap((c, slot) => (c !== null && validateCardsChoice(state, d, slot) === null ? [slot] : []));
+                    return [{ t: "decide", id: d.id, choice: { kind: "cardsChoice" } }, ...snaps.map((snap): Move => ({ t: "decide", id: d.id, choice: { kind: "cardsChoice", snap } }))];
+                }
                 case "sponsorExtra":
                     return [null, ...sponsorExtraOptions(state, seat, "after", d.breakMoney)].map((option) => ({ t: "decide", id: d.id, choice: { kind: "sponsorExtra", option } }));
                 case "takeFromDisplay": {
@@ -231,7 +236,8 @@ function mainActionMoves(state: GameState, seat: Seat, allCards: readonly Action
     if (cards.includes("cards")) {
         moves.push({ t: "cards", x: 0 });
         const table = cardsTable(isUpgraded(state, seat, "cards"), strengthOf(state, seat, "cards", 0), variantOfCard(state, seat, "cards"));
-        if (table.snap) {
+        // 刨挖牌：精选在挖完以后的决定里选
+        if (table.snap && variantOfCard(state, seat, "cards") !== 2) {
             state.board.display.forEach((c, snap) => {
                 if (c === null) return;
                 moves.push({ t: "cards", x: 0, snap });

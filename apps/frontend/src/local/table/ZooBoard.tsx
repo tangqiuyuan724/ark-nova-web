@@ -135,10 +135,10 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
 
             {/* 拿到的伙伴动物园、大学：放在地图右边那两栏，从最下面那格往上放（M2-6） */}
             {p.partnerZoos.map((c, i) => (
-                <ZooTile key={c} c={c} x={PARTNER_ZOO_X} y={PARTNER_ZOO_Y[i]} w={370} />
+                <ZooTile key={`${c}-${i}`} c={c} x={PARTNER_ZOO_X} y={PARTNER_ZOO_Y[i]} w={370} />
             ))}
             {p.universities.map((u, i) => (
-                <UniTile key={u} u={u} x={UNIVERSITY_X} y={UNIVERSITY_Y[i]} w={372} h={262} roofK={0.27} />
+                <UniTile key={`${u}-${i}`} u={u} x={UNIVERSITY_X} y={UNIVERSITY_Y[i]} w={372} h={262} roofK={0.27} />
             ))}
 
             {/* 右上角笔记本：手边的东西 */}

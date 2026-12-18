@@ -147,6 +147,8 @@ export function decisionShort(d: Decision): string {
             return "挑变体行动卡";
         case "sponsorExtra":
             return "赞助商卡上的另一样";
+        case "cardsChoice":
+            return "刨挖完：抽牌还是精选";
         case "moveIn":
             return `搬进${buildingLabel(d.building)}`;
         case "archaeologist":

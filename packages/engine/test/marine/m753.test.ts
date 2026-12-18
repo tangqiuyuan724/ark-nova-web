@@ -10,6 +10,7 @@ import {
     type Move,
     type Seat,
 } from "../../src/ark/index.js";
+import { isMarineUniversity, MARINE_UNIVERSITIES } from "../../src/ark/marineBoard.js";
 import { give, putCard, started, toDisplay } from "../helpers.js";
 
 const go = (s: GameState, seat: Seat, move: Move) => {
@@ -59,6 +60,17 @@ describe("变体协会（M7-5-3）", () => {
         const i = withVariant("v-s1-i", "association", 1, 3, false);
         i.s.players[i.me].universities = ["handLimit"];
         expect(validateMove(i.s, i.me, { t: "association", x: 0, tasks: [{ task: "university", university: "handLimit" }] })).toBe("already-have");
+    });
+
+    it("重复协 II：新大学也能再拿拿过的（12-18 20:32），一个人最多 4 所大学", () => {
+        const { s, me } = withVariant("v-s1-marine", "association", 1, 3, true, true);
+        const marineU = s.board.universities.find((u) => isMarineUniversity(u)) ?? MARINE_UNIVERSITIES[0];
+        s.players[me].universities = [marineU];
+        const r = go(s, me, { t: "association", x: 0, tasks: [{ task: "university", university: marineU }] });
+        expect(r.state.players[me].universities).toEqual([marineU, marineU]);
+        const full = withVariant("v-s1-marine4", "association", 1, 3, true, true);
+        full.s.players[full.me].universities = [marineU, marineU, "handLimit", "handLimit"];
+        expect(validateMove(full.s, full.me, { t: "association", x: 0, tasks: [{ task: "university", university: marineU }] })).not.toBeNull();
     });
 
     it("生人协 I：强度 5 雇 1 个新工人（放在保护项目上），休息前不能再做保护项目", () => {

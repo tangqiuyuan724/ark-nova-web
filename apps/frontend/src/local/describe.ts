@@ -132,7 +132,7 @@ export function sponsorExtraText(_state: unknown, o: string): string {
         case "sell":
             return `弃${name(card)}拿 ${SELL_SPONSOR_MONEY} 元`;
         case "cheap":
-            return `弃${name(card)}，这次打的一张赞助商等级 −${CHEAP_SPONSOR_LEVEL}`;
+            return `弃${name(card)}，这次赞助商强度 +${CHEAP_SPONSOR_LEVEL}`;
         case "swap":
             return `弃${name(card)}，换展示区第 ${Number(slot) + 1} 格`;
         case "fund":
@@ -145,6 +145,8 @@ function choice(c: DecisionChoice): string {
     switch (c.kind) {
         case "sponsorExtra":
             return c.option === null ? "不做了" : sponsorExtraText(null, c.option);
+        case "cardsChoice":
+            return c.snap === undefined ? "抽牌" : `精选展示区第 ${c.snap + 1} 格`;
         case "chooseMap":
             return `选地图：${mapName(c.map)}`;
         case "draftPick":
@@ -303,7 +305,8 @@ export function describeMove(move: Move): string {
             return `建造${xs(move.x)}：${move.builds.map(buildSpec).join("；")}`;
         case "cards":
             if (move.snap !== undefined) return `卡牌${xs(move.x)}：精选展示区第 ${move.snap + 1} 格${move.snapAlso !== undefined ? `、第 ${move.snapAlso + 1} 格` : ""}`;
-            return `卡牌${xs(move.x)}：${move.draw ? choice({ kind: "drawCards", ...move.draw }) : "抽牌"}`;
+            // 刨挖牌也走这里（先挖、挖完再选），不写"抽牌"免得看错
+            return move.draw ? `卡牌${xs(move.x)}：${choice({ kind: "drawCards", ...move.draw })}` : `卡牌${xs(move.x)}`;
         case "animals":
             if (move.play === undefined) return `动物${xs(move.x)}：开始，再挑要打的动物`;
             return `动物${xs(move.x)}：${move.reputation ? "先 +1 声望，" : ""}打「${cardName(move.play.card)}」（${from(move.play.from)}），${home(move.play)}`;

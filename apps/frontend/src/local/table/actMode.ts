@@ -44,10 +44,10 @@ import {
 import { create } from "zustand";
 
 import { send, useLocalGame } from "../localGame";
-import { sendChecked } from "./confirm";
+import { confirmThen, sendChecked } from "./confirm";
 import { visibleItems } from "./effectText";
 
-export type DecideKind = "sponsorExtra" | "draftPick" | "chooseMap" | "keepCards" | "upgradeAction" | "laterReputation" | "incomeEffects" | "sponsorEffects" | "projectEffects" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "moveIn" | "pilfer" | "archaeologist" | "wazaSize" | "animalEffects" | "reputationTile";
+export type DecideKind = "cardsChoice" | "sponsorExtra" | "draftPick" | "chooseMap" | "keepCards" | "upgradeAction" | "laterReputation" | "incomeEffects" | "sponsorEffects" | "projectEffects" | "conservation2" | "placeMultiplier" | "sponsorForMoney" | "discardFinalScoring" | "moveIn" | "pilfer" | "archaeologist" | "wazaSize" | "animalEffects" | "reputationTile";
 export type ToolSub = "take" | "discard" | "upgrade" | null;
 
 /** 正在挑的保护项目 */
@@ -219,7 +219,12 @@ function sendAnimal(m: AnimalAct, play: AnimalPlay, order: string[]): boolean {
  * 点了动物住的地方（12-17 23:40）：只有一样效果的直接打出去；
  * 好几样的先摆着（还能换个地方），玩家点哪样就打出去、先结算那一样（chooseEffect，12-18 00:53）
  */
-export function placeAnimal(m: AnimalAct, play: AnimalPlay): boolean {
+export function placeAnimal(m: AnimalAct, play: AnimalPlay, tileOk = false): boolean {
+    // 要用掉"忽略 3 个条件"板块才能打的：先问用不用（12-18 20:32 你定的：留着的板块到需要时再决定）
+    if (play.useTile && !tileOk) {
+        confirmThen("这只要用掉「忽略 3 个条件」板块才能打，用吗？", "用掉", () => void placeAnimal(m, play, true));
+        return false;
+    }
     if (visibleItems(liveState(), m.seat, play.card, effectItemsOf(liveState(), m.seat, play.card, play)).length < 2) return sendAnimal(m, play, []);
     setAct({ ...m, staged: play, order: [] });
     return true;
@@ -270,7 +275,7 @@ export function toggleDiscard(card: string) {
 }
 
 /** 在桌面上接着做的决定有哪几种 */
-export const DECIDE_KINDS: readonly DecideKind[] = ["sponsorExtra", "draftPick", "chooseMap", "keepCards", "upgradeAction", "laterReputation", "incomeEffects", "sponsorEffects", "projectEffects", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "moveIn", "pilfer", "archaeologist", "wazaSize", "animalEffects", "reputationTile"];
+export const DECIDE_KINDS: readonly DecideKind[] = ["cardsChoice", "sponsorExtra", "draftPick", "chooseMap", "keepCards", "upgradeAction", "laterReputation", "incomeEffects", "sponsorEffects", "projectEffects", "conservation2", "placeMultiplier", "sponsorForMoney", "discardFinalScoring", "moveIn", "pilfer", "archaeologist", "wazaSize", "animalEffects", "reputationTile"];
 export const TABLE_DECISIONS = ["playAnimal", "drawCards", "playSponsor", "discardCards", "manual", "moreAssociation", "extraAction", ...DECIDE_KINDS, ...ABILITY_DECISION_KINDS] as const;
 
 /**
@@ -379,7 +384,9 @@ export function sponsorBudget(state: GameState, m: Extract<ActMode, { kind: "spo
     if (m.kind === "playSponsor") return m.budget;
     return inHypnosis(state, m, "sponsors", () => {
         const strength = strengthOf(state, m.seat, "sponsors", m.x);
-        return isUpgraded(state, m.seat, "sponsors") ? strength + 1 : strength;
+        // 赞 4C II 选了弃牌强度 +2（M7-5-3，12-18 20:26）
+        const cheap = m.extra?.startsWith("cheap:") ? CHEAP_SPONSOR_LEVEL : 0;
+        return (isUpgraded(state, m.seat, "sponsors") ? strength + 1 : strength) + cheap;
     });
 }
 
@@ -405,9 +412,7 @@ export const setSponsorExtra = (extra: string | undefined) => patch({ extra } as
 export function sponsorChoices(state: GameState, m: Extract<ActMode, { kind: "sponsors" | "playSponsor" }>): (Pick & { building: boolean })[] {
     const seen = new Set<string>();
     const out: (Pick & { building: boolean })[] = [];
-    // 赞 4C II 等级 −2（M7-5-3）：高 2 级的也列出来，能不能打问引擎
-    const cheap = m.kind === "sponsors" && m.extra?.startsWith("cheap:") ? CHEAP_SPONSOR_LEVEL : 0;
-    for (const play of sponsorPlayOptions(state, m.seat, sponsorBudget(state, m) + cheap)) {
+    for (const play of sponsorPlayOptions(state, m.seat, sponsorBudget(state, m))) {
         if (validateMove(state, m.seat, sponsorMove(m, play)) !== null) continue;
         const key = `${play.card}@${play.from}`;
         if (seen.has(key)) continue;

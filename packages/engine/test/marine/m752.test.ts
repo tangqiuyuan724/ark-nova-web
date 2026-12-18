@@ -144,6 +144,25 @@ describe("变体动物（M7-5-2）", () => {
         expect(getLegalMoves(base.s, base.me).some((m) => m.t === "animals" && m.play?.card === "420")).toBe(false);
     });
 
+    it("有「忽略 3 个条件」板块时先用减条件；板块要玩家说用才用掉（12-18 20:32）", () => {
+        const { s, me } = setupIgnore("v-a1-tile", 1, 4);
+        s.players[me].keptTiles = ["ignore3"];
+        const play = getLegalMoves(s, me).find((m) => m.t === "animals" && m.play?.card === "420")!;
+        expect(play.t === "animals" && play.play?.useTile).toBeUndefined();
+        let r = go(s, me, play);
+        expect(r.state.players[me].keptTiles).toEqual(["ignore3"]);
+        // 基础卡：要靠板块才能打，指令里不写用板块就不行
+        const base = setupIgnore("v-a1-tile", 0, 4);
+        base.s.players[base.me].keptTiles = ["ignore3"];
+        const move = getLegalMoves(base.s, base.me).find((m) => m.t === "animals" && m.play?.card === "420")!;
+        expect(move.t === "animals" && move.play?.useTile).toBe(true);
+        if (move.t !== "animals" || !move.play) throw new Error("no play");
+        const { useTile: _u, ...noTile } = move.play;
+        expect(validateMove(base.s, base.me, { ...move, play: noTile })).toBe("condition-not-met");
+        r = go(base.s, base.me, move);
+        expect(r.state.players[base.me].keptTiles).toBeUndefined();
+    });
+
     it("动物减条件：不用的话照常能打 2 只", () => {
         const { s, me } = setupIgnore("v-a1-free", 1, 4);
         s.players[me].partnerZoos.push("europe"); // 有伙伴动物园不算图标；给一只欧洲动物当图标
@@ -226,18 +245,32 @@ describe("变体卡牌（M7-5-2）", () => {
         expect(r.events.find((e) => e.type === "drewCards")).toMatchObject({ cards: expect.any(Array) });
     });
 
-    it("刨挖牌：先刨挖，挖完才能抽；指令里不能直接带抽的", () => {
+    it("刨挖牌：点了先决定刨挖（可以不挖），挖完才选抽牌还是精选；指令里不能直接带抽的、精选的", () => {
         const { s, me } = withVariant("v-c2", "cards", 2, 2, true);
         expect(validateMove(s, me, { t: "cards", x: 0, draw: { deck: 1, slots: [] } })).toBe("wrong-choice");
+        expect(validateMove(s, me, { t: "cards", x: 0, snap: 0 })).toBe("wrong-choice");
         let st = go(s, me, { t: "cards", x: 0 }).state;
         const dig = st.pending.find((d) => d.kind === "digging")!;
-        const draw = st.pending.find((d) => d.kind === "drawCards")!;
+        const choice = st.pending.find((d) => d.kind === "cardsChoice")!;
         expect(dig).toMatchObject({ remaining: 2, card: "V:cards_2" });
-        expect(validateMove(st, me, { t: "decide", id: draw.id, choice: { kind: "drawCards", deck: 1, slots: [] } })).toBe("decision-pending");
+        expect(validateMove(st, me, { t: "decide", id: choice.id, choice: { kind: "cardsChoice" } })).toBe("decision-pending");
         st = go(st, me, { t: "decide", id: dig.id, choice: { kind: "digging", slot: 0 } }).state;
         const dig2 = st.pending.find((d) => d.kind === "digging");
         if (dig2) st = go(st, me, { t: "decide", id: dig2.id, choice: { kind: "digging" } }).state;
-        expect(validateMove(st, me, { t: "decide", id: draw.id, choice: { kind: "drawCards", deck: 1, slots: [] } })).toBeNull();
+        // 强度 3 的 II 面能精选
+        expect(validateMove(st, me, { t: "decide", id: choice.id, choice: { kind: "cardsChoice", snap: 5 } })).toBeNull();
+        st = go(st, me, { t: "decide", id: choice.id, choice: { kind: "cardsChoice" } }).state;
+        expect(st.pending.find((d) => d.kind === "drawCards")).toMatchObject({ remaining: 2 });
+        // I 面强度 3 不能精选；抽牌直接抽
+        const i = withVariant("v-c2-i", "cards", 2, 2);
+        let t = go(i.s, i.me, { t: "cards", x: 0 }).state;
+        const d1 = t.pending.find((d) => d.kind === "digging")!;
+        t = go(t, i.me, { t: "decide", id: d1.id, choice: { kind: "digging" } }).state;
+        const c1 = t.pending.find((d) => d.kind === "cardsChoice")!;
+        expect(validateMove(t, i.me, { t: "decide", id: c1.id, choice: { kind: "cardsChoice", snap: 5 } })).toBe("snap-too-weak");
+        const hand = t.players[i.me].hand.length;
+        t = go(t, i.me, { t: "decide", id: c1.id, choice: { kind: "cardsChoice" } }).state;
+        expect(t.players[i.me].hand.length).toBe(hand + 2);
     });
 
     it("精选牌 I：强度 3 就能精选；II 强度 5 能精选 2 张；基础卡不行", () => {

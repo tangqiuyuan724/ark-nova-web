@@ -5,7 +5,7 @@
 //  - 一张一张打：第一张做完再选第二张（排成决定）
 //  - 带独特建筑的（243~257）：放建筑这一步自动（照常的放置规则 + 卡上的要求，不要钱，盖到放置奖励照拿）
 //  - 牌上别的效果先手动结算（manual.ts），M4、M5 逐张变自动
-import { afterSponsorPlayed, applySponsorExtra, queueSponsorExtra, sponsorLevelNow, validateSponsorExtra } from "./sponsorVariants.js";
+import { afterSponsorPlayed, applySponsorExtra, cheapBonus, queueSponsorExtra, sponsorLevelNow, validateSponsorExtra } from "./sponsorVariants.js";
 import { BUILDINGS, UNIQUE_BUILDING_OF } from "./buildings.js";
 import { afterBuilding } from "./build.js";
 import { advanceBreak } from "./breakTrack.js";
@@ -44,7 +44,8 @@ export function validateSponsors(state: GameState, seat: Seat, x: number, play?:
         applySponsorExtra(copy, seat, extra, []);
     }
     if (breakMoney === true) return null;
-    return validateSponsorPlay(copy, seat, play!, upgraded, upgraded ? strength + 1 : strength);
+    // 赞 4C II：强度 +2
+    return validateSponsorPlay(copy, seat, play!, upgraded, (upgraded ? strength + 1 : strength) + cheapBonus(copy, seat));
 }
 
 export function applySponsors(state: GameState, seat: Seat, x: number, play?: SponsorPlay, breakMoney?: boolean, extra?: string): GameEvent[] {
@@ -58,9 +59,9 @@ export function applySponsors(state: GameState, seat: Seat, x: number, play?: Sp
         advanceBreak(state, seat, strength, events);
         gainMoney(state, seat, money, "赞助商：推休息标记", events);
     } else {
-        const level = sponsorLevelNow(state, seat, play!.card); // 赞 4C II 的 −2 打完就用掉，先算
+        const level = sponsorLevelNow(state, seat, play!.card);
         playSponsor(state, seat, play!, events);
-        const budget = strength + 1 - level;
+        const budget = strength + 1 + cheapBonus(state, seat) - level; // 赞 4C II 的强度 +2 算在预算里
         if (upgraded && budget > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "playSponsor", budget });
     }
     queueSponsorExtra(state, seat, breakMoney === true);

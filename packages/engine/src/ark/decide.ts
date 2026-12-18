@@ -3,6 +3,7 @@
 import { dealStartingHands, setMap } from "./setup.js";
 import { applyDraftPick, validateDraftPick } from "./draft.js";
 import { variantUsed } from "./variants.js";
+import { applyCardsChoice, validateCardsChoice } from "./cardsAction.js";
 import { applySponsorExtra, sponsorExtraOptions, sponsorLevelNow, validateSponsorExtra } from "./sponsorVariants.js";
 import { afterAnimalsAction, continueAnimalEffects, IGNORE_USED, moveAnimalIn, playAnimal, runAnimalItems, validateAnimalPlay, validateMoveInAll } from "./animals.js";
 import { isSmall, wazaReveal } from "./effects/sponsors/index.js";
@@ -103,6 +104,9 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return "wrong-choice"; // 开局选牌用 keepCards 指令
         case "draftPick":
             return validateDraftPick(d, choice);
+        case "cardsChoice":
+            if (choice.kind !== "cardsChoice") return "wrong-choice";
+            return validateCardsChoice(state, d, choice.snap);
         case "sponsorExtra":
             if (choice.kind !== "sponsorExtra") return "wrong-choice";
             return choice.option === null ? null : validateSponsorExtra(state, seat, choice.option, "after", d.breakMoney);
@@ -231,6 +235,11 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         applyAbilityDecision(state, seat, d, choice, events);
         return afterDecide(state, events);
     }
+    // 刨挖牌挖完：精选还是抽牌（12-18 20:32）
+    if (d.kind === "cardsChoice" && choice.kind === "cardsChoice") {
+        applyCardsChoice(state, seat, d, choice.snap, events);
+        return afterDecide(state, events);
+    }
     // 变体赞助商卡"行动之外"那一样，行动做完以后做（M7-5-3）
     if (d.kind === "sponsorExtra" && choice.kind === "sponsorExtra") {
         if (choice.option !== null) applySponsorExtra(state, seat, choice.option, events);
@@ -266,7 +275,7 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     }
     if (choice.kind === "discardCards") discardFromHand(state, seat, choice.cards, events);
     if (choice.kind === "playSponsor" && d.kind === "playSponsor" && choice.play !== null) {
-        const level = sponsorLevelNow(state, seat, choice.play.card); // 赞 4C II 的 −2 打完就用掉，先算（M7-5-3）
+        const level = sponsorLevelNow(state, seat, choice.play.card);
         playSponsor(state, seat, choice.play, events);
         const budget = d.budget - level;
         if (budget > 0) state.pending.push({ ...d, id: `d${state.decisionSeq++}`, budget });

@@ -1,7 +1,8 @@
 // 变体赞助商卡（M7-5-3）。四张都是"打牌或者休息"照旧，另外：
 //  ① 赞X 5C：1 个 X 标记换 5 元，或者 5 元换 1 个 X 标记；II 面还能付其中一样换 1 声望。行动前后都行，一次
 //  ② 赞 3C：这次行动里拿到钱，多拿 3 元（II 面 5 元），一次（resources.ts 的 gainMoney 里加）
-//  ③ 赞 4C：弃 1 张赞助商手牌拿 4 元；II 面弃哪张都行，或者改成让这次打的一张赞助商等级 −2。行动前后都行，一次
+//  ③ 赞 4C：弃 1 张赞助商手牌拿 4 元；II 面弃哪张都行，或者改成这次赞助商行动强度 +2（12-18 20:26 你定的：等级 −2 当强度 +2 算，
+//     打几张都管用）。行动前后都行，一次
 //  ④ 赞换赞：弃 1 张赞助商手牌，换展示区任意一张赞助商进手牌；II 面改成：选了休息时，弃 1 张手牌，从手牌打一张赞助商、付它等级那么多钱
 // "行动前"写在赞助商指令的 extra 里；行动里没做的，做完以后排一个 sponsorExtra 决定（可以不做）。
 import { animalById, sponsorById } from "./content/index.js";
@@ -15,10 +16,9 @@ export const TRADE_X_MONEY = 5;
 export const SELL_SPONSOR_MONEY = 4;
 export const CHEAP_SPONSOR_LEVEL = 2;
 export const BONUS_MONEY = { I: 3, II: 5 } as const;
-/** 用过"行动之外"那一样；赞 4C II 的等级 −2 记下来，下一张打的赞助商用掉 */
+/** 用过"行动之外"那一样；赞 4C II 的强度 +2 记下来 */
 const EXTRA_USED = "extra";
 const CHEAP_READY = "cheap";
-const CHEAP_DONE = "cheapDone";
 
 const sponsorVariant = (state: GameState, seat: Seat) => ({ v: variantNow(state, seat, "sponsors"), up: state.variantAction?.upgraded === true });
 const isSponsor = (c: string) => sponsorById(c) !== undefined;
@@ -41,7 +41,7 @@ export function sponsorExtraOptions(state: GameState, seat: Seat, phase: "before
             break;
         case 3:
             for (const c of new Set(p.hand)) if (up || isSponsor(c)) out.push(`sell:${c}`);
-            // 等级 −2 要在打牌之前定（选了休息就没用）
+            // 强度 +2 要在打牌之前定（选了休息就没用）
             if (up && phase === "before" && !breakMoney) for (const c of new Set(p.hand)) out.push(`cheap:${c}`);
             break;
         case 4:
@@ -110,17 +110,14 @@ export function applySponsorExtra(state: GameState, seat: Seat, option: string, 
     }
 }
 
-/** 赞 4C II 的等级 −2：还没用掉就是 2 */
-export const cheapDiscount = (state: GameState, seat: Seat): number =>
-    variantNow(state, seat, "sponsors") === 3 && variantUsed(state, CHEAP_READY) && !variantUsed(state, CHEAP_DONE) ? CHEAP_SPONSOR_LEVEL : 0;
+/** 赞 4C II 弃了牌：这次赞助商行动强度 +2（打几张都算在里面，12-18 20:26） */
+export const cheapBonus = (state: GameState, seat: Seat): number => (variantNow(state, seat, "sponsors") === 3 && variantUsed(state, CHEAP_READY) ? CHEAP_SPONSOR_LEVEL : 0);
 
-/** 这张赞助商这次算几级（赞 4C II 的 −2 算上） */
-export const sponsorLevelNow = (state: GameState, seat: Seat, card: string): number => Math.max(0, sponsorLevel(state.players[seat], card) - cheapDiscount(state, seat));
+/** 这张赞助商这次算几级（等级照常；强度 +2 加在预算上） */
+export const sponsorLevelNow = (state: GameState, seat: Seat, card: string): number => sponsorLevel(state.players[seat], card);
 
-/** 打出一张赞助商以后：等级 −2 用掉了 */
-export function afterSponsorPlayed(state: GameState, seat: Seat) {
-    if (cheapDiscount(state, seat) > 0) useVariant(state, CHEAP_DONE);
-}
+/** 打出一张赞助商以后（以前用来记"等级 −2 用掉了"，现在不用记） */
+export function afterSponsorPlayed(_state: GameState, _seat: Seat) {}
 
 /** 赞助商行动做完：还能做"行动之外"那一样就排决定（做完以后那一层） */
 export function queueSponsorExtra(state: GameState, seat: Seat, breakMoney: boolean) {

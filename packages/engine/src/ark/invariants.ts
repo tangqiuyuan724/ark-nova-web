@@ -94,10 +94,11 @@ export function checkInvariants(state: GameState): string[] {
         if (new Set(p.leftTaken).size !== p.leftTaken.length || p.leftTaken.some((i) => i < 0 || i > 6)) problems.push(`${who} 地图左边的标记不对`);
         // 重复协（变体协会 1，M7-5-3）能拿重复的：每人最多 4 个伙伴动物园、3 所基础大学；每种全场一共 4 块（4 所）
         if (p.partnerZoos.length > 4) problems.push(`${who} 的伙伴动物园不对`);
-        if (p.universities.filter((u) => !u.startsWith("marine")).length > 3 || p.universities.filter((u) => u.startsWith("marine")).length > 1) problems.push(`${who} 的大学太多`);
+        if (p.universities.filter((u) => !u.startsWith("marine")).length > 3 || p.universities.length > 4) problems.push(`${who} 的大学太多`);
         if (!state.players.some((q) => q.actionSlots.some((c) => c.type === "association" && c.variant === 1))) {
             if (new Set(p.partnerZoos).size !== p.partnerZoos.length) problems.push(`${who} 的伙伴动物园不对`);
             if (new Set(p.universities).size !== p.universities.length) problems.push(`${who} 有两所一样的大学`);
+            if (p.universities.filter((u) => u.startsWith("marine")).length > 1) problems.push(`${who} 的新大学不止一所`);
         }
         const supports = [...b.baseProjects, ...b.projects].filter((x) => x.tokens.includes(p.seat));
         // 迁徙记录（224）：放归野外项目能支持好几次（M5-3）

@@ -176,6 +176,13 @@ export function afterAnimalsAction(state: GameState, seat: Seat) {
     finishAnimalsAction(state, seat);
 }
 
+/** 这只动物要不要靠"忽略 3 个条件"板块才能打（别的少条件的办法都用上还差） */
+export function needsIgnoreTile(state: GameState, seat: Seat, card: AnimalCard, animalsUpgraded: boolean): boolean {
+    const p = state.players[seat];
+    const free = conditionSkips(p, card) + (instituteConnected(p) ? 1 : 0) + (variantIgnoreReady(state, seat) ? 1 : 0) + (p.camouflage ?? 0);
+    return missingConditions(p, card, animalsUpgraded) > free;
+}
+
 /** "reputation_3" 条件要几点声望 */
 export const REEF_REPUTATION_NEED = 3;
 
@@ -213,6 +220,8 @@ export function validateAnimalPlay(state: GameState, seat: Seat, play: AnimalPla
         if (state.board.display[play.from] !== play.card) return "empty-slot";
     }
     if (!meetsConditions(state, seat, card, animalsUpgraded)) return "condition-not-met";
+    // "忽略 3 个条件"板块：要靠它才能打的，指令里要写用它；用不着的不能用（12-18 20:26）
+    if (needsIgnoreTile(state, seat, card, animalsUpgraded) !== (play.useTile === true)) return play.useTile === true ? "wrong-choice" : "condition-not-met";
     if (play.boost === true && !canBoostAnimal(state, seat)) return "wrong-choice";
     if (p.money < animalPlayCost(state, seat, card, play.from) + (play.boost === true ? BOOST_ANIMAL_COST : 0)) return "not-enough-money";
     const items = animalPlayItems(state, seat, card, play.share === undefined ? play.at : undefined);
@@ -283,20 +292,20 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
     const items = animalPlayItems(state, seat, card, play.share === undefined ? play.at : undefined);
     const cost = animalPlayCost(state, seat, card, play.from) + (play.boost === true ? BOOST_ANIMAL_COST : 0);
     p.money -= cost;
-    // 伪装（海洋世界，M7-2）、"忽略 3 个条件"板块（M7-4）：别的少条件的办法不够用时才用掉，先用伪装
+    // 少条件的先后（12-18 20:26 你定的）：不要钱的（赞助商、研究院）→ 动物减条件（变体 1，用了这次就只能打这 1 只）→ 伪装 →
+    // "忽略 3 个条件"板块（玩家在指令里说用才用）
     let short = missingConditions(p, card, isUpgraded(state, seat, "animals")) - conditionSkips(p, card) - (instituteConnected(p) ? 1 : 0);
+    if (short > 0 && variantIgnoreReady(state, seat)) {
+        useVariant(state, IGNORE_USED);
+        short--;
+    }
     if (short > 0 && (p.camouflage ?? 0) > 0) {
         const used = Math.min(short, p.camouflage!);
         p.camouflage! -= used;
         short -= used;
         if (p.camouflage === 0) delete p.camouflage;
     }
-    // 动物减条件（变体 1，M7-5-2）：用了这次就只能打这 1 只
-    if (short > 0 && variantIgnoreReady(state, seat)) {
-        useVariant(state, IGNORE_USED);
-        short--;
-    }
-    if (short > 0 && hasKept(p, "ignore3")) useKept(p, "ignore3", events);
+    if (play.useTile === true) useKept(p, "ignore3", events);
     // 动物标记 II（变体 4）：从展示区打带自己标记的牌 +1 声望（标示的 2 元照常在后面结算）
     const markedByMe = play.from !== "hand" && (state.board.marks ?? []).some((m) => m.card === play.card && m.seat === seat);
     if (play.from === "hand") p.hand.splice(p.hand.indexOf(play.card), 1);
@@ -541,13 +550,15 @@ export function animalPlayOptions(state: GameState, seat: Seat, animalsUpgraded:
     }
     const out: AnimalPlay[] = [];
     for (const src of sources) {
+        // 要靠"忽略 3 个条件"板块才能打的，带上 useTile
+        const tile = needsIgnoreTile(state, seat, animalById(src.card)!, animalsUpgraded) ? { useTile: true } : {};
         for (const b of p.buildings) {
-            const play = { ...src, at: b.hexes[0] };
+            const play = { ...src, at: b.hexes[0], ...tile };
             if (validateAnimalPlay(state, seat, play, animalsUpgraded) === null) out.push(play);
         }
         // 群集动物：和每一只能住一起的食草动物
         for (const share of shareTargets(p, animalById(src.card)!)) {
-            const play = { ...src, share };
+            const play = { ...src, share, ...tile };
             if (validateAnimalPlay(state, seat, play, animalsUpgraded) === null) out.push(play);
         }
     }

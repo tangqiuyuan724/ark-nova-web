@@ -193,6 +193,7 @@ export const DECISION_LABEL: Record<Decision["kind"], string> = {
     chooseMap: "选地图",
     draftPick: "挑变体行动卡",
     sponsorExtra: "赞助商卡上的另一样（可以不做）",
+    cardsChoice: "刨挖完：抽牌还是精选",
     keepCards: "从发的 8 张里留 4 张",
     takeFromDisplay: "从展示区拿 1 张",
     drawCards: "抽牌（牌库或声望范围内）",

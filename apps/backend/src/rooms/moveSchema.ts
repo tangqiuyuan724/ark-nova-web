@@ -47,7 +47,7 @@ const DrawBatch = {
 /** 住哪二选一：at（饲养区）或者 share（群集动物和哪只住一起，M4-3-1）；两样都写、都不写引擎会拒绝 */
 /** 收入和能力的先后（12-17 22:46） */
 const Order = z.array(z.string().max(20)).max(10);
-const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex.optional(), share: Id.optional(), order: Order.optional(), first: z.string().max(20).optional(), boost: z.boolean().optional() });
+const AnimalPlay = z.strictObject({ card: Id, from: From, at: Hex.optional(), share: Id.optional(), order: Order.optional(), first: z.string().max(20).optional(), boost: z.boolean().optional(), useTile: z.boolean().optional() });
 
 const SponsorPlay = z.strictObject({ card: Id, from: From, building: Hexes.optional(), order: Order.optional(), first: z.string().max(20).optional() });
 
@@ -107,6 +107,7 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("takePartnerZoo"), continent: Continent.nullable() }),
     z.strictObject({ kind: z.literal("sponsorForMoney"), play: SponsorPlay.nullable() }),
     z.strictObject({ kind: z.literal("sponsorExtra"), option: z.string().max(40).nullable() }),
+    z.strictObject({ kind: z.literal("cardsChoice"), snap: z.number().int().min(0).max(5).optional() }),
     z.strictObject({ kind: z.literal("discardFinalScoring"), card: Id }),
     // M4-2 动物能力的决定
     z.strictObject({ kind: z.literal("chooseCards"), cards: z.array(Id).max(10) }),

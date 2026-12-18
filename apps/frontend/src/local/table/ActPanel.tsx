@@ -4,6 +4,7 @@ import { variantName } from "../actionArt";
 import {
     abilityLabel,
     animalById,
+    cardsTable,
     sponsorExtraOptions,
     animalEffectItems,
     inOrder,
@@ -248,7 +249,7 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                         // 刨挖牌（M7-5-2）：先刨挖，挖完再抽
                         <div className="zt-row">
                             <MoveButton state={state} seat={m.seat} move={cardsMove(m)} main after={clearAct}>
-                                先刨挖 {info.upgraded ? 2 : 1} 次，再抽 {info.draw} 张
+                                先刨挖（最多 {info.upgraded ? 2 : 1} 次）
                             </MoveButton>
                         </div>
                     ) : info.upgraded ? (
@@ -772,6 +773,31 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
             );
         // 大学的声望晚点拿（12-18 11:53）：先升级卡牌行动卡，声望就能过 9
         // 声望 15 格（海洋世界，M7-4）：拿那块奖励板块，或者 +1 吸引力
+        case "cardsChoice": {
+            // 刨挖牌挖完（12-18 20:32）：接着做卡牌行动，抽牌还是精选
+            if (d?.kind !== "cardsChoice") return null;
+            const table = cardsTable(d.upgraded, d.strength, 2);
+            return (
+                <>
+                    <Title sub={`抽 ${table.draw} 弃 ${table.discard}`}>
+                        <Head t="cards" n={d.strength} />
+                    </Title>
+                    <div className="zt-row">
+                        <MoveButton state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "cardsChoice" } }} main>
+                            抽 {table.draw} 张
+                        </MoveButton>
+                        {table.snap &&
+                            state.board.display.map((c, slot) =>
+                                c === null ? null : (
+                                    <MoveButton key={slot} state={state} seat={m.seat} move={{ t: "decide", id: d.id, choice: { kind: "cardsChoice", snap: slot } }}>
+                                        精选「{cardName(c)}」
+                                    </MoveButton>
+                                ),
+                            )}
+                    </div>
+                </>
+            );
+        }
         case "sponsorExtra": {
             // 变体赞助商卡（M7-5-3）：行动里没做的那一样，做完以后还能做（可以不做）
             if (d?.kind !== "sponsorExtra") return null;

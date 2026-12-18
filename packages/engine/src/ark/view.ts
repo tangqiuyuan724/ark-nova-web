@@ -113,6 +113,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
         case "discardFinalScoring":
         case "chooseMap":
         case "sponsorExtra":
+        case "cardsChoice":
             return clone(d);
     }
 }

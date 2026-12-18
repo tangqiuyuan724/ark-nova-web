@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 34;
+export const CONTRACT_VERSION = 35;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -433,6 +433,14 @@ export type Decision =
            */
           kind: "sponsorExtra";
           breakMoney: boolean;
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 刨挖牌（变体卡牌 2，12-18 20:32）：刨挖做完以后，接着做这次卡牌行动：精选还是抽牌。strength、upgraded 是这次行动的 */
+          kind: "cardsChoice";
+          strength: number;
+          upgraded: boolean;
       }
     | {
           id: string;
@@ -884,6 +892,8 @@ export interface AnimalPlay {
     first?: string;
     /** 动物 -2C II（变体动物 3，M7-5-2）：多付 2 元，+1 吸引力 */
     boost?: boolean;
+    /** 用掉"忽略 3 个条件"板块（M7-4）：条件别的办法都补不上、要靠它才能打时，玩家自己决定用不用（12-18 20:26） */
+    useTile?: boolean;
 }
 
 /** 行动指令带 hypnosis：是回答催眠，用催眠对象的那张卡（M4-5） */
@@ -977,6 +987,8 @@ export type DecisionChoice =
     | { kind: "takePartnerZoo"; continent: ContinentTag | null }
     | { kind: "sponsorForMoney"; play: SponsorPlay | null }
     | { kind: "sponsorExtra"; option: string | null }
+    /** 刨挖牌挖完：snap 写精选哪格（0 起），不写是抽牌 */
+    | { kind: "cardsChoice"; snap?: number }
     | { kind: "discardFinalScoring"; card: FinalScoringId }
     /** 开局选哪张地图（12-18 11:39） */
     | { kind: "chooseMap"; map: string }

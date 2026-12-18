@@ -59,6 +59,8 @@ export function workersNeeded(state: GameState, seat: Seat, task: AssociationTas
 /** 伙伴动物园每种几块、大学每种几所（规则书配件表：伙伴动物园 20 块、大学 12 所） */
 export const PARTNER_ZOO_COPIES = 4;
 export const UNIVERSITY_COPIES = 4;
+/** 每人最多几所大学（地图上 3 格基础大学 + 1 格新大学） */
+export const MAX_UNIVERSITIES = 4;
 /** 生人协 I：雇新工人要的强度（说明："在强度 5 时"）；II：每多放 1 个工人任务强度要求少几 */
 export const HIRE_STRENGTH = 5;
 export const EXTRA_WORKER_STRENGTH = 2;
@@ -92,7 +94,7 @@ export function partnerZooSupply(state: GameState, continent: ContinentTag): num
 /** 供应堆里还有几所这种大学；新大学（海洋）每种只有 1 所，没人拿过就有 */
 export function universitySupply(state: GameState, university: UniversityId): number {
     const owned = state.players.reduce((n, p) => n + p.universities.filter((u) => u === university).length, 0);
-    if (isMarineUniversity(university)) return owned === 0 ? 1 : 0;
+    if (isMarineUniversity(university)) return 1; // 新大学：拿过的也能再拿（12-18 20:26）
     return UNIVERSITY_COPIES - owned - (state.board.universities.includes(university) ? 1 : 0);
 }
 
@@ -310,19 +312,23 @@ export function checkPartnerZoo(state: GameState, seat: Seat, continent: Contine
     return null;
 }
 
-/** fromSupply：重复协 II（变体协会 1，M7-5-3）从供应堆拿，已经有的也能再拿；新大学从板旁边拿、泛用大学留着 */
+/**
+ * fromSupply：重复协 II（变体协会 1，M7-5-3）从供应堆拿，已经有的也能再拿。
+ * 新大学从板旁边拿、泛用大学留着；拿过的新大学也能再拿，"每人最多一所"不管（12-18 20:26 你定的）
+ */
 export function checkUniversity(state: GameState, seat: Seat, university: UniversityId, fromSupply = false): RuleError | null {
     const p = state.players[seat];
     if (!ALL_UNIVERSITIES.includes(university)) return "wrong-choice";
-    // 海洋世界的新大学（M7-4）：每人最多一所
-    if (isMarineUniversity(university) && p.universities.some(isMarineUniversity)) return "already-have";
     if (fromSupply) {
         if (state.options.marine !== true && isMarineUniversity(university)) return "wrong-choice";
         if (universitySupply(state, university) <= 0) return "not-available";
-        // 地图上只有 3 个放大学的格（新大学另算）
+        // 地图上只有 3 个放基础大学的格；连新大学一共最多 4 所
         if (!isMarineUniversity(university) && p.universities.filter((u) => !isMarineUniversity(u)).length >= ALL_BASE_UNIVERSITIES.length) return "too-many-universities";
+        if (p.universities.length >= MAX_UNIVERSITIES) return "too-many-universities";
         return null;
     }
+    // 海洋世界的新大学（M7-4）：每人最多一所
+    if (isMarineUniversity(university) && p.universities.some(isMarineUniversity)) return "already-have";
     if (p.universities.includes(university)) return "already-have";
     if (!state.board.universities.includes(university)) return "not-available";
     return null;
@@ -383,9 +389,8 @@ export function gainPartnerZoo(state: GameState, seat: Seat, continent: Continen
 export function gainUniversity(state: GameState, seat: Seat, university: UniversityId, events: GameEvent[], fromSupply = false) {
     const p = state.players[seat];
     // 新大学（M7-4）：泛用大学从板上拿走（6 种都不能拿了），休息时放回来。
-    // 重复协 II 从供应堆拿（M7-5-3）：基础大学板上的不动；新大学只拿走这一种，泛用大学留着
+    // 重复协 II 从供应堆拿（M7-5-3）：协会板上的不动（新大学拿过的也能再拿，泛用大学留着，12-18 20:26）
     if (!fromSupply) state.board.universities = state.board.universities.filter((u) => u !== university && !(isMarineUniversity(university) && isMarineUniversity(u)));
-    else if (isMarineUniversity(university)) state.board.universities = state.board.universities.filter((u) => u !== university);
     const index = p.universities.length;
     p.universities.push(university);
     events.push({ type: "university", seat, university });
