@@ -102,7 +102,7 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("hypnosis") }),
     z.strictObject({ kind: z.literal("pilfer"), give: z.enum(["money", "card"]) }),
     // M4-3-1 搬动物进刚造好的特殊饲养区
-    z.strictObject({ kind: z.literal("moveIn"), cards: z.array(Id).max(20) }),
+    z.strictObject({ kind: z.literal("moveIn"), cards: z.array(Id).max(20), from: z.array(Hex.nullable()).max(20).optional() }),
     // M4-3 免费放建筑（姿态、炫耀）：都不写是不放了
     z.strictObject({ kind: z.literal("placeBuilding"), building: Building.optional(), hexes: Hexes.optional() }),
 ]);
@@ -117,6 +117,7 @@ export const MoveSchema = z.discriminatedUnion("t", [
     z.strictObject({ t: z.literal("sponsors"), x: X, play: SponsorPlay.optional(), breakMoney: z.boolean().optional(), hypnosis: z.boolean().optional() }),
     z.strictObject({ t: z.literal("manual"), op: ManualOp }),
     z.strictObject({ t: z.literal("xToken"), card: Action }),
+    z.strictObject({ t: z.literal("harbor"), card: Id }),
     z.strictObject({ t: z.literal("decide"), id: Id, choice: DecisionChoice }),
     z.strictObject({ t: z.literal("endTurn") }),
 ]);

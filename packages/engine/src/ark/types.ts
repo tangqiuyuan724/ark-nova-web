@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 20;
+export const CONTRACT_VERSION = 21;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -51,8 +51,16 @@ export interface ProjectState {
 /** 开局设置 */
 export interface SetupOptions {
     playerCount: PlayerCount;
-    /** 每人用哪张地图，现在只有地图 A（"mA"），不写就是地图 A */
+    /**
+     * 开局分地图（M5-6，12-17 23:55 定的三种）：
+     *  - map：都用同一张（不写就是地图 A）
+     *  - maps：每人自己选，下标 = 座位，可以重复
+     *  - randomMaps：随机发，每人一张不重复（不够了再重复），从 RANDOM_MAP_POOL 里抽，用对局的种子（重放一样）
+     * 三个只写一个；maps、randomMaps 优先
+     */
     map?: string;
+    maps?: string[];
+    randomMaps?: boolean;
     /** 加入推广牌（水豚等），默认不加 */
     promo?: boolean;
 }
@@ -313,6 +321,8 @@ export type Decision =
           kind: "sponsorForMoney";
           /** 霍加狓马厩（M5-2）：打了就拿掉这张牌上的 1 个标记；没有是奖励板块 */
           token?: CardId;
+          /** 地图上的「X 叠在 @ 上」（M5-6）：日志里写哪来的 */
+          why?: string;
       }
     | {
           id: string;
@@ -560,6 +570,8 @@ export interface GameState {
     acted: boolean;
     /** 这一回合拿掉过毒液标记没有（M4-5：拿掉过就不用付 2 元）；换人时清掉 */
     venomCleared?: boolean;
+    /** 这一回合用过商业港口没有（地图 4，M5-6：每回合 1 次）；换人时清掉 */
+    harborUsed?: boolean;
     /** 这次动物行动打了哪几只（世界动物园协会小型动物计划要看是不是都是小型，M5-3）；不在动物行动里是 undefined */
     actionAnimals?: CardId[];
     pending: Decision[];
@@ -705,6 +717,8 @@ export type Move =
     | { t: "manual"; op: ManualOp }
     /** X 标记行动：这张行动卡挪到 1 号位，拿 1 个 X 标记 */
     | { t: "xToken"; card: ActionType }
+    /** 商业港口（地图 4，M5-6）：港口连上以后，自己回合里随时弃 1 张手牌换 3 元，每回合 1 次 */
+    | { t: "harbor"; card: CardId }
     /** 回答一个待决定。choice 的样子看决定的种类 */
     | { t: "decide"; id: string; choice: DecisionChoice }
     | { t: "endTurn" };
@@ -756,8 +770,11 @@ export type DecisionChoice =
     | { kind: "digging"; slot?: number; discard?: CardId }
     /** 捕捉：slot 是拿展示区第几格（0 起）；refill 是先补展示区（canRefill 时）；都不写是展示区空了、不拿 */
     | { kind: "snapCard"; slot?: number; refill?: boolean }
-    /** 搬哪几只动物进刚造好的特殊饲养区（0 只就是不搬） */
-    | { kind: "moveIn"; cards: CardId[] }
+    /**
+     * 搬哪几只动物进刚造好的特殊饲养区（0 只就是不搬）。
+     * from[i]：cards[i] 搬走后翻哪个标准饲养区回空的那面（那个饲养区的任意一格）；不写、null 是自动挑（12-18 10:50：能翻的不止一个时玩家挑）
+     */
+    | { kind: "moveIn"; cards: CardId[]; from?: (HexId | null)[] }
     /** 考古学家拿哪种放置奖励；null 是不拿（M5-3） */
     | { kind: "archaeologist"; bonus: MapBonus | null }
     /** 世界动物园协会特别任务标哪种（M5-3） */
@@ -933,6 +950,8 @@ export type RuleError =
     | "not-upgraded"
     | "wrong-draw-count"
     | "not-in-hand"
+    | "harbor-not-connected"
+    | "harbor-used"
     | "not-an-animal"
     | "condition-not-met"
     | "wrong-enclosure"

@@ -13,6 +13,7 @@ export * from "./hex.js";
 export * from "./buildings.js";
 export * from "./content/maps/index.js";
 export * from "./zoo.js";
+export * from "./mapAbilities.js";
 export * from "./resources.js";
 export * from "./display.js";
 export * from "./turn.js";

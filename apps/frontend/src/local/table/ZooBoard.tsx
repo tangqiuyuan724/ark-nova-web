@@ -9,7 +9,7 @@ import { UniTile, ZooTile, type Hot } from "./AssocBoard";
 import { CardTokens, Ico } from "./Icon";
 import { CUBE_SPRITE, Sprite, SpriteImg, WORKER_SPRITE } from "./sprites";
 import { ATLAS, artFor, atlasCenter } from "./buildingArt";
-import { ACTION_SLOT_TOP, ACTION_SLOT_W, ACTION_SLOT_X, hexCenter, hexPoints, LEFT_SPACES, MAP_H, MAP_W } from "./geometry";
+import { ACTION_SLOT_TOP, ACTION_SLOT_W, ACTION_SLOT_X, hexCenter, hexPoints, leftSpaces, MAP_H, MAP_W } from "./geometry";
 
 /** 右边橙色那一栏三个工人格的中心（地图 A 的原图像素；下标 0 是最下面那格，先拿走的） */
 const WORKER_SPACE_X = 3786;
@@ -97,7 +97,7 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
             {overlay}
 
             {/* 左边还没拿走的玩家标记（拿走一个 = 支持过一次保护项目） */}
-            {LEFT_SPACES.map((s, i) => {
+            {leftSpaces(map).map((s, i) => {
                 if (p.leftTaken.includes(i)) return null;
                 const h = tokenHot?.(i);
                 return (
@@ -186,13 +186,8 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                             <text x={x + CARD_W / 2} y={ACTION_SLOT_TOP + CARD_SHOW + STR_ROW / 2 + 4} className={`zb-str-n${boost ? " boost" : ""}`}>
                                 {n}
                             </text>
-                            {c.multipliers ? (
-                                <text x={x + CARD_W - 90} y={ACTION_SLOT_TOP + 250} className="zb-mult">
-                                    ×{c.multipliers + 1}
-                                </text>
-                            ) : null}
-                            {/* 毒液、缠绕标记（M4-5）：画在卡的右上角 */}
-                            {(c.venom || c.constriction) && (
+                            {/* 毒液、缠绕标记（M4-5）、乘数标记（12-18 10:51 换成蓝色 x2 圆片）：画在卡的右上角 */}
+                            {(c.venom || c.constriction || c.multipliers) && (
                                 <foreignObject x={x + CARD_W - 330} y={ACTION_SLOT_TOP + 30} width={300} height={150} className="zb-tokens">
                                     <CardTokens c={c} size={130} />
                                 </foreignObject>

@@ -19,19 +19,29 @@ import {
     WORKERS_TOTAL,
 } from "./constants.js";
 import { BUILDINGS } from "./buildings.js";
-import { zooMap } from "./content/maps/index.js";
+import { ZOO_MAPS, zooMap } from "./content/maps/index.js";
 import { randomInt, seedFromString, shuffle } from "./rng.js";
 import { CONTRACT_VERSION, type BonusTile, type Decision, type GameState, type PlayerState, type Seat, type SetupOptions } from "./types.js";
+
+/** 随机发地图的池子：进阶地图（地图 A、0 是新手用的，不发）。M5-7、M5-8 再加 5~8、1a~8a */
+export const RANDOM_MAP_POOL: readonly string[] = ["m1", "m2", "m3", "m4"];
+
+/** 每人一张，不重复；池子不够了再从头洗一遍接着发 */
+function dealRandomMaps(n: number, rng: number): [string[], number] {
+    const out: string[] = [];
+    while (out.length < n) {
+        let batch: string[];
+        [batch, rng] = shuffle([...RANDOM_MAP_POOL], rng);
+        out.push(...batch.slice(0, n - out.length));
+    }
+    return [out, rng];
+}
 
 export function createGame(options: SetupOptions, seed: string): GameState {
     if (![2, 3, 4].includes(options.playerCount)) throw new Error(`人数只能是 2~4：${options.playerCount}`);
     const n = options.playerCount;
-    const mapId = options.map ?? "mA";
-    const startBuildings = zooMap(mapId).start.map((b) => ({
-        type: b.building,
-        hexes: [...b.hexes],
-        ...(BUILDINGS[b.building].standard ? { occupied: false } : {}),
-    }));
+    if (options.maps !== undefined && options.maps.length !== n) throw new Error(`每人一张地图，要 ${n} 张：${options.maps.length}`);
+    for (const id of [options.map, ...(options.maps ?? [])]) if (id !== undefined && ZOO_MAPS[id] === undefined) throw new Error(`没有这张地图：${id}`);
     let rng = seedFromString(seed);
 
     // 牌堆、基础项目、终局计分卡各自洗
@@ -69,9 +79,8 @@ export function createGame(options: SetupOptions, seed: string): GameState {
             hand: [],
             finalScoring: [],
             leftTaken: [],
-            map: mapId,
-            // 地图 A 开局就有一个空的 3 格饲养区和一个贩售亭（地图上印的）
-            buildings: startBuildings.map((b) => ({ ...b, hexes: [...b.hexes] })),
+            map: "mA", // 下面按选项分完再填
+            buildings: [],
             fullMapBonus: false,
             animals: [],
             sponsors: [],
@@ -91,6 +100,15 @@ export function createGame(options: SetupOptions, seed: string): GameState {
     // 奖励板块：9 块洗混，4 块翻开放在保护点 5、8 格旁边，各 2 块（规则书第 4 页 2）。放在最后洗，前面的发牌不受影响
     let tiles: BonusTile[];
     [tiles, rng] = shuffle([...BONUS_TILES], rng);
+
+    // 地图（M5-6）：随机发的也放在最后抽，前面的发牌不受影响。地图 A 开局就有一个空的 3 格饲养区和一个贩售亭（地图上印的）
+    let maps: string[];
+    if (options.randomMaps) [maps, rng] = dealRandomMaps(n, rng);
+    else maps = options.maps ?? Array.from({ length: n }, () => options.map ?? "mA");
+    players.forEach((p, seat) => {
+        p.map = maps[seat];
+        p.buildings = zooMap(maps[seat]).start.map((b) => ({ type: b.building, hexes: [...b.hexes], ...(BUILDINGS[b.building].standard ? { occupied: false } : {}) }));
+    });
 
     return {
         contractVersion: CONTRACT_VERSION,

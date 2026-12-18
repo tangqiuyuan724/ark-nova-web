@@ -30,6 +30,7 @@ import { reputationRange } from "./display.js";
 import { gainReputation } from "./resources.js";
 import { validateSponsorPlay } from "./sponsors.js";
 import { applyMove, validateMove } from "./move.js";
+import { validateHarbor } from "./mapAbilities.js";
 import { isUpgraded, owesVenom, strengthOf, validateEndTurn, withBorrowed } from "./turn.js";
 import { isKeepDecision, type ActionType, type AssociationTask, type Decision, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
@@ -146,7 +147,9 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
 
     // 主行动做完了：结束回合（有人还没弃终局计分卡时要等他们，12-17 22:13）
     if (state.acted) return validateEndTurn(state, seat) === null ? [{ t: "endTurn" }] : [];
-    return avoidVenomTrap(state, seat, mainActionMoves(state, seat, ACTION_TYPES, true));
+    // 商业港口（M5-6）：只在行动前列出来（随机电脑别每一步都去弃牌）
+    const harbor: Move[] = state.players[seat].hand.filter((card) => validateHarbor(state, seat, card) === null).map((card) => ({ t: "harbor", card }));
+    return [...harbor, ...avoidVenomTrap(state, seat, mainActionMoves(state, seat, ACTION_TYPES, true))];
 }
 
 /**

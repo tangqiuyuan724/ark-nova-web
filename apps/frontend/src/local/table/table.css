@@ -100,12 +100,6 @@
   text-anchor: middle;
   dominant-baseline: middle;
 }
-.zb-mult {
-  fill: var(--coral);
-  font-family: Espera, sans-serif;
-  font-size: 120px;
-  text-anchor: middle;
-}
 
 /* ---------- 玩家（紧凑） ---------- */
 

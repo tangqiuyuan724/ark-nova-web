@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { DEFAULT_NAMES, playerColor } from "./colors";
 import { newGame, resume, savedGame } from "./localGame";
+import { MapChooser } from "./MapChooser";
+import { DEFAULT_MAP_SETUP, mapOptions } from "./mapSetup";
 
 const randomSeed = () => `zoo-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -11,11 +13,12 @@ export function StartScreen() {
     const [count, setCount] = useState<PlayerCount>(2);
     const [names, setNames] = useState<string[]>([...DEFAULT_NAMES]);
     const [seed, setSeed] = useState(randomSeed);
+    const [mapSetup, setMapSetup] = useState(DEFAULT_MAP_SETUP);
     const saved = savedGame();
 
     const start = () => {
         const list = names.slice(0, count).map((n, i) => n.trim() || DEFAULT_NAMES[i]);
-        newGame({ playerCount: count, names: list, seed: seed.trim() || randomSeed() });
+        newGame({ playerCount: count, names: list, seed: seed.trim() || randomSeed(), maps: mapOptions(mapSetup, count) });
     };
 
     return (
@@ -72,6 +75,15 @@ export function StartScreen() {
                             </label>
                         ))}
                     </div>
+                </div>
+
+                <div className="lp-field">
+                    <span className="lp-field-label">地图</span>
+                    <MapChooser
+                        setup={mapSetup}
+                        onChange={setMapSetup}
+                        seats={names.slice(0, count).map((n, i) => ({ name: n.trim() || DEFAULT_NAMES[i], color: playerColor(i) }))}
+                    />
                 </div>
 
                 <div className="lp-field">

@@ -2,7 +2,8 @@
 // 回合里排出来的决定分三层（M4-4）：
 //   0 层：行动自己带出来的（再打一只动物、接着抽、动物能力要选的、协会接着做、保护点奖励……）
 //   1 层：倍数标记"再做一次"：0 层都做完才做（这一次行动的事都做完了才做下一次）
-//   2 层："当前行动做完以后"的（机灵、推动挪行动卡；行动、果断再做一个行动；催眠，M4-5）：0、1 层都做完才做
+//   2 层："当前行动做完以后"的（机灵、推动挪行动卡；催眠，M4-5）：0、1 层都做完才做
+//   3 层：行动、果断、地图的「↻」再做一个行动：前面几层都做完、这次行动给别人排的（被偷的人选给什么）也做完才做（12-18 10:57）
 // 0 层里还有两条：动物能力要选的做完才打下一只动物；协会任务带出来的做完才接着做协会
 import { isAbilityDecision } from "./effects/abilities/types.js";
 import type { ActionType, Decision, GameState, Seat } from "./types.js";
@@ -10,8 +11,8 @@ import type { ActionType, Decision, GameState, Seat } from "./types.js";
 /** "当前行动做完以后"那一层（2 层） */
 export const isFollowUp = (d: Decision): boolean =>
     d.kind === "moveActionCard" || d.kind === "hypnosis" || (d.kind === "extraAction" && d.remaining === undefined);
-/** 0 / 1 / 2 层 */
-const tierOf = (d: Decision): 0 | 1 | 2 => (isFollowUp(d) ? 2 : d.kind === "extraAction" ? 1 : 0);
+/** 0 / 1 / 2 / 3 层 */
+const tierOf = (d: Decision): 0 | 1 | 2 | 3 => (d.kind === "extraAction" ? (d.remaining === undefined ? 3 : 1) : isFollowUp(d) ? 2 : 0);
 
 /** seat 还有动物能力要选的决定没做（M4-2；"做完以后"那一层不算） */
 export const abilityPending = (state: GameState, seat: Seat): boolean => state.pending.some((d) => d.seat === seat && isAbilityDecision(d) && !isFollowUp(d));
@@ -30,6 +31,8 @@ export function decisionWait(state: GameState, d: Decision): DecisionWait | null
     // 倍数标记再做一次、"做完以后"的：这次行动带出来的都做完才做（M4-4）
     const tier = tierOf(d);
     if (tier > 0 && others.some((x) => tierOf(x) < tier)) return "actionNotDone";
+    // 果断这些再做一个行动：被偷的人还没选给钱还是给牌，也算这次行动没做完（12-18 10:57）
+    if (tier === 3 && state.pending.some((x) => x.kind === "pilfer" && x.thief === d.seat)) return "actionNotDone";
     return null;
 }
 

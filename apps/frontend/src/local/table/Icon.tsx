@@ -85,10 +85,26 @@ export const ACTION_ICON = {
 } as const;
 
 /** 行动卡上的毒液、缠绕标记（M4-5）：地图下面的卡、底部行动栏、玩家卡片那一行都画 */
-export function CardTokens({ c, size = 16 }: { c: { venom?: boolean; constriction?: boolean }; size?: number }) {
-    if (!c.venom && !c.constriction) return null;
+/** 乘数标记（实物是蓝色圆片、白字 x2，12-18 10:51）：卡上放了几个就画几个 */
+export function MultiplierToken({ size = 16 }: { size?: number }) {
+    return (
+        <svg className="mult-token" width={size} height={size} viewBox="0 0 40 40" role="img" aria-label="乘数标记">
+            <title>乘数标记：下次用这张卡，同样的强度做两次</title>
+            <circle cx="20" cy="20" r="18.5" fill="#324a96" stroke="#fff" strokeWidth="2" />
+            <text x="20" y="21" fill="#fff" fontFamily="Espera, sans-serif" fontWeight="700" fontSize="19" textAnchor="middle" dominantBaseline="middle">
+                x2
+            </text>
+        </svg>
+    );
+}
+
+export function CardTokens({ c, size = 16 }: { c: { venom?: boolean; constriction?: boolean; multipliers?: number }; size?: number }) {
+    if (!c.venom && !c.constriction && !c.multipliers) return null;
     return (
         <span className="card-tokens">
+            {Array.from({ length: c.multipliers ?? 0 }, (_, i) => (
+                <MultiplierToken key={`m${i}`} size={size} />
+            ))}
             {c.venom && <Ico name="venom" size={size} title="毒液标记：用这张卡就拿掉；这回合一个都没拿掉，回合结束付 2 元" />}
             {c.constriction && <Ico name="constriction" size={size} title="缠绕标记：用这张卡强度 −2，用完拿掉" />}
         </span>

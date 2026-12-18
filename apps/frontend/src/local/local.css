@@ -786,8 +786,7 @@
   color: var(--ink);
   opacity: 1;
 }
-.as-ii,
-.as-mult {
+.as-ii {
   position: absolute;
   top: -7px;
   right: -6px;
@@ -797,11 +796,6 @@
   color: #fff;
   font: 700 10px/14px Espera, sans-serif;
   font-style: normal;
-}
-.as-mult {
-  right: auto;
-  left: -6px;
-  background: var(--lagoon);
 }
 .as-x {
   display: inline-flex;
@@ -1047,4 +1041,32 @@
 .lp-bd tr.zero {
   color: var(--ink-2);
   opacity: 0.7;
+}
+
+/* ---------- 开局设置：地图（M5-6） ---------- */
+.map-chooser {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.lp-select {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.map-each {
+  display: grid;
+  gap: 6px;
+}
+.map-each-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.map-each-name {
+  min-width: 5em;
 }

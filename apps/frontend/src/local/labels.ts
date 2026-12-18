@@ -3,6 +3,7 @@
 import {
     animalById,
     END_GAMES,
+    MAP_SOURCE_CARD,
     projectById,
     sponsorById,
     type ActionType,
@@ -100,6 +101,14 @@ export const MAP_BONUS_LABEL: Record<MapBonus, string> = {
     cardInRange: "抽 1 张（牌库，或声望范围内的展示区）",
     displayCard: "从展示区任意拿 1 张",
     enclosure2: "免费 2 格饲养区",
+    money2: "2 元",
+    reputation1: "声望 +1",
+    clever: "挪一张行动卡到第 1 格",
+    partnerZoo: "拿一个伙伴动物园",
+    university: "拿一所大学",
+    multiplier: "放一个乘数标记",
+    sponsorByLevel: "付等级的钱打 1 张赞助商",
+    extraAction: "再做一个行动",
 };
 
 export const HOUSING_LABEL: Record<Housing, string> = {
@@ -138,6 +147,7 @@ export function buildingLabel(type: BuildingType): string {
 
 /** 动物、赞助商、保护项目的中文名（编号认不出就原样返回） */
 export function cardName(id: string): string {
+    if (id === MAP_SOURCE_CARD) return "地图奖励";
     const card = animalById(id) ?? sponsorById(id) ?? projectById(id);
     return card ? i18n.t(card.nameKey) : id;
 }
@@ -259,4 +269,6 @@ export const RULE_ERROR_TEXT: Record<RuleError, string> = {
     "x-once": "倍数标记做好几次时，X 标记只能加在其中一次上",
     "venom-unpaid": "毒液要付 2 元，钱不够，撤销换一个行动",
     "too-weak": "缠绕让强度不到 1，多花 X 标记",
+    "harbor-not-connected": "港口还没连上",
+    "harbor-used": "这回合用过港口了",
 };

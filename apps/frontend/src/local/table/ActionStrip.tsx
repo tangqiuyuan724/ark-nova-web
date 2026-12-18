@@ -1,10 +1,11 @@
 // 操作的人的五张行动卡（图标 + 强度，能点的叶绿边、正在用的黄边、II 面紫色底）、X 标记 − n +、X 标记行动、工具箱。
 // 原来在顶上那条里（M2-6），12-17 13:10 你说挪到底部悬浮框：放在名字那一栏的左边，单独一栏。
-import { type ActionType, type GameState, type Seat } from "@ark/engine";
+import { validateMove, zooMap, type ActionType, type GameState, type Seat } from "@ark/engine";
 import type { ReactNode } from "react";
 
 import { playerColor } from "../colors";
 import { ACTION_LABEL } from "../labels";
+import { toggleHarbor, useHarbor } from "./actMode";
 import { useCardControls } from "./cardControls";
 import { ACTION_ICON, CardTokens, Ico } from "./Icon";
 
@@ -12,8 +13,13 @@ import { ACTION_ICON, CardTokens, Ico } from "./Icon";
 /** extra：跟在工具箱右边的（撤销，12-17 13:36） */
 export function ActionStrip({ state, actor, extra }: { state: GameState; actor: Seat | null; extra?: ReactNode }) {
     const c = useCardControls(state, actor, actor);
+    const harborOn = useHarbor((s) => s.seat) === actor;
     if (c === null || actor === null || state.phase !== "actions") return null;
-    const slots = state.players[actor].actionSlots;
+    const p = state.players[actor];
+    const slots = p.actionSlots;
+    // 商业港口（地图 4，M5-6）：连上了、这回合没用过、有手牌才能点
+    const hasHarbor = zooMap(p.map).harbor !== undefined;
+    const canHarbor = p.hand.some((card) => validateMove(state, actor, { t: "harbor", card }) === null);
     return (
         <nav className="as" aria-label="行动卡" style={{ "--who": playerColor(actor) } as React.CSSProperties}>
             {slots.map((s) => {
@@ -30,7 +36,6 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                     >
                         <Ico name={ACTION_ICON[t]} size={24} />
                         <b className={`lp-num${c.boosted(t) ? " as-boost" : ""}`}>{c.strength(t)}</b>
-                        {s.multipliers ? <i className="as-mult">×{s.multipliers + 1}</i> : null}
                         <CardTokens c={s} />
                     </button>
                 );
@@ -50,6 +55,16 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                 <Ico name="xtoken" size={18} />
                 +1
             </button>
+            {hasHarbor && (
+                <button
+                    className={`lp-btn${harborOn ? " lp-btn-on" : ""}`}
+                    onClick={() => toggleHarbor(actor)}
+                    disabled={!canHarbor && !harborOn}
+                    title={state.harborUsed ? "这回合用过港口了" : canHarbor ? "商业港口：弃 1 张手牌换 3 元（每回合 1 次）" : "港口还没连上"}
+                >
+                    港口
+                </button>
+            )}
             {c.canTool && (
                 <button className="lp-btn" onClick={c.openTool} title="手动结算工具箱">
                     工具箱

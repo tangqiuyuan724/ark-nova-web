@@ -21,7 +21,7 @@ import { queueManual } from "./manual.js";
 import { gainAppeal, gainConservation, gainReputation } from "./resources.js";
 import { beginMainAction, endMainAction, isUpgraded, strengthOf, validateMainAction } from "./turn.js";
 import type { AnimalPlay, GameEvent, GameState, Housing, PlacedBuilding, PlayerState, RuleError, Seat } from "./types.js";
-import { adjacentTerrain } from "./zoo.js";
+import { adjacentTerrain, enclosureSize, touchesFeature, TOWER_APPEAL } from "./zoo.js";
 import { conditionSkips, isLarge, isSmall, LARGE_ANIMAL_DISCOUNT, owns, SMALL_ANIMAL_DISCOUNT, wazaAllows } from "./effects/sponsors/rules.js";
 
 const CONTINENTS: readonly ContinentTag[] = ["africa", "americas", "asia", "australia", "europe"];
@@ -141,7 +141,7 @@ export function validateHousing(p: PlayerState, card: AnimalCard, at: HexId): Ru
     if (info.standard) {
         if (card.canBeInStandardEnclosure === false) return "wrong-enclosure";
         if (building.occupied) return "enclosure-occupied";
-        if (building.hexes.length < card.size) return "enclosure-too-small";
+        if (enclosureSize(p, building) < card.size) return "enclosure-too-small";
     } else {
         const tokens = specialTokens(card, building.type);
         if (tokens === null) return "wrong-enclosure";
@@ -192,6 +192,8 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
         let tokens = 0;
         if (BUILDINGS[building.type].standard) {
             building.occupied = true;
+            // 观测塔（地图 1，M5-6）：挨着塔的标准饲养区翻到有动物那面 +2 吸引力；放归后再住进去还能拿
+            if (touchesFeature(p, building.hexes, "tower")) gainAppeal(state, seat, TOWER_APPEAL, "观测塔", events);
         } else {
             housing = building.type as Housing;
             tokens = specialTokens(card, building.type)!;
@@ -275,31 +277,63 @@ export function movableInto(p: PlayerState, building: PlacedBuilding): string[] 
 }
 
 /** 这几只一起搬进去行不行（按顺序一只只搬，后面的要算上前面占掉的标记） */
-export function validateMoveInAll(state: GameState, seat: Seat, cards: readonly string[], building: PlacedBuilding): RuleError | null {
+export function validateMoveInAll(state: GameState, seat: Seat, cards: readonly string[], building: PlacedBuilding, from?: readonly (HexId | null)[]): RuleError | null {
     if (new Set(cards).size !== cards.length) return "duplicate-card";
+    if (from !== undefined && from.length !== cards.length) return "wrong-choice";
     if (cards.length === 0) return null;
     const copy = clone(state);
     const p = copy.players[seat];
     const b = p.buildings.find((x) => x.type === building.type && x.hexes.join() === building.hexes.join())!;
-    for (const card of cards) {
+    for (const [i, card] of cards.entries()) {
         const err = validateMoveIn(p, card, b);
         if (err !== null) return err;
-        moveAnimalIn(copy, seat, card, b, []);
+        // 挑了从哪个饲养区搬：要是这时候能翻的那几个之一；和别的动物住一起的（没翻过饲养区）不能挑
+        const at = from?.[i] ?? undefined;
+        if (at !== undefined) {
+            const a = p.animals.find((x) => x.card === card)!;
+            if (a.shared || !flipChoices(p, animalById(card)!).some((x) => x.hexes.includes(at))) return "wrong-enclosure";
+        }
+        moveAnimalIn(copy, seat, card, b, [], at);
     }
     return null;
+}
+
+/**
+ * 搬好几只进去时，按顺序一只只搬：第一只"能翻的饲养区不止一个、还没挑"的是哪只、能挑哪几个（每个给一格认）；都挑好了是 null（12-18 10:50）
+ */
+export function moveInPendingChoice(state: GameState, seat: Seat, building: PlacedBuilding, cards: readonly string[], from?: readonly (HexId | null)[]): { card: string; hexes: HexId[] } | null {
+    const copy = clone(state);
+    const p = copy.players[seat];
+    const b = p.buildings.find((x) => x.type === building.type && x.hexes.join() === building.hexes.join())!;
+    for (const [i, card] of cards.entries()) {
+        const at = from?.[i] ?? undefined;
+        if (at === undefined) {
+            const choices = moveOutChoices(p, card);
+            if (choices.length > 1) return { card, hexes: choices.map((x) => x.hexes[0]) };
+        }
+        moveAnimalIn(copy, seat, card, b, [], at);
+    }
+    return null;
+}
+
+/** 这只动物搬走时能挑的标准饲养区（不止一个才要玩家挑；和别的动物住一起的不翻，没得挑） */
+export function moveOutChoices(p: PlayerState, cardId: string): PlacedBuilding[] {
+    const a = p.animals.find((x) => x.card === cardId);
+    if (a === undefined || a.shared) return [];
+    return flipChoices(p, animalById(cardId)!);
 }
 
 /**
  * 搬进去：住处改掉，再翻一个标准饲养区回空的那面——
  * 满足这只动物全部要求（大小、岩石、水）的有动物的标准饲养区里最小的一个；没有就翻满足大小的最小一个；还没有就不翻（官方勘误）
  */
-export function moveAnimalIn(state: GameState, seat: Seat, cardId: string, building: PlacedBuilding, events: GameEvent[]) {
+export function moveAnimalIn(state: GameState, seat: Seat, cardId: string, building: PlacedBuilding, events: GameEvent[], from?: HexId) {
     const p = state.players[seat];
     const a = p.animals.find((x) => x.card === cardId)!;
     const card = animalById(cardId)!;
     a.housing = building.type as Housing;
     a.tokens = specialTokens(card, building.type)!;
-    const flipped = a.shared ? null : flipEnclosureFor(p, card); // 和别的动物住一起的没翻过饲养区，也不翻回去
+    const flipped = a.shared ? null : flipEnclosureFor(p, card, from); // 和别的动物住一起的没翻过饲养区，也不翻回去
     delete a.shared;
     events.push({ type: "animalMoved", seat, card: cardId, housing: a.housing, flipped });
 }
@@ -323,8 +357,8 @@ export function flipEnclosureFor(p: PlayerState, card: AnimalCard, at?: HexId): 
  */
 export function flipChoices(p: PlayerState, card: AnimalCard): PlacedBuilding[] {
     const occupied = p.buildings
-        .filter((b) => BUILDINGS[b.type].standard && b.occupied && b.hexes.length >= card.size)
-        .sort((x, y) => x.hexes.length - y.hexes.length);
+        .filter((b) => BUILDINGS[b.type].standard && b.occupied && enclosureSize(p, b) >= card.size)
+        .sort((x, y) => enclosureSize(p, x) - enclosureSize(p, y));
     const fit = occupied.filter((b) => checkRockWater(p, b, card) === null);
     return fit.length > 0 ? fit : occupied;
 }

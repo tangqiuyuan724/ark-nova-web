@@ -9,6 +9,7 @@ import { clone } from "./clone.js";
 import { applyDecide, validateDecide } from "./decide.js";
 import { applyEndTurn, applyXTokenAction, validateEndTurn, validateXTokenAction, withBorrowed } from "./turn.js";
 import { decisionWait } from "./waits.js";
+import { applyHarbor, validateHarbor } from "./mapAbilities.js";
 import { isKeepDecision, type ActionType, type Applied, type CardId, type GameEvent, type GameState, type Move, type RuleError, type Seat } from "./types.js";
 
 /**
@@ -63,6 +64,8 @@ function validatePlain(state: GameState, seat: Seat, move: Move): RuleError | nu
             return validateCards(state, seat, move.x, move.snap, move.draw);
         case "xToken":
             return validateXTokenAction(state, seat, move.card);
+        case "harbor":
+            return validateHarbor(state, seat, move.card);
         case "decide":
             return validateDecide(state, seat, move.id, move.choice);
         case "endTurn":
@@ -106,6 +109,9 @@ function applyPlain(state: GameState, seat: Seat, move: Move): GameEvent[] {
             break;
         case "xToken":
             events = applyXTokenAction(state, seat, move.card);
+            break;
+        case "harbor":
+            events = applyHarbor(state, seat, move.card);
             break;
         case "decide":
             events = applyDecide(state, seat, move.id, move.choice);

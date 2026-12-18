@@ -4,6 +4,8 @@ import {
     sponsorPlayOptions,
     UNIQUE_BUILDING_OF,
     validateMove,
+    moveInBuilding,
+    moveInPendingChoice,
     type ActionType,
     type GameState,
     type ManualOp,
@@ -73,7 +75,27 @@ export const valueOf = (state: GameState, seat: Seat, op: (typeof TOOL_NUMBERS)[
 
 // ---------- 搬动物进刚造好的爬行馆、鸟禽馆（M4-3-1）：点右边动物那一列里能搬的，选上、取消，"搬进去" ----------
 
-export const moveInMove = (m: DecideAct, cards: string[]): Move => decide(m.decision, { kind: "moveIn", cards });
+/** 搬的每只从哪个饲养区搬（挑过的才写，12-18 10:50） */
+export function moveInMove(m: DecideAct, cards: string[]): Move {
+    const from = cards.map((c) => m.from?.[c] ?? null);
+    return decide(m.decision, { kind: "moveIn", cards, ...(from.some((x) => x !== null) ? { from } : {}) });
+}
+
+/** 下一只要挑从哪搬的（能翻的饲养区不止一个）：哪只、地图上亮哪几个；都挑好了是 null */
+export function moveInPending(state: GameState, m: DecideAct): { card: string; hexes: string[] } | null {
+    const d = state.pending.find((x) => x.id === m.decision);
+    if (d?.kind !== "moveIn") return null;
+    const b = moveInBuilding(state, m.seat, d);
+    if (b === undefined) return null;
+    return moveInPendingChoice(state, m.seat, b, m.picked, m.picked.map((c) => m.from?.[c] ?? null));
+}
+
+/** 地图上点了一个亮着的饲养区：记成这只从这里搬 */
+export function setMoveFrom(card: string, hex: string) {
+    const m = useAct.getState().mode;
+    if (m?.kind !== "decide" || m.dkind !== "moveIn") return;
+    setAct({ ...m, from: { ...m.from, [card]: hex } });
+}
 
 /** 这只能不能点：已经选上的能取消；没选上的，加上它一起还搬得进去才能选 */
 export function moveInPick(state: GameState, m: DecideAct, card: string): "on" | "can" | null {
@@ -85,6 +107,10 @@ export function toggleMoveIn(state: GameState, card: string) {
     const m = useAct.getState().mode;
     if (m?.kind !== "decide" || m.dkind !== "moveIn") return;
     const pick = moveInPick(state, m, card);
-    if (pick === "on") setAct({ ...m, picked: m.picked.filter((c) => c !== card) });
-    else if (pick === "can") setAct({ ...m, picked: [...m.picked, card] });
+    if (pick === "on") {
+        // 拿掉一只：它后面那几只能挑的可能变了，挑过的清掉
+        const at = m.picked.indexOf(card);
+        const keep = Object.fromEntries(Object.entries(m.from ?? {}).filter(([c]) => m.picked.indexOf(c) < at));
+        setAct({ ...m, picked: m.picked.filter((c) => c !== card), from: keep });
+    } else if (pick === "can") setAct({ ...m, picked: [...m.picked, card] });
 }

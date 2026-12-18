@@ -62,7 +62,7 @@ export function checkInvariants(state: GameState): string[] {
         if (new Set(covered).size !== covered.length) problems.push(`${who} 有建筑叠在一起`);
         // 综合研究员（219，M5-3）能盖岩石、水
         const anyTerrain = p.sponsors.includes("219");
-        if (covered.some((h) => map.get(h) === undefined || (!anyTerrain && map.get(h)!.terrain !== "land"))) problems.push(`${who} 有建筑盖在地图外、岩石或水上`);
+        if (covered.some((h) => map.get(h) === undefined || map.get(h)!.feature !== undefined || (!anyTerrain && map.get(h)!.terrain !== "land"))) problems.push(`${who} 有建筑盖在地图外、岩石或水上`);
         for (const bl of p.buildings) {
             if (bl.hexes.length !== BUILDINGS[bl.type].size) problems.push(`${who} 的 ${bl.type} 格数不对`);
         }

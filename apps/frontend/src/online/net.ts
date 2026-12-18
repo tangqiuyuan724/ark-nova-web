@@ -23,6 +23,7 @@ import { create } from "zustand";
 
 import { RULE_ERROR_TEXT } from "../local/labels";
 import { showOnline, useLocalGame, type Step } from "../local/localGame";
+import type { MapOptions } from "../local/mapSetup";
 import { openAccountDialog, sessionToken, loginExpired, useAccount } from "../app/account";
 import { navigate } from "../app/router";
 import type { BotSpeed, LoggedStep, RoomMetaJson, Snapshot, SyncReply, Undone } from "./types";
@@ -375,8 +376,8 @@ function showTable(room: GameRoom, state: NonNullable<SyncReply["state"]>, steps
 
 // ---------- 发指令 ----------
 
-/** 房主开局：推广牌加不加、电脑走得多快、允不允许旁观 */
-export async function startGame(options: { promo: boolean; botSpeed: BotSpeed; allowSpectate: boolean }) {
+/** 房主开局：推广牌加不加、地图怎么分（M5-6）、电脑走得多快、允不允许旁观 */
+export async function startGame(options: { promo: boolean; botSpeed: BotSpeed; allowSpectate: boolean } & MapOptions) {
     await request((room) => room.request("start", options));
 }
 
@@ -464,6 +465,7 @@ const ROOM_ERROR_TEXT: Record<string, string> = {
     "room-full": "房间满了（最多 4 人）",
     "already-started": "游戏已经开始了",
     "need-2-players": "至少要 2 个人才能开始",
+    "bad-maps": "每人一张地图，张数和人数对不上（有人进出了，重新选一下）",
     "not-started": "游戏还没开始",
     "not-seated": "你不在座位上（旁观的人只能看）",
     "stale-version": "局面刚刚变了，请再点一次",

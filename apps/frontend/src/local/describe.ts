@@ -211,6 +211,8 @@ export function describeMove(move: Move): string {
             return `工具箱：${describeManualOp(move.op)}`;
         case "xToken":
             return `X 标记行动：${ACTION_LABEL[move.card]}卡挪到 1 号位，拿 1 个 X 标记`;
+        case "harbor":
+            return `商业港口：弃「${cardName(move.card)}」换 3 元`;
         case "decide":
             return choice(move.choice);
         case "endTurn":

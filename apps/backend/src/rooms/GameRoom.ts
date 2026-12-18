@@ -13,6 +13,7 @@ import {
     createGame,
     eventsForViewer,
     getLegalMoves,
+    MAP_IDS,
     moveForViewer,
     pickRandomMove,
     seatsToAct,
@@ -121,9 +122,13 @@ const JoinOptions = z.object({
     spectate: z.boolean().optional(),
 });
 
-/** 房主开局时选：推广牌（默认不加）、电脑走得多快、允不允许旁观 */
+/** 房主开局时选：推广牌（默认不加）、地图（M5-6：都用同一张 map / 每人一张 maps / 随机发 randomMaps）、电脑走得多快、允不允许旁观 */
+const MapId = z.string().refine((id) => MAP_IDS.includes(id));
 const StartMessage = z.object({
     promo: z.boolean().optional(),
+    map: MapId.optional(),
+    maps: z.array(MapId).max(4).optional(),
+    randomMaps: z.boolean().optional(),
     botSpeed: z.enum(["slow", "normal", "fast"]).optional(),
     allowSpectate: z.boolean().optional(),
 });
@@ -230,9 +235,12 @@ export class GameRoom extends Room<{ state: RoomMeta }> {
                 .forEach((player, i) => (player.seat = i));
 
             // 推广牌没勾就不写，和本地试玩一样
+            // 每人一张的：按座位顺序（排过号的），张数要和人数一样
+            if (msg.maps !== undefined && msg.maps.length !== this.state.players.size) return ctx.reject("bad-maps");
             const options: SetupOptions = {
                 playerCount: this.state.players.size as PlayerCount,
                 ...(msg.promo === true ? { promo: true } : {}),
+                ...(msg.randomMaps === true ? { randomMaps: true } : msg.maps !== undefined ? { maps: msg.maps } : msg.map !== undefined && msg.map !== "mA" ? { map: msg.map } : {}),
             };
             const seed = randomUUID(); // 种子随机生成，存进存档，重放时用同一个
             const game = createGame(options, seed);

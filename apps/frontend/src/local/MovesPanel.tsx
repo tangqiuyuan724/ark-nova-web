@@ -36,6 +36,8 @@ function groupOf(state: GameState, move: Move): string {
             return "结束回合";
         case "manual":
             return "工具箱";
+        case "harbor":
+            return "商业港口";
         default:
             return `${ACTION_LABEL[move.t]}行动`;
     }

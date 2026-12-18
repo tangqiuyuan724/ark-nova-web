@@ -14,6 +14,7 @@ import { animalOptions, clearAct, modeForDecision, placeAnimal, setAct, TABLE_DE
 import { useCardControls } from "./cardControls";
 import { MAP_BONUS_LABEL } from "../labels";
 import { releaseEnclosures, setDraft } from "./assocMode";
+import { moveInPending, setMoveFrom } from "./decideMode";
 import { hexCenter, hexPoints, MAP_H, MAP_W } from "./geometry";
 import { buildingLabel, RULE_ERROR_TEXT } from "../labels";
 import {
@@ -159,6 +160,8 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
     const flipDraft = assocDraft && assocDraft.release !== null ? assocDraft : null;
     const flipHomes = flipDraft && flipDraft.release !== null ? releaseEnclosures(state, seat, flipDraft.release) : [];
     if (flipHomes.length < 2) flipHomes.length = 0;
+    // 搬动物进特殊饲养区：有一只能从好几个饲养区搬，地图上亮出来点（12-18 10:50）
+    const movePending = acting?.kind === "decide" && acting.dkind === "moveIn" ? moveInPending(state, acting) : null;
 
     const spotOk = spotted !== null && spotted !== undefined && validateMove(state, seat, moveFor(spotted.mode, spotted.hexes)) === null;
     const overlay = (
@@ -267,6 +270,25 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                             aria-label="住进这个饲养区"
                             onClick={() => placeAnimal(animalMode, o)}
                             onKeyDown={(e) => e.key === "Enter" && placeAnimal(animalMode, o)}
+                        >
+                            {b.hexes.map((h) => (
+                                <polygon key={h} points={hexPoints(map, h, 0.94)} />
+                            ))}
+                        </g>
+                    );
+                })}
+            {movePending &&
+                movePending.hexes.map((at) => {
+                    const b = state.players[seat].buildings.find((x) => x.hexes.includes(at))!;
+                    return (
+                        <g
+                            key={at}
+                            className="zt-home"
+                            role="button"
+                            tabIndex={0}
+                            aria-label="从这个饲养区搬"
+                            onClick={() => setMoveFrom(movePending.card, at)}
+                            onKeyDown={(e) => e.key === "Enter" && setMoveFrom(movePending.card, at)}
                         >
                             {b.hexes.map((h) => (
                                 <polygon key={h} points={hexPoints(map, h, 0.94)} />

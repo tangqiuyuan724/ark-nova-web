@@ -25,6 +25,14 @@ const BONUS_LABEL: Record<MapBonus, string> = {
     cardInRange: "拿牌",
     displayCard: "任拿",
     enclosure2: "2格",
+    money2: "2元",
+    reputation1: "声望+1",
+    clever: "1←",
+    partnerZoo: "伙伴",
+    university: "大学",
+    multiplier: "×2",
+    sponsorByLevel: "X@",
+    extraAction: "↻",
 };
 const TERRAIN_NEXT: Record<Terrain, Terrain | null> = { land: "rock", rock: "water", water: null };
 /** 原图尺寸（地图图片都是 4038×2130） */

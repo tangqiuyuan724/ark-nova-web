@@ -142,7 +142,7 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             if (choice.kind !== "moveIn") return "wrong-choice";
             const b = moveInBuilding(state, seat, d);
             if (b === undefined) return "wrong-building";
-            return validateMoveInAll(state, seat, choice.cards, b);
+            return validateMoveInAll(state, seat, choice.cards, b, choice.from);
         }
         case "extraAction":
             // 要做就直接发行动指令；这里只回答"不做了"（M4-4）
@@ -170,11 +170,11 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         const ownAppeal = runAnimalItems(state, seat, card, [choice.item], d.ownAppeal, events);
         continueAnimalEffects(state, seat, card, d.items.filter((i) => i !== choice.item), ownAppeal, events);
         state.pending.splice(at, 0, ...state.pending.splice(before));
-        return events;
+        return afterDecide(state, events);
     }
     if (isAbilityDecision(d)) {
         applyAbilityDecision(state, seat, d, choice, events);
-        return events;
+        return afterDecide(state, events);
     }
     if (choice.kind === "takeFromDisplay" && choice.slot !== null) {
         const card = state.board.display[choice.slot]!;
@@ -226,7 +226,8 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         // 霍加狓马厩（M5-2）：用掉牌上 1 个标记
         const token = d.kind === "sponsorForMoney" ? d.token : undefined;
         if (token !== undefined && p.sponsorTokens) p.sponsorTokens[token] = (p.sponsorTokens[token] ?? 1) - 1;
-        events.push({ type: "gain", seat, what: "money", amount: -level, why: token ? `赞助商 ${token}：付钱打赞助商` : "奖励板块：付钱打赞助商" });
+        const from = d.kind === "sponsorForMoney" ? d.why : undefined;
+        events.push({ type: "gain", seat, what: "money", amount: -level, why: token ? `赞助商 ${token}：付钱打赞助商` : from ? `${from}：付钱打赞助商` : "奖励板块：付钱打赞助商" });
         playSponsor(state, seat, choice.play, events);
     }
     if (choice.kind === "discardFinalScoring") {
@@ -259,9 +260,16 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     if (choice.kind === "wazaSize") wazaReveal(state, seat, choice.size, events);
     if (choice.kind === "moveIn" && d.kind === "moveIn") {
         const b = moveInBuilding(state, seat, d)!;
-        for (const card of choice.cards) moveAnimalIn(state, seat, card, b, events);
+        choice.cards.forEach((card, i) => moveAnimalIn(state, seat, card, b, events, choice.from?.[i] ?? undefined));
     }
-    // 休息里：这一步的都选完了就往下走；终局计分：都答完了就打完
+    return afterDecide(state, events);
+}
+
+/**
+ * 休息里：这一步的都选完了就往下走；终局计分：都答完了就打完。
+ * 能力决定、打动物接着结算也要走这里（M5-6：休息里付钱打赞助商，盖到「1←」格会排出挪行动卡）
+ */
+function afterDecide(state: GameState, events: GameEvent[]): GameEvent[] {
     if (state.phase === "break") continueBreak(state, events);
     if (state.phase === "finalScoring") continueFinalScoring(state, events);
     return events;

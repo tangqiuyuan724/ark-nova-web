@@ -1,6 +1,6 @@
 // 动物园地图上的位置（按地图原图 4038×2130 的像素）。
 // 六角格：平顶，轴坐标 q,r，中心 = (x0 + 1.5·size·q, y0 + √3·size·(r + q/2))，和地图标注页一样。
-// 地图两边的格子、下面五张行动卡的格子，是对着 maps/plana.jpg 量的（地图 A；别的地图 M5 再量）。
+// 地图两边的格子、下面五张行动卡的格子，是对着 maps/plana.jpg 量的；左边 7 格各张图不一样，记在地图数据的 leftSpaceY（M5-6）。
 import type { HexId, ZooMapData } from "@ark/engine";
 
 export const MAP_W = 4038;
@@ -22,8 +22,8 @@ export function hexPoints(map: ZooMapData, id: HexId, shrink = 1): string {
     }).join(" ");
 }
 
-/** 地图左边 7 个玩家标记格（从上到下：紫色 4 个、黄色 3 个）的中心 */
-export const LEFT_SPACES: readonly { x: number; y: number }[] = [257, 470, 683, 892, 1175, 1388, 1600].map((y) => ({ x: 128, y }));
+/** 地图左边 7 个玩家标记格（从上到下：紫色在上、黄色在下，各图分界不一样）的中心 */
+export const leftSpaces = (map: ZooMapData): { x: number; y: number }[] => map.leftSpaceY.map((y) => ({ x: 128, y }));
 
 /** 地图下面 5 个行动卡格子的中心 x（强度 1~5），每格宽 */
 export const ACTION_SLOT_X: readonly number[] = [422, 1211, 2012, 2808, 3616];

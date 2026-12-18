@@ -2,7 +2,7 @@
 import { BUILDINGS, KIOSK_MIN_DISTANCE, type BuildingType } from "./buildings.js";
 import { zooMap, type MapHex } from "./content/maps/index.js";
 import { hexDistance, hexId, matchesShape, neighbors, placements, type HexId } from "./hex.js";
-import type { PlayerState, RuleError } from "./types.js";
+import type { PlacedBuilding, PlayerState, RuleError } from "./types.js";
 
 const hexCache = new Map<string, Map<HexId, MapHex>>();
 
@@ -52,6 +52,8 @@ export function validatePlacement(p: PlayerState, building: BuildingType, hexes:
         if (h === undefined) return "off-map";
         // 综合研究员（219）：能盖水域、岩石格（M5-3）
         if (h.terrain !== "land" && !p.sponsors.includes("219")) return "not-land";
+        // 观测塔、户外营地（地图 1、2）：印在地图上的建筑，综合研究员也不能盖（M5-6）
+        if (h.feature !== undefined) return "not-land";
         if (covered.has(id)) return "covered";
         if (h.buildII === true && !buildUpgraded) return "build-ii-space";
     }
@@ -86,6 +88,22 @@ export function isMapFull(p: PlayerState): boolean {
     return buildableHexes(p).every((id) => covered.has(id));
 }
 
+/** 这几格有没有挨着地图上印的观测塔 / 户外营地（地图 1、2，M5-6） */
+export function touchesFeature(p: PlayerState, hexes: readonly HexId[], feature: "tower" | "camp"): boolean {
+    const map = mapHexes(p);
+    return hexes.some((h) => neighbors(h).some((n) => map.get(n)?.feature === feature));
+}
+
+/** 户外营地（地图 2）：挨着营地的标准饲养区当作大 2 格（放动物、放归时挑哪个翻都按这个，官方 FAQ "for all purposes"） */
+export const CAMP_BONUS_SIZE = 2;
+/** 观测塔（地图 1）：挨着塔的标准饲养区翻到有动物那面，+2 吸引力 */
+export const TOWER_APPEAL = 2;
+
+/** 标准饲养区算多大（户外营地旁边的大 2 格） */
+export function enclosureSize(p: PlayerState, b: PlacedBuilding): number {
+    return b.hexes.length + (BUILDINGS[b.type].standard && touchesFeature(p, b.hexes, "camp") ? CAMP_BONUS_SIZE : 0);
+}
+
 /** 这几格外面一圈有几格岩石、几格水（动物、独特建筑的"挨着岩石 / 水"） */
 export function adjacentTerrain(p: PlayerState, hexes: readonly HexId[]): { rock: number; water: number } {
     const map = mapHexes(p);
@@ -108,7 +126,7 @@ export function adjacentTerrain(p: PlayerState, hexes: readonly HexId[]): { rock
 export function candidatePlacements(p: PlayerState, building: BuildingType): HexId[][] {
     const covered = coveredHexes(p);
     // 综合研究员（219）：水域、岩石格也能盖（M5-3）
-    const all = p.sponsors.includes("219") ? [...mapHexes(p).keys()] : buildableHexes(p);
+    const all = p.sponsors.includes("219") ? [...mapHexes(p).entries()].filter(([, h]) => h.feature === undefined).map(([id]) => id) : buildableHexes(p);
     const free = new Set(all.filter((id) => !covered.has(id)));
     const info = BUILDINGS[building];
     const seen = new Set<string>();

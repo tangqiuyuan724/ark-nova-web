@@ -21,7 +21,7 @@ import {
 import { useMemo } from "react";
 
 import { send } from "../localGame";
-import { animalOptions, placeAnimal, cardsInfo, cardsMove, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, useAct, type Pick } from "./actMode";
+import { animalOptions, placeAnimal, cardsInfo, cardsMove, clearAct, setPick, setSub, snapSlots, sponsorChoices, sponsorMove, toggleDiscard, useAct, useHarbor, type Pick } from "./actMode";
 import { freeTokens, pickProject, projectCardCheck, releaseChoices, setDraft } from "./assocMode";
 import { finalDiscardMove, manual, moveInPick, sponsorForMoneyChoices, toggleMoveIn } from "./decideMode";
 import { startSponsorPlace, usePlace } from "./placeMode";
@@ -58,7 +58,18 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
     const place = usePlace((s) => s.mode);
     // 好几个待决定时只亮正在做的那个（12-17 21:49）
     const focus = useFocused(state, actor)?.id ?? null;
+    const harbor = useHarbor((s) => s.seat);
     return useMemo(() => {
+        // 商业港口（M5-6）：手牌点一张弃掉换 3 元，压在别的点法上面
+        if (actor !== null && seat === actor && harbor === actor) {
+            return {
+                display: () => null,
+                hand: (card) =>
+                    validateMove(state, actor, { t: "harbor", card }) === null
+                        ? { ready: true, badge: "弃掉换 3 元", onClick: () => void (send(actor, { t: "harbor", card }) && useHarbor.setState({ seat: null })) }
+                        : null,
+            };
+        }
         if (actor === null || seat !== actor || place !== null) return NONE;
         const p = state.players[actor];
         const m = act && act.seat === actor ? act : null;
@@ -289,5 +300,5 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
             };
         }
         return NONE;
-    }, [state, seat, actor, act, place, focus]);
+    }, [state, seat, actor, act, place, focus, harbor]);
 }

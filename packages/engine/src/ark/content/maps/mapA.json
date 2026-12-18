@@ -1,6 +1,7 @@
 {
   "id": "mA",
   "image": "plana",
+  "name": "地图 A",
   "_note": "地图 A。坐标是轴坐标 q,r（平顶六角格）。layout 是格子在地图图片上的位置：q=0,r=0 的中心在 (x0,y0)，size 是格子中心到角的距离（像素，按 4038×2130 的原图）。数据是 Claude 对着 maps/plana.jpg 一格格看的，tools/maps 的标注页可以叠在图上核对",
   "layout": {
     "x0": 724,
@@ -358,6 +359,15 @@
       "bonus": "xToken3",
       "recurring": false
     }
+  ],
+  "leftSpaceY": [
+    257,
+    470,
+    683,
+    892,
+    1175,
+    1388,
+    1600
   ],
   "partnerZooSpaces": [
     null,

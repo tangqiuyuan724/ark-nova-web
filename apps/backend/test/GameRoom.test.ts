@@ -158,6 +158,20 @@ describe("GameRoom", () => {
         expect(store.load(plain.roomId)!.options).toEqual({ playerCount: 2 });
     });
 
+    it("开局分地图（M5-6）：同一张、每人一张、随机发都写进存档；张数不对、没有的地图不让开", async () => {
+        const one = await roomWith("Ma", "Mb");
+        await one.clients[0].request("start", { map: "m3" });
+        expect(store.load(one.room.roomId)!.options).toEqual({ playerCount: 2, map: "m3" });
+        const each = await roomWith("Mc", "Md");
+        await expect(each.clients[0].request("start", { maps: ["m1"] })).rejects.toMatchObject({ reason: "bad-maps" });
+        await expect(each.clients[0].request("start", { map: "m99" })).rejects.toBeTruthy();
+        await each.clients[0].request("start", { maps: ["m1", "m4"] });
+        expect(store.load(each.room.roomId)!.options).toEqual({ playerCount: 2, maps: ["m1", "m4"] });
+        const rnd = await roomWith("Me", "Mf");
+        await rnd.clients[0].request("start", { randomMaps: true });
+        expect(store.load(rnd.room.roomId)!.options).toEqual({ playerCount: 2, randomMaps: true });
+    });
+
     it("大家同时留牌：照着同一个版本号交，谁先谁后都收；同一个人照着旧版本点第二下就退回", async () => {
         const { room, clients: [alice, bob] } = await roomWith("Ka", "Kb");
         const ra = record(alice);

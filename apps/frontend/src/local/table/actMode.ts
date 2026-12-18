@@ -100,7 +100,7 @@ export type ActMode =
      * 其余在桌面上回答的决定（M2-5）：开局留牌、升级行动卡、保护点 2 格、倍数标记、付钱打赞助商、弃终局计分卡、终局填分、
      * 搬动物进刚造好的特殊饲养区（M4-3-1）。picked：开局留牌选了哪几张、要搬哪几只
      */
-    | { kind: "decide"; seat: Seat; decision: string; dkind: DecideKind; picked: string[] }
+    | { kind: "decide"; seat: Seat; decision: string; dkind: DecideKind; picked: string[]; from?: Record<string, string> }
     /**
      * 手动结算工具箱：decision 是"手动结算这张牌"的决定（自己回合里随手打开的是 null）。
      * sub：正在用哪个要点桌面的工具（从展示区拿、弃手牌、升级行动卡）
@@ -115,6 +115,13 @@ export type ActMode =
     | { kind: "ability"; seat: Seat; decision: string; dkind: AbilityDecisionKind; picked: string[] }
     /** 再做一个行动（M4-4：倍数标记、行动、果断）：能用的行动卡亮起来，照常点卡做；面板上"不做了" */
     | { kind: "extra"; seat: Seat; decision: string };
+
+/**
+ * 商业港口（地图 4，M5-6）：点了「港口」按钮，手牌变成能点，点一张弃掉换 3 元。
+ * 单独一个开关、不占行动模式：行动做到一半也能用，用完回到原来那一步
+ */
+export const useHarbor = create<{ seat: Seat | null }>(() => ({ seat: null }));
+export const toggleHarbor = (seat: Seat) => useHarbor.setState((s) => ({ seat: s.seat === seat ? null : seat }));
 
 /** preX：还没开始行动时，顶上先调好的 X 标记数（开始行动时带进去，然后归零） */
 export const useAct = create<{ mode: ActMode | null; preX: number }>(() => ({ mode: null, preX: 0 }));

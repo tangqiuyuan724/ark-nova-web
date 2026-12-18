@@ -15,6 +15,7 @@ import {
     type HexId,
     type Housing,
     type PlayerCount,
+    type SetupOptions,
 } from "../src/ark/index.js";
 
 /**
@@ -35,8 +36,8 @@ export function seeded(seed: number) {
 }
 
 /** 开好一局、大家留完牌，轮到先手 */
-export function started(n: PlayerCount = 2, seed = "test"): GameState {
-    let s = createGame({ playerCount: n }, seed);
+export function started(n: PlayerCount = 2, seed = "test", opts: Omit<SetupOptions, "playerCount"> = {}): GameState {
+    let s = createGame({ playerCount: n, ...opts }, seed);
     while (s.phase === "setup") {
         const d = s.pending.filter(isKeepDecision)[0];
         s = applyMove(s, d.seat, { t: "keepCards", keep: d.options.slice(0, 4) }).state;

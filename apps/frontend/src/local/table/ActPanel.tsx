@@ -30,6 +30,7 @@ import {
     manual,
     manualDone,
     moveInMove,
+    moveInPending,
     sponsorForMoneyChoices,
     sponsorForMoneySkip,
     TOOL_NUMBERS,
@@ -702,11 +703,13 @@ function DecideBody({ state, m }: { state: GameState; m: DecideAct }) {
             // 搬动物进刚造好的爬行馆、鸟禽馆（M4-3-1）：在右边动物那一列里点选
             if (d?.kind !== "moveIn") return null;
             const n = m.picked.length;
+            // 有一只从哪搬还没挑（地图上亮着）：挑好才能搬
+            const pending = moveInPending(state, m);
             return (
                 <>
                     <Title sub={n > 0 ? `${n} 只` : undefined}>搬进{buildingLabel(d.building)}</Title>
                     <div className="zt-row">
-                        {n > 0 && (
+                        {n > 0 && pending === null && (
                             <MoveButton state={state} seat={m.seat} move={moveInMove(m, m.picked)} main>
                                 搬进去
                             </MoveButton>

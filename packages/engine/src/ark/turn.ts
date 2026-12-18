@@ -213,6 +213,7 @@ export function applyEndTurn(state: GameState, seat: Seat): GameEvent[] {
         events.push({ type: "venomPaid", seat, amount: VENOM_PAYMENT });
     }
     delete state.venomCleared;
+    delete state.harborUsed;
     refillDisplay(state, events);
     checkEndAtTurnEnd(state, seat, events);
     const order = state.turnOrder;

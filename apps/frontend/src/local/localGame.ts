@@ -25,11 +25,14 @@ import {
 import { create } from "zustand";
 
 import { RULE_ERROR_TEXT } from "./labels";
+import type { MapOptions } from "./mapSetup";
 
 export interface LocalStart {
     playerCount: PlayerCount;
     names: string[];
     seed: string;
+    /** 开局分地图（M5-6）；没有是都用地图 A（旧存档） */
+    maps?: MapOptions;
 }
 
 /** 走过的一步：谁、什么指令、引擎说发生了什么、执行之前的局面（本地撤销时退回去；联机的没有） */
@@ -177,7 +180,7 @@ export function savedGame(): { start: LocalStart; moves: number; stale: boolean 
 
 export function newGame(start: LocalStart) {
     stopAuto();
-    const state = createGame({ playerCount: start.playerCount }, start.seed);
+    const state = createGame({ playerCount: start.playerCount, ...start.maps }, start.seed);
     set({ start, state, steps: [], notice: null, viewer: "all", picked: null, online: null });
     save();
 }
@@ -193,7 +196,7 @@ export function resume(): boolean {
         return false;
     }
     stopAuto();
-    let state = createGame({ playerCount: file.start.playerCount }, file.start.seed);
+    let state = createGame({ playerCount: file.start.playerCount, ...file.start.maps }, file.start.seed);
     const steps: Step[] = [];
     let notice: Notice | null = null;
     for (const [i, { seat, move }] of file.moves.entries()) {

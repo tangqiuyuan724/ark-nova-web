@@ -41,6 +41,7 @@ export const ABILITY_NAME: Record<string, string> = {
     ACTION_CARDS: "行动：卡牌",
     ACTION_SPONSORS: "行动：赞助商",
     DETERMINATION: "果断",
+    MAP_EXTRA_ACTION: "再做一个行动", // 地图 3 左边的「↻ 行动卡」（M5-6）
     PILFERING_1: "偷窃 1",
     PILFERING_2: "偷窃 2",
     VENOM: "毒液",

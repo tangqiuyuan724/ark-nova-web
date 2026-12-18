@@ -3,7 +3,7 @@
 //  - 格子上的放置奖励：盖住时拿（build.ts）
 //  - 左边 7 个标记格：支持保护项目时拿走一个标记，拿那一格的奖励（recurring 的以后每次休息再拿，M1-7 的收入）
 //  - 右边：第几个伙伴动物园 / 第几所大学 / 第几个被唤醒的工人，露出那一格印的奖励
-import { DISPLAY_SIZE } from "./constants.js";
+import { ACTION_TYPES, DISPLAY_SIZE } from "./constants.js";
 import { zooMap, type MapBonus } from "./content/maps/index.js";
 import { reputationRange } from "./display.js";
 import { gainConservation, gainMoney, gainReputation, gainXTokens } from "./resources.js";
@@ -16,7 +16,11 @@ export function takeMapBonus(state: GameState, seat: Seat, bonus: MapBonus, why:
             | { kind: "takeFromDisplay"; range: number }
             | { kind: "drawCards"; remaining: number; range: number; thenDiscard: number }
             | { kind: "upgradeAction" }
-            | { kind: "freeEnclosure"; size: number },
+            | { kind: "freeEnclosure"; size: number }
+            | { kind: "takePartnerZoo" }
+            | { kind: "takeUniversity" }
+            | { kind: "placeMultiplier" }
+            | { kind: "sponsorForMoney"; why: string },
     ) =>
         state.pending.push({ id: `d${state.decisionSeq++}`, seat, ...d });
     switch (bonus) {
@@ -50,8 +54,32 @@ export function takeMapBonus(state: GameState, seat: Seat, bonus: MapBonus, why:
             return void decide({ kind: "takeFromDisplay", range: DISPLAY_SIZE });
         case "enclosure2":
             return void decide({ kind: "freeEnclosure", size: 2 });
+        // M5-6 地图 0~4 上新出现的（12-18 你确认的）
+        case "money2":
+            return gainMoney(state, seat, 2, why, events);
+        case "reputation1":
+            return gainReputation(state, seat, 1, why, events);
+        case "clever":
+            // 「1←」：和机灵一样，挑一张挪到 1 号位（可以不挪），当前行动做完以后
+            return void state.pending.push({ id: `d${state.decisionSeq++}`, seat, ...MAP_SOURCE("CLEVER"), kind: "moveActionCard", cards: [...ACTION_TYPES], to: [1] });
+        case "partnerZoo":
+            return void decide({ kind: "takePartnerZoo" });
+        case "university":
+            return void decide({ kind: "takeUniversity" });
+        case "multiplier":
+            return void decide({ kind: "placeMultiplier" });
+        case "sponsorByLevel":
+            // 「X 叠在 @ 上」：可以从手牌打 1 张赞助商，付它等级那么多钱，照样要满足条件（和奖励板块那块一样）
+            return void decide({ kind: "sponsorForMoney", why });
+        case "extraAction":
+            // 「↻ 行动卡」：再做一个行动，哪张卡都行，照常的强度、照常能花 X 标记，做完那张挪到 1 号位；可以不做
+            return void state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "extraAction", cards: [...ACTION_TYPES], xToken: false, from: MAP_SOURCE("MAP_EXTRA_ACTION") });
     }
 }
+
+/** 地图奖励排出来的能力决定（机灵、再做一个行动）记在"地图"名下：日志写「地图奖励的机灵」，前端牌名写「地图奖励」 */
+export const MAP_SOURCE_CARD = "map";
+const MAP_SOURCE = (keyword: string) => ({ card: MAP_SOURCE_CARD, keyword });
 
 /** 唤醒一个躺着的工人（从最下面那格拿）；那格下面印着奖励就拿（看地图的 workerSpaces）。没有躺着的就什么都不发生 */
 export function activateWorker(state: GameState, seat: Seat, why: string, events: GameEvent[]) {

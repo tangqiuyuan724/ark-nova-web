@@ -9,6 +9,8 @@ import { href, navigate } from "../../app/router";
 import { playerColor } from "../../local/colors";
 import { GameScreen } from "../../local/GameScreen";
 import { useLocalGame } from "../../local/localGame";
+import { MapChooser } from "../../local/MapChooser";
+import { DEFAULT_MAP_SETUP, mapOptions } from "../../local/mapSetup";
 import "../../local/local.css";
 import { addBot, clearError, enterRoom, leaveRoom, removeBot, setSpectate, startGame, useOnline } from "../../online/net";
 import type { BotSpeed, RoomMetaJson } from "../../online/types";
@@ -166,6 +168,7 @@ function WaitingRoom({ code, meta, me }: { code: string; meta: RoomMetaJson; me:
     const bots = players.filter((p) => p.bot).length;
     const spectators = Object.values(meta.spectators ?? {});
     const [promo, setPromo] = useState(false);
+    const [mapSetup, setMapSetup] = useState(DEFAULT_MAP_SETUP);
     const [botSpeed, setBotSpeed] = useState<BotSpeed>("normal");
     const [copied, setCopied] = useState(false);
     const link = `${location.origin}${location.pathname}${href({ name: "room", code })}`;
@@ -258,6 +261,10 @@ function WaitingRoom({ code, meta, me }: { code: string; meta: RoomMetaJson; me:
                                 <small>水豚等 3 张，默认不加</small>
                             </span>
                         </label>
+                        <div className="room-opt">
+                            <span>地图</span>
+                            <MapChooser setup={mapSetup} onChange={setMapSetup} seats={players.map((p) => ({ name: p.nickname, color: playerColor(p.seat) }))} />
+                        </div>
                         <label className="room-opt">
                             <input type="checkbox" checked={meta.allowSpectate} onChange={(e) => void setSpectate(e.target.checked)} />
                             <span>
@@ -286,7 +293,7 @@ function WaitingRoom({ code, meta, me }: { code: string; meta: RoomMetaJson; me:
                                 type="button"
                                 className="lp-btn lp-btn-main room-start"
                                 disabled={players.length < 2}
-                                onClick={() => void startGame({ promo, botSpeed, allowSpectate: meta.allowSpectate })}
+                                onClick={() => void startGame({ promo, botSpeed, allowSpectate: meta.allowSpectate, ...mapOptions(mapSetup, players.length) })}
                                 title={players.length < 2 ? "至少要 2 个人。可以加一个电脑" : undefined}
                             >
                                 {players.length < 2 ? "还差一个人" : `开局（${players.length} 人）`}
