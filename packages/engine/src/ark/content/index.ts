@@ -22,6 +22,11 @@ export * from "./types.js";
 
 export const ANIMALS = animalsJson as AnimalCard[];
 export const SPONSORS = sponsorsJson as SponsorCard[];
+// E神数据里漏了的、卡面上印着的打出时收益（12-18 02:40 对着卡面核对，见《核对-赞助商卡面和效果》）
+for (const [id, fix] of Object.entries({ "256": { appeal: 4 }, "261": { appeal: 1, conservationPoint: 1 } } as Record<string, Partial<SponsorCard>>)) {
+    const c = SPONSORS.find((x) => x.id === id);
+    if (c) Object.assign(c, fix);
+}
 export const PROJECTS = projectsJson as ProjectCard[];
 export const END_GAMES = endgamesJson as EndGameCard[];
 export const MAPS = mapsJson as MapBoard[];

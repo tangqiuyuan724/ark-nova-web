@@ -8,7 +8,8 @@
 //      繁育计划：有 1 只这个类别的动物，并且有和它同大洲的伙伴动物园
 import { checkOrder, inOrder } from "./order.js";
 import { animalById, projectById, type ContinentTag, type ProjectCard, type Tag } from "./content/index.js";
-import { flipEnclosureFor } from "./animals.js";
+import { flipChoices, flipEnclosureFor } from "./animals.js";
+import type { HexId } from "./hex.js";
 import { takeMapBonus } from "./bonuses.js";
 import { MAX_PROJECTS_ABOVE, RELEASE_PLAY_REPUTATION, RELEASE_SIZE } from "./constants.js";
 import { reputationRange } from "./display.js";
@@ -65,8 +66,14 @@ export function checkCondition(p: PlayerState, card: ProjectCard, s: ProjectSupp
     switch (card.type) {
         case "Release": {
             if (s.release === undefined) return "condition-not-met-project";
-            if (!p.animals.some((a) => a.card === s.release)) return "condition-not-met-project";
+            const released = p.animals.find((a) => a.card === s.release);
+            if (released === undefined) return "condition-not-met-project";
             const animal = animalById(s.release)!;
+            // 翻哪个饲养区（12-18 02:33）：要是能翻的那几个之一；住特殊饲养区、和别的动物住一起的不翻，不能写
+            if (s.enclosure !== undefined) {
+                if (released.housing !== "standard" || released.shared) return "wrong-enclosure";
+                if (!flipChoices(p, animal).some((b) => b.hexes.includes(s.enclosure!))) return "wrong-enclosure";
+            }
             if (!animal.tags.includes(card.tag)) return "condition-not-met-project";
             if (!RELEASE_SIZE[s.slot](animal.size)) return "condition-not-met-project";
             return null;
@@ -98,7 +105,7 @@ export function supportProject(state: GameState, seat: Seat, s: ProjectSupport, 
     p.leftTaken.push(s.token);
     events.push({ type: "projectSupported", seat, card: s.card, slot: s.slot, token: s.token });
 
-    if (s.release !== undefined) releaseAnimal(state, seat, s.release, events);
+    if (s.release !== undefined) releaseAnimal(state, seat, s.release, events, s.enclosure);
     if (s.wildcard !== undefined) {
         p.sponsorTokens![s.wildcard] -= 1;
         events.push({ type: "sponsorTokenUsed", seat, card: s.wildcard });
@@ -151,12 +158,12 @@ function playNewProject(state: GameState, seat: Seat, s: ProjectSupport, card: P
 }
 
 /** 放归野外：动物离开动物园（进弃牌堆），吸引力退回它的吸引力；特殊饲养区的标记拿掉，标准饲养区按勘误翻一个回空 */
-export function releaseAnimal(state: GameState, seat: Seat, cardId: string, events: GameEvent[]) {
+export function releaseAnimal(state: GameState, seat: Seat, cardId: string, events: GameEvent[], enclosure?: HexId) {
     const p = state.players[seat];
     const i = p.animals.findIndex((a) => a.card === cardId);
     const [a] = p.animals.splice(i, 1);
     const card = animalById(cardId)!;
-    if (a.housing === "standard" && !a.shared) flipEnclosureFor(p, card); // 群集动物没翻过饲养区，也不翻回去（M4-3）
+    if (a.housing === "standard" && !a.shared) flipEnclosureFor(p, card, enclosure); // 群集动物没翻过饲养区，也不翻回去（M4-3）
     // 育儿袋压着的牌一起进弃牌堆，吸引力不退（说明册，M4-2）
     state.board.discard.push(cardId, ...(a.under ?? []));
     const back = Math.min(card.appeal ?? 0, p.appeal);

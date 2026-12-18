@@ -605,6 +605,11 @@ export interface ProjectSupport {
     slot: number;
     token: number;
     release?: CardId;
+    /**
+     * 放走的动物住标准饲养区时，翻哪个饲养区回空的那面（那个建筑的任意一格，12-18 02:33 由玩家选）；
+     * 不写就按勘误自动挑（能选的只有一个时也一样）
+     */
+    enclosure?: HexId;
     /** 那一档的奖励、地图左边标记的奖励按什么顺序拿："bonus:0" | "bonus:1" | "token"（12-17 22:46） */
     order?: string[];
     /** 支持基础项目时拿掉哪张赞助商牌（全球繁育计划 215 / 育种计划 218）上的 1 个标记，当任一图标（M5-3） */

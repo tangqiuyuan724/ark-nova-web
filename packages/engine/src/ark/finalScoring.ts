@@ -1,4 +1,4 @@
-// 终局自动计分（M5-5）：11 张基础版终局计分卡 + 14 张赞助商的终局效果。
+// 终局自动计分（M5-5）：11 张基础版终局计分卡 + 30 张赞助商的终局效果。
 // 都按游戏结束时（弃完终局计分卡以后、加分之前）的动物园算；先把每个人的都算出来，再一起加上。
 //
 // 终局计分卡（档位用 E神数据里的 scoreArray，就是现在卡面印的；数到某档就拿那档的保护点，每张最多 4）：
@@ -13,7 +13,7 @@
 //
 // 赞助商：
 //  201 科学实验室：研究图标 3 / 6 个 → 1 / 2 保护点
-//  208 科学图书馆、261 野生动物学家：5 种不同的动物类目图标 → 1 保护点
+//  208 科学图书馆、261 导游学校参观：5 种不同的动物类目图标 → 1 保护点
 //  215 全球繁育计划、218 育种计划：支持过 5 次保护项目 → 1 保护点
 //  225 检疫实验室、226 国际事务官：5 种不同的大洲图标 → 1 保护点
 //  241 水文学家 / 242 地质学家：所有水域 / 岩石格都相连 → 1 保护点
@@ -21,6 +21,15 @@
 //  258 本地海鸟 / 259 本地蜥蜴 / 264 散养新世界猴：每 2 个孤立的水域 / 岩石 / 有放置奖励的格子 → 1 保护点
 //      "孤立"：没被盖住、也不挨着你的建筑（盖住的既不算相连也不算孤立）
 //  260 本地农场动物：没建筑的能建造的格子连成的每一片，每 6 格 → 1 保护点
+// 卡面棕框（⌛）里有、E神说明里没写的（12-18 02:40 核对，你 02:44 确认；见《核对-赞助商卡面和效果》）：
+//  203 兽医、209 技术研究所：3 所大学 → 1 保护点       210 美洲专家：5 个贩售亭 → 1 保护点
+//  211 欧洲专家：5 个 1 格饲养区 → 1 保护点            214 非洲专家：每个 X 标记 1 吸引力
+//  216 天才沟通者、220 联邦资助金：声望 ≥ 9 → 1 保护点  217 工程师：地图盖满 → 5 吸引力
+//  219 综合研究员：每一对水域图标 + 岩石图标 2 吸引力，最多 3 对
+//  221 考古学家：边界格都盖住了 → 1 保护点
+//  243 狐獴窝 / 244 企鹅池 / 247 狒狒岩：食草 / 鸟 / 灵长图标 ≥ 6 → 1 保护点
+//  245 水族馆 / 246 空中索道：水域 / 岩石图标 ≥ 6 → 1 保护点
+//  251 北极熊馆：熊图标 3 / 6 个 → 1 / 2 保护点
 import { animalById, END_GAMES } from "./content/index.js";
 import type { MapHex } from "./content/maps/index.js";
 import { splitHexes } from "./effects/sponsors/immediate.js";
@@ -131,6 +140,9 @@ export function scoreFinalCard(state: GameState, seat: Seat, card: string): Fina
     }
 }
 
+/** 终局给吸引力的赞助商（其余给保护点；桌上牌右边的牌子用吸引力图标） */
+export const SPONSOR_END_APPEAL: readonly string[] = ["214", "217", "219", "257"];
+
 /** 一张赞助商的终局效果；没有终局效果的是 null */
 export function scoreSponsorEnd(p: PlayerState, card: string): FinalScoreItem | null {
     const item = (count: number, conservation: number, appeal = 0): FinalScoreItem => ({ source: card, kind: "sponsor", count, conservation, appeal });
@@ -157,9 +169,47 @@ export function scoreSponsorEnd(p: PlayerState, card: string): FinalScoreItem | 
             const ok = allConnected(p, (h) => h.terrain === (card === "241" ? "water" : "rock"));
             return item(ok ? 1 : 0, ok ? 1 : 0);
         }
-        case "257": {
+        case "257":
+        case "217": {
             const ok = architectureChecks(p)[3];
             return item(ok ? 1 : 0, 0, ok ? 5 : 0);
+        }
+        case "203":
+        case "209":
+            return item(p.universities.length, p.universities.length >= 3 ? 1 : 0);
+        case "210": {
+            const n = p.buildings.filter((b) => b.type === "kiosk").length;
+            return item(n, n >= 5 ? 1 : 0);
+        }
+        case "211": {
+            const n = p.buildings.filter((b) => b.type === "enclosure1").length;
+            return item(n, n >= 5 ? 1 : 0);
+        }
+        case "214":
+            return item(p.xTokens, 0, p.xTokens);
+        case "216":
+        case "220":
+            return item(p.reputation, p.reputation >= 9 ? 1 : 0);
+        case "219": {
+            const pairs = Math.min(iconCount(p, "water"), iconCount(p, "rock"), 3);
+            return item(pairs, 0, 2 * pairs);
+        }
+        case "221": {
+            const ok = architectureChecks(p)[2];
+            return item(ok ? 1 : 0, ok ? 1 : 0);
+        }
+        case "243":
+        case "244":
+        case "245":
+        case "246":
+        case "247": {
+            const tag = ({ "243": "herbivore", "244": "bird", "245": "water", "246": "rock", "247": "primate" } as const)[card];
+            const n = iconCount(p, tag);
+            return item(n, n >= 6 ? 1 : 0);
+        }
+        case "251": {
+            const n = iconCount(p, "bear");
+            return item(n, n >= 6 ? 2 : n >= 3 ? 1 : 0);
         }
         case "258":
         case "259":

@@ -51,6 +51,8 @@ export interface SupportDraft {
     release: string | null;
     /** 全球繁育计划 / 育种计划的标记当 1 个图标（M5-3） */
     wildcard?: string;
+    /** 放归野外：翻哪个饲养区回空（那个建筑的一格；能翻的不止一个时在地图上点，12-18 02:33） */
+    enclosure?: string;
 }
 
 /** 挑中的一张牌：手牌里的，或者展示区第几格（0 起） */

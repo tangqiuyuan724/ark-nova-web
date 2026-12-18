@@ -53,7 +53,7 @@ const AssociationTask = z.discriminatedUnion("task", [
             token: Small(0, 6),
             release: Id.optional(),
             order: Order.optional(),
-            wildcard: Id.optional(),
+            wildcard: Id.optional(), enclosure: Hex.optional(),
         }),
     }),
 ]);

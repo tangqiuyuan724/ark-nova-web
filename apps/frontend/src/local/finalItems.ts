@@ -47,7 +47,36 @@ function what(it: FinalScoreItem): string {
         case "242":
             return yes("岩石都连上了", "岩石没都连上");
         case "257":
+        case "217":
             return yes("地图盖满了", "地图没盖满");
+        case "203":
+        case "209":
+            return `${n} 所大学`;
+        case "210":
+            return `${n} 个贩售亭`;
+        case "211":
+            return `${n} 个 1 格饲养区`;
+        case "214":
+            return `${n} 个 X 标记`;
+        case "216":
+        case "220":
+            return `声望 ${n}`;
+        case "219":
+            return `${n} 对水域 + 岩石图标`;
+        case "221":
+            return yes("边界格都盖住了", "边界格没都盖住");
+        case "243":
+            return `${n} 个食草图标`;
+        case "244":
+            return `${n} 个鸟图标`;
+        case "245":
+            return `${n} 个水域图标`;
+        case "246":
+            return `${n} 个岩石图标`;
+        case "247":
+            return `${n} 个灵长图标`;
+        case "251":
+            return `${n} 个熊图标`;
         case "258":
             return `${n} 个孤立的水域格`;
         case "259":

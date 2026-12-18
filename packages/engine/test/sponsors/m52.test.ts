@@ -191,7 +191,7 @@ describe("要选的：借用动物能力那套", () => {
         const money = r.state.players[me].money;
         const t = go(r.state, me, { t: "decide", id: d.id, choice: { kind: "sponsorForMoney", play: { card: "220", from: "hand" } } });
         expect(t.state.players[me].sponsorTokens).toEqual({ "253": 0 });
-        expect(t.state.players[me].money).toBe(money - 4);
+        expect(t.state.players[me].money).toBe(money - 4 + 3); // 联邦资助金打出时 +3（12-18 卡面核对）
         expect(t.state.players[me].sponsors).toContain("220");
 
         const s2 = started(2, "m52-253-empty");

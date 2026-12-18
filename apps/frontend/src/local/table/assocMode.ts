@@ -7,6 +7,7 @@
 import {
     WILDCARD_SPONSORS,
     animalById,
+    flipChoices,
     donationCost,
     isUpgraded,
     moreAssociationTasks,
@@ -35,11 +36,25 @@ export type AssocAct = Extract<ActMode, { kind: "association" }>;
 export const assocUpgraded = (state: GameState, seat: Seat) => isUpgraded(state, seat, "association");
 export const assocStrength = (state: GameState, m: AssocAct) => inHypnosis(state, m, "association", () => strengthOf(state, m.seat, "association", m.x));
 
+/** 放归野外放走这只时能翻回空的饲养区（每个给一格）；不住标准饲养区、和别的动物住一起的是空的（不用翻，12-18 02:33） */
+export function releaseEnclosures(state: GameState, seat: Seat, release: string): string[] {
+    const p = state.players[seat];
+    const a = p.animals.find((x) => x.card === release);
+    const card = animalById(release);
+    if (!a || !card || a.housing !== "standard" || a.shared) return [];
+    return flipChoices(p, card).map((b) => b.hexes[0]);
+}
+
+/** 还要在地图上点翻哪个饲养区吗（能翻的不止一个、还没点） */
+export const needsEnclosure = (state: GameState, seat: Seat, d: SupportDraft | null): boolean =>
+    d !== null && d.release !== null && d.enclosure === undefined && releaseEnclosures(state, seat, d.release).length > 1;
+
 /** 挑齐了的保护项目 → 一项任务；没挑齐是 null */
-export function draftTask(d: SupportDraft | null): AssociationTask | null {
+export function draftTask(d: SupportDraft | null, state?: GameState, seat?: Seat): AssociationTask | null {
     if (d === null || d.slot === null || d.token === null) return null;
     const card = projectById(d.card);
     if (card?.type === "Release" && d.release === null) return null;
+    if (state !== undefined && seat !== undefined && needsEnclosure(state, seat, d)) return null;
     const support: ProjectSupport = {
         card: d.card,
         from: d.from,
@@ -47,6 +62,7 @@ export function draftTask(d: SupportDraft | null): AssociationTask | null {
         token: d.token,
         ...(d.release ? { release: d.release } : {}),
         ...(d.wildcard ? { wildcard: d.wildcard } : {}),
+        ...(d.enclosure ? { enclosure: d.enclosure } : {}),
     };
     return { task: "project", support };
 }
@@ -217,7 +233,7 @@ export function pickProject(state: GameState, card: string, from: SupportDraft["
 
 /** 换上挑到一半的项目；挑齐了马上做 */
 function setDraftAndMaybeGo(state: GameState, m: AssocAct) {
-    const t = draftTask(m.draft);
+    const t = draftTask(m.draft, state, m.seat);
     if (t !== null && validateMove(state, m.seat, taskMove(m, t)) === null) {
         setAct({ ...m, draft: null });
         doTask(state, t);
@@ -240,7 +256,10 @@ export function setDraft(state: GameState, patch: Partial<SupportDraft>) {
     const d = { ...m.draft, ...patch };
     // 换了档：要不要用标记当图标重新算（12-18 02:13）
     if (patch.slot !== undefined && patch.slot !== null) d.wildcard = slotWildcard(state, m.seat, d.card, d.from, patch.slot);
-    setDraftAndMaybeGo(state, { ...m, draft: autoRelease(state, m.seat, d) });
+    const next = autoRelease(state, m.seat, d);
+    // 放走的换了一只：翻哪个饲养区重新点（12-18 02:33）
+    if (next.release !== m.draft.release && patch.enclosure === undefined) delete next.enclosure;
+    setDraftAndMaybeGo(state, { ...m, draft: next });
 }
 
 // ---------- 决定：奖励板块拿大学 / 伙伴动物园 ----------

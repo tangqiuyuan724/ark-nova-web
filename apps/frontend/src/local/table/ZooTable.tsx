@@ -6,14 +6,14 @@
 //    只放一个的（免费饲养区、独特建筑、动物能力、工具箱）多格建筑也一样：点下去先摆着，旁边确认、转向、取消（12-17 21:31）
 //  - 打动物：挑好一张动物以后，能住的饲养区亮起来，点一个就打出去
 //  - 放建筑的面板是能拖的小窗（PlacePanel.tsx），别的行动面板在底部悬浮框的行动栏（ActPanel）
-import { projectById, validateMainAction, validateMove, zooMap, type GameState, type HexId, type Seat, type ZooMapData } from "@ark/engine";
+import { validateMainAction, validateMove, zooMap, type GameState, type HexId, type Seat, type ZooMapData } from "@ark/engine";
 import { useEffect, useMemo, useRef } from "react";
 
 import { send } from "../localGame";
 import { animalOptions, clearAct, modeForDecision, placeAnimal, setAct, TABLE_DECISIONS, useAct } from "./actMode";
 import { useCardControls } from "./cardControls";
 import { MAP_BONUS_LABEL } from "../labels";
-import { setDraft } from "./assocMode";
+import { releaseEnclosures, setDraft } from "./assocMode";
 import { hexCenter, hexPoints, MAP_H, MAP_W } from "./geometry";
 import { buildingLabel, RULE_ERROR_TEXT } from "../labels";
 import {
@@ -154,6 +154,12 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
         return animalOptions(state, animalMode).filter((o) => o.card === pick.card && o.from === pick.from && o.at !== undefined);
     }, [state, animalMode]);
 
+    // 放归野外放走的那只选好了、能翻的饲养区不止一个：地图上亮出来点（12-18 02:33）
+    const assocDraft = acting?.kind === "association" ? acting.draft : null;
+    const flipDraft = assocDraft && assocDraft.release !== null ? assocDraft : null;
+    const flipHomes = flipDraft && flipDraft.release !== null ? releaseEnclosures(state, seat, flipDraft.release) : [];
+    if (flipHomes.length < 2) flipHomes.length = 0;
+
     const spotOk = spotted !== null && spotted !== undefined && validateMove(state, seat, moveFor(spotted.mode, spotted.hexes)) === null;
     const overlay = (
         <g className="zt-overlay">
@@ -268,6 +274,27 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
                         </g>
                     );
                 })}
+            {/* 放归野外：翻哪个饲养区回空，能翻的不止一个时亮出来点（12-18 02:33） */}
+            {flipDraft &&
+                flipHomes.map((at) => {
+                    const b = state.players[seat].buildings.find((x) => x.hexes.includes(at))!;
+                    const on = flipDraft.enclosure !== undefined && b.hexes.includes(flipDraft.enclosure);
+                    return (
+                        <g
+                            key={at}
+                            className={`zt-home${on ? " on" : ""}`}
+                            role="button"
+                            tabIndex={0}
+                            aria-label="放走以后翻回空的这个饲养区"
+                            onClick={() => setDraft(state, { enclosure: at })}
+                            onKeyDown={(e) => e.key === "Enter" && setDraft(state, { enclosure: at })}
+                        >
+                            {b.hexes.map((h) => (
+                                <polygon key={h} points={hexPoints(map, h, 0.94)} />
+                            ))}
+                        </g>
+                    );
+                })}
         </g>
     );
 
@@ -276,9 +303,9 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
     const cards = useCardControls(state, seat, actor);
 
     // 支持保护项目：挑好档以后，地图左边没拿走的标记能点（拿哪个，旁边印着奖励）
-    // 面板上只选档（12-18 02:13）：档选好了（放归野外还要先在动物那一列选好放走哪只）才亮
+    // 面板上只选档（12-18 02:13）：档选好了就亮。放归野外的放走哪只在动物那一列点，和拿哪个标记先点哪个都行（12-18 02:28）
     const draft0 = acting?.kind === "association" ? acting.draft : null;
-    const draft = draft0 && draft0.slot !== null && (projectById(draft0.card)?.type !== "Release" || draft0.release !== null) ? draft0 : null;
+    const draft = draft0 && draft0.slot !== null ? draft0 : null;
     const left = zooMap(state.players[seat].map).leftSide;
     const tokenHot = draft
         ? (i: number) => ({

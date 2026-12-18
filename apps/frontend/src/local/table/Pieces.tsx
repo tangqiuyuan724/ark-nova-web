@@ -1,5 +1,5 @@
 // 桌面上的几块：一排牌、打出的牌、别人的概况（紧凑版）。协会板 M2-4 起在 AssocBoard.tsx。
-import { appealIncome, handLimit, iconCount, kioskIncome, scoreSponsorEnd, type GameState, type PlayerState, type Seat, type Tag } from "@ark/engine";
+import { appealIncome, handLimit, iconCount, kioskIncome, scoreSponsorEnd, SPONSOR_END_APPEAL, type GameState, type PlayerState, type Seat, type Tag } from "@ark/engine";
 
 import { playerColor } from "../colors";
 import type { Names } from "../describe";
@@ -82,7 +82,7 @@ export function Tableau({ p, pick }: { p: PlayerState; pick?: (card: string) => 
 function endScoreOf(p: PlayerState, id: string): { n: number; icon: "conservation" | "appeal" } | null {
     const it = scoreSponsorEnd(p, id);
     if (it === null) return null;
-    return id === "257" ? { n: it.appeal, icon: "appeal" } : { n: it.conservation, icon: "conservation" };
+    return SPONSOR_END_APPEAL.includes(id) ? { n: it.appeal, icon: "appeal" } : { n: it.conservation, icon: "conservation" };
 }
 
 /** 动物园里的图标：大洲、动物类别、科研、岩石、水（两行） */

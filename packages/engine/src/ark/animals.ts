@@ -309,14 +309,24 @@ export function moveAnimalIn(state: GameState, seat: Seat, cardId: string, build
  * 满足它全部要求（大小、岩石、水）的有动物的标准饲养区里最小的一个；没有就翻满足大小的最小一个；还没有就不翻（官方勘误）。
  * 返回翻的那个的格子
  */
-export function flipEnclosureFor(p: PlayerState, card: AnimalCard): HexId[] | null {
-    const occupied = p.buildings
-        .filter((b) => BUILDINGS[b.type].standard && b.occupied && b.hexes.length >= card.size)
-        .sort((x, y) => x.hexes.length - y.hexes.length);
-    const flip = occupied.find((b) => checkRockWater(p, b, card) === null) ?? occupied[0];
+export function flipEnclosureFor(p: PlayerState, card: AnimalCard, at?: HexId): HexId[] | null {
+    const choices = flipChoices(p, card);
+    const flip = at !== undefined ? choices.find((b) => b.hexes.includes(at)) : choices[0];
     if (flip === undefined) return null;
     flip.occupied = false;
     return [...flip.hexes];
+}
+
+/**
+ * 这只动物离开时能翻回空的标准饲养区（小的在前）：有动物的、够大的里面，满足它岩石、水要求的；
+ * 一个都不满足就是够大的那些（勘误）。放归野外时玩家从这里面挑（12-18 02:33）
+ */
+export function flipChoices(p: PlayerState, card: AnimalCard): PlacedBuilding[] {
+    const occupied = p.buildings
+        .filter((b) => BUILDINGS[b.type].standard && b.occupied && b.hexes.length >= card.size)
+        .sort((x, y) => x.hexes.length - y.hexes.length);
+    const fit = occupied.filter((b) => checkRockWater(p, b, card) === null);
+    return fit.length > 0 ? fit : occupied;
 }
 
 // ---------- 给随机电脑、合法走法用 ----------
