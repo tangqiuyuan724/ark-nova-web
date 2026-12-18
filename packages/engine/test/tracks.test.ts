@@ -1,6 +1,7 @@
 // M1-7：三条轨道（收入表、目标数、奖励格）、奖励板块、休息的六步。
 import { describe, expect, it } from "vitest";
 import {
+    SPONSOR_EFFECTS,
     appealIncome,
     applyMove,
     BONUS_TILES,
@@ -357,11 +358,18 @@ describe("休息（规则书第 18 页）", () => {
         const s = breakReady();
         const seat = s.turn!;
         trimHands(s);
-        // 基础版的收入 M5-1 都自动了，这里用一张海洋世界的吉祥物雕像（M7-3-2 才做）
+        // 收入都自动了（M7-3-2 起一张手动的都没有了）：先把吉祥物雕像的自动效果拿掉，当它还要手动
+        const saved = SPONSOR_EFFECTS["274"];
+        delete SPONSOR_EFFECTS["274"];
         me(s).sponsors.push("274");
         expect(s.board.deck).not.toContain("274"); // 没开海洋世界，牌库里本来就没有
         me(s).actionSlots[2].multipliers = 1;
-        const r = applyMove(s, seat, { t: "endTurn" });
+        let r: ReturnType<typeof applyMove>;
+        try {
+            r = applyMove(s, seat, { t: "endTurn" });
+        } finally {
+            SPONSOR_EFFECTS["274"] = saved;
+        }
         expect(r.state.pending).toMatchObject([{ seat, kind: "manual", card: "274" }]);
         expect(r.state.players[seat].actionSlots.every((c) => c.multipliers === undefined)).toBe(true);
         const r2 = applyMove(r.state, seat, { t: "manual", op: { op: "money", delta: 3 } });

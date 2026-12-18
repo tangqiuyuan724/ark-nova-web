@@ -84,6 +84,10 @@ export const ABILITY_NAME: Record<string, string> = {
     EXPEDITION: "考察或蛙潜 3",
     DONATE: "捐赠",
     HORSE_WHISPERER: "从弃牌堆找萌宠",
+    ENLARGE: "扩大饲养区",
+    RECONSTRUCT: "挪建筑",
+    GARDENER: "免费放休憩亭",
+    FREE_ENCLOSURE_3: "免费放 3 格饲养区",
 };
 
 /** 一个能力的中文名，带上牌上印的数（"疾跑 3"、"标志性动物：欧洲"）；不认识的关键词原样返回 */

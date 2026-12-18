@@ -121,6 +121,7 @@ export const HOUSING_LABEL: Record<Housing, string> = {
     largeBirdAviary: "鸟禽馆",
     smallAquarium: "小水族馆",
     largeAquarium: "大水族馆",
+    unique279: "海底隧道",
 };
 
 export const PHASE_LABEL: Record<Phase, string> = {
@@ -232,6 +233,7 @@ export const RULE_ERROR_TEXT: Record<RuleError, string> = {
     "bad-shape": "形状不对",
     "off-map": "出了地图",
     "not-land": "不能盖在岩石、水上",
+    "not-water": "只能放在水域格上",
     "covered": "那里已经有建筑了",
     "build-ii-space": "这格要建造 II 才能盖",
     "not-adjacent": "要贴着已有的建筑",

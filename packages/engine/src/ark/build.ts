@@ -101,10 +101,12 @@ export function afterBuilding(state: GameState, seat: Seat, b: BuildSpec, events
         if (placed && movableInto(p, placed).length > 0) state.pending.push({ id: `d${state.decisionSeq++}`, seat, kind: "moveIn", building: b.building, hexes: [...b.hexes] });
     }
     const map = mapHexes(p);
-    for (const id of b.hexes) {
+    // 改建（280，M7-3）：打出以后不再拿放置奖励；发掘现场（271）：放它时放置奖励拿两次
+    const times = owns(p, "280") ? 0 : b.building === "unique271" ? 2 : 1;
+    for (const id of times > 0 ? b.hexes : []) {
         const bonus = map.get(id)?.bonus;
         if (bonus === undefined) continue;
-        takeMapBonus(state, seat, bonus, "放置奖励", events);
+        for (let i = 0; i < times; i++) takeMapBonus(state, seat, bonus, b.building === "unique271" ? "放置奖励（发掘现场拿两次）" : "放置奖励", events);
         // 考古学家（221，M5-3）：地图边上格子的放置奖励，再拿 1 个别的没盖住的放置奖励（挑一种）
         if (owns(p, "221") && isBorder(p, id)) {
             const options = archaeologistOptions(p);

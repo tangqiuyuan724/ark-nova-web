@@ -21,7 +21,11 @@ const decisionText = (d: Decision) =>
         ? `${abilityLabel(d.keyword, d.value)}：${DECISION_LABEL[d.kind]}`
         : isAbilityDecision(d) && d.kind === "marine"
           ? abilityLabel(d.keyword, d.value) // 海洋世界的能力（M7-2）直接写能力名
-          : DECISION_LABEL[d.kind];
+          : d.kind === "placeBuilding" && d.grow
+            ? "扩大一个饲养区" // 澳洲会议（M7-3）
+            : d.kind === "placeBuilding" && d.moveFrom !== undefined
+              ? "挪建筑" // 改建（M7-3）
+              : DECISION_LABEL[d.kind];
 
 export function promptOf(state: GameState, actor: Seat | null, names: Names): Prompt {
     const acting = seatsToAct(state);

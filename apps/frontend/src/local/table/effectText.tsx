@@ -11,6 +11,8 @@ const GAIN_ICON: Partial<Record<string, IconName>> = { appeal: "appeal", conserv
 
 /** 一个排出来的决定写成一句短话 */
 function decisionText(d: Decision): string {
+    if (d.kind === "placeBuilding" && d.grow) return "扩大一个饲养区";
+    if (d.kind === "placeBuilding" && d.moveFrom !== undefined) return "挪建筑";
     if (d.kind === "placeBuilding") return `免费放${d.buildings.map(buildingLabel).join("或")}`;
     if (d.kind === "moveActionCard") return "挪一张行动卡到 1 号位";
     if (d.kind === "drawCards") return `抽 ${d.remaining} 张（牌库或声望范围）`;

@@ -50,8 +50,10 @@ export function validatePlacement(p: PlayerState, building: BuildingType, hexes:
     for (const id of hexes) {
         const h = map.get(id);
         if (h === undefined) return "off-map";
-        // 综合研究员（219）：能盖水域、岩石格（M5-3）
-        if (h.terrain !== "land" && !p.sponsors.includes("219")) return "not-land";
+        // 海底隧道（279，M7-3）：只能放在水域格上
+        if (info.onWater === true) {
+            if (h.terrain !== "water") return "not-water";
+        } else if (h.terrain !== "land" && !p.sponsors.includes("219")) return "not-land"; // 综合研究员（219）：能盖水域、岩石格（M5-3）
         // 观测塔、户外营地（地图 1、2）：印在地图上的建筑，综合研究员也不能盖（M5-6）
         if (h.feature !== undefined) return "not-land";
         if (covered.has(id)) return "covered";
@@ -101,8 +103,13 @@ export const TOWER_APPEAL = 2;
 
 /** 标准饲养区算多大（户外营地旁边的大 2 格） */
 export function enclosureSize(p: PlayerState, b: PlacedBuilding): number {
-    return b.hexes.length + (BUILDINGS[b.type].standard && touchesFeature(p, b.hexes, "camp") ? CAMP_BONUS_SIZE : 0);
+    // 扩建区（272，M7-3）：至少 1 格在边界上的 3 格饲养区当 5 格用
+    const base = b.type === "enclosure3" && p.sponsors.includes("272") && b.hexes.some((id) => isBorder(p, id)) ? EXPANSION_SIZE : b.hexes.length;
+    return base + (BUILDINGS[b.type].standard && touchesFeature(p, b.hexes, "camp") ? CAMP_BONUS_SIZE : 0);
 }
+
+/** 扩建区（272）：边上的 3 格饲养区当几格用 */
+export const EXPANSION_SIZE = 5;
 
 /** 这几格外面一圈有几格岩石、几格水（动物、独特建筑的"挨着岩石 / 水"） */
 export function adjacentTerrain(p: PlayerState, hexes: readonly HexId[]): { rock: number; water: number } {
@@ -126,9 +133,14 @@ export function adjacentTerrain(p: PlayerState, hexes: readonly HexId[]): { rock
 export function candidatePlacements(p: PlayerState, building: BuildingType): HexId[][] {
     const covered = coveredHexes(p);
     // 综合研究员（219）：水域、岩石格也能盖（M5-3）
-    const all = p.sponsors.includes("219") ? [...mapHexes(p).entries()].filter(([, h]) => h.feature === undefined).map(([id]) => id) : buildableHexes(p);
-    const free = new Set(all.filter((id) => !covered.has(id)));
     const info = BUILDINGS[building];
+    // 海底隧道（279，M7-3）：只放在水域格上
+    const all = info.onWater
+        ? [...mapHexes(p).entries()].filter(([, h]) => h.terrain === "water").map(([id]) => id)
+        : p.sponsors.includes("219")
+          ? [...mapHexes(p).entries()].filter(([, h]) => h.feature === undefined).map(([id]) => id)
+          : buildableHexes(p);
+    const free = new Set(all.filter((id) => !covered.has(id)));
     const seen = new Set<string>();
     const out: HexId[][] = [];
     for (const at of free) {

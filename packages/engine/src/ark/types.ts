@@ -150,7 +150,7 @@ export interface ActionCardState {
 }
 
 /** 动物住在哪：标准饲养区，或者特殊饲养区之一（M7-1 多了两种水族馆） */
-export type Housing = "standard" | "pettingZoo" | "reptileHouse" | "largeBirdAviary" | "smallAquarium" | "largeAquarium";
+export type Housing = "standard" | "pettingZoo" | "reptileHouse" | "largeBirdAviary" | "smallAquarium" | "largeAquarium" | "unique279";
 
 /** 打进动物园的一只动物 */
 export interface PlayedAnimal {
@@ -515,6 +515,14 @@ export type Decision =
           remaining: number;
           /** 炫耀：鸟禽馆不用建造 II（建造 II 才能盖的格子照样要） */
           ignoreBuildII?: boolean;
+          /**
+           * 澳洲会议（269，M7-3）：不是新放，是把一个标准饲养区扩大 1 格——放的 N 格饲养区要盖住一个 N−1 格的饲养区，
+           * 多盖的那一格照常拿放置奖励；那个饲养区里有动物 +2 吸引力
+           */
+          grow?: boolean;
+          /** 改建（280，M7-3）：不是新放，是把这一格所在的建筑挪到别处（不拿放置奖励）；movesLeft：挪完还能再挪几个 */
+          moveFrom?: HexId;
+          movesLeft?: number;
       })
     | (AbilitySource & {
           id: string;
@@ -965,6 +973,9 @@ export type GameEvent =
     | { type: "buildingRemoved"; seat: Seat; building: BuildingType; hexes: HexId[] }
     /** 海洋科考队（270，M7-3）：派遣（弃掉）动物园里的一张人物赞助商 */
     | { type: "sponsorSentAway"; seat: Seat; card: CardId; by: CardId }
+    /** 澳洲会议（269）扩大饲养区；改建（280）挪建筑（M7-3） */
+    | { type: "enclosureGrown"; seat: Seat; building: BuildingType; hexes: HexId[]; added: HexId[] }
+    | { type: "buildingMoved"; seat: Seat; building: BuildingType; from: HexId[]; hexes: HexId[] }
     /**
      * 从没翻开的基础保护项目里拿了一张进手牌：支配拿的是「灵长类」，大家都知道；执着拿的哪张只有本人看得到（privateTo）
      */
@@ -1071,6 +1082,7 @@ export type RuleError =
     | "harbor-not-connected"
     | "harbor-used"
     | "not-an-animal"
+    | "not-water"
     | "not-a-sponsor"
     | "condition-not-met"
     | "wrong-enclosure"

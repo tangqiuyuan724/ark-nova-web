@@ -188,8 +188,8 @@ describe("打出条件（牌左边）", () => {
 });
 
 describe("独特建筑（赞助商 243~257）", () => {
-    it("15 个，形状连成一片，格数对", () => {
-        expect(Object.keys(UNIQUE_BUILDING_OF)).toHaveLength(15);
+    it("15 个（海洋世界再加 4 个，M7-3），形状连成一片，格数对", () => {
+        expect(Object.keys(UNIQUE_BUILDING_OF)).toHaveLength(19);
         for (const t of Object.values(UNIQUE_BUILDING_OF)) {
             const info = BUILDINGS[t];
             expect(info.shape).toHaveLength(info.size);

@@ -116,7 +116,7 @@ function PlaceBody({ state, mode }: { state: GameState; mode: PlaceMode }) {
                     {turn}
                     {validateMove(state, mode.seat, skip) === null && (
                         <button className="lp-btn" onClick={() => send(mode.seat, skip)}>
-                            不放了
+                            {d?.kind === "placeBuilding" && d.moveFrom !== undefined ? "不挪这个" : d?.kind === "placeBuilding" && d.grow ? "不扩大" : "不放了"}
                         </button>
                     )}
                 </div>

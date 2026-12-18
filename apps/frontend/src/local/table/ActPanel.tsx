@@ -515,6 +515,10 @@ function MarineBody({
                     <Ico name="money" size={18} n={`-${TRADE_MONEY}`} /> → <Ico name="xtoken" size={18} n="+1" />
                 </>
             );
+        if (o.startsWith("pick:")) {
+            const b = p.buildings.find((x) => x.hexes[0] === o.slice(5));
+            return b ? `挪${buildingLabel(b.type)}（${o.slice(5)}）` : o;
+        }
         if (o.startsWith("hex:")) {
             const b = p.buildings.find((x) => x.hexes[0] === o.slice(4));
             return b ? `拆${buildingLabel(b.type)}（${o.slice(4)}）` : o;
@@ -530,6 +534,7 @@ function MarineBody({
         CUT_DOWN: "不拆",
         SYMBIOSIS: "不用",
         DONATE: "不捐",
+        RECONSTRUCT: "不挪了",
     };
     const sub = d.keyword === "GLIDE" && d.step === "reward" ? `还要拿 ${d.acc ?? 1} 样` : d.remaining !== undefined && d.remaining > 1 ? `还能 ${d.remaining} 次` : undefined;
     return (

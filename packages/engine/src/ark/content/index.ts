@@ -23,8 +23,8 @@ export * from "./types.js";
 
 export const ANIMALS = animalsJson as AnimalCard[];
 export const SPONSORS = sponsorsJson as SponsorCard[];
-// E神数据里漏了的、卡面上印着的打出时收益（12-18 02:40 对着卡面核对，见《核对-赞助商卡面和效果》）
-for (const [id, fix] of Object.entries({ "256": { appeal: 4 }, "261": { appeal: 1, conservationPoint: 1 } } as Record<string, Partial<SponsorCard>>)) {
+// E神数据里漏了的、卡面上印着的打出时收益（12-18 02:40 对着卡面核对，见《核对-赞助商卡面和效果》；278 亚马逊馆是 M7-3 看卡面补的）
+for (const [id, fix] of Object.entries({ "256": { appeal: 4 }, "261": { appeal: 1, conservationPoint: 1 }, "278": { reputation: 1, conservationPoint: 2, appeal: 4 } } as Record<string, Partial<SponsorCard>>)) {
     const c = SPONSORS.find((x) => x.id === id);
     if (c) Object.assign(c, fix);
 }

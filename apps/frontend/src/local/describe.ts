@@ -234,6 +234,8 @@ export function marineOptionText(o: string): string {
             return "蛙潜 3";
         case "donate":
             return "捐 1 次";
+        case "pick":
+            return `挪 ${arg} 的建筑`;
     }
     return o;
 }
@@ -362,6 +364,10 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
             return `${who(e.seat)}从协会任务「${TASK_NAME[e.task]}」收回 1 个工人`;
         case "sponsorSentAway":
             return `${who(e.seat)}派遣了「${cardName(e.card)}」（${cardName(e.by)}）`;
+        case "enclosureGrown":
+            return `${who(e.seat)}把饲养区扩大成${buildingLabel(e.building)}，多盖了 ${hexes(e.added)}`;
+        case "buildingMoved":
+            return `${who(e.seat)}把${buildingLabel(e.building)}从 ${hexes(e.from)} 挪到 ${hexes(e.hexes)}`;
         case "buildingRemoved":
             return `${who(e.seat)}拆掉${buildingLabel(e.building)} ${hexes(e.hexes)}`;
         case "tookBaseProject":

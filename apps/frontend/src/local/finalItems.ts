@@ -104,6 +104,18 @@ function what(it: FinalScoreItem): string {
             return `${n} 个挨着 3 格空地的贩售亭`;
         case "268":
             return `捐了 ${n} 次`;
+        case "269":
+            return `育儿袋里 ${n} 张`;
+        case "271":
+            return yes("放置奖励都盖住了", "放置奖励没都盖住");
+        case "272":
+            return yes("边界格都盖住了", "边界格没都盖住");
+        case "274":
+            return `${n} 个人吸引力比你高`;
+        case "279":
+            return `挨着 ${n} 个水族馆`;
+        case "280":
+            return yes("地图盖满了", "地图没盖满");
         default:
             return String(n);
     }

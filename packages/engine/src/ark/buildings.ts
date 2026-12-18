@@ -33,7 +33,12 @@ export type UniqueBuildingType =
     | "unique254"
     | "unique255"
     | "unique256"
-    | "unique257";
+    | "unique257"
+    // 海洋世界（M7-3）
+    | "unique271"
+    | "unique274"
+    | "unique278"
+    | "unique279";
 
 export interface BuildingInfo {
     size: number;
@@ -53,6 +58,8 @@ export interface BuildingInfo {
     /** 独特建筑：要挨着几格岩石、水（卡面左上角，赞助商数据的 rock / water） */
     rock?: number;
     water?: number;
+    /** 独特建筑：要放在水域格上（海底隧道 279，M7-3） */
+    onWater?: boolean;
     /** 独特建筑：至少几格在地图边上 */
     minBorder?: number;
     /** 独特建筑：不用挨着别的建筑（园区边门） */
@@ -140,6 +147,11 @@ export const BUILDINGS: Record<BuildingType, BuildingInfo> = {
     unique255: uniqueBuilding("255", [P(0, 0), P(1, 0)], { rock: 1 }), // 儿童游乐园
     unique256: uniqueBuilding("256", [P(0, 0), P(1, 0)], { water: 1 }), // 水上乐园
     unique257: uniqueBuilding("257", [P(0, 0), P(1, 0)], { minBorder: 2, ignoreAdjacency: true }), // 园区边门：2 格都在边上，不用挨着别的建筑
+    // ---------- 海洋世界的独特建筑（M7-3，照卡面画的格子读） ----------
+    unique271: uniqueBuilding("271", [P(0, 0), P(1, -1), P(2, -1), P(3, -2), P(0, 1)], { marine: true }), // 发掘现场：折线 4 格，第一格下面再一格
+    unique274: uniqueBuilding("274", [P(0, 0)], { marine: true }), // 吉祥物雕像：1 格
+    unique278: uniqueBuilding("278", [P(0, 0), P(1, 0), P(2, -1), P(3, -2), P(2, 0)], { rock: 1, water: 1, marine: true }), // 亚马逊馆：要挨着岩石和水
+    unique279: uniqueBuilding("279", [P(0, 0), P(1, 0)], { onWater: true, marine: true }), // 海底隧道：放在 2 格水域上，能住海洋动物（2 个标记）
 };
 
 export const BUILDING_TYPES = Object.keys(BUILDINGS) as BuildingType[];

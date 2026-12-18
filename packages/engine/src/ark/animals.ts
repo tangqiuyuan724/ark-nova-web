@@ -35,9 +35,10 @@ export const SPECIAL_HOUSING: Partial<Record<SpecialEnclosureType, Housing & Bui
     "Large Bird Aviary": "largeBirdAviary",
 };
 
-/** 卡面上的特殊饲养区能住哪几种建筑：水族馆（海洋世界）大、小两种都行 */
+/** 卡面上的特殊饲养区能住哪几种建筑：水族馆（海洋世界）大、小两种都行，还有海底隧道 */
 export function enclosureTypesFor(t: SpecialEnclosureType): BuildingType[] {
-    if (t === "Aquarium") return ["smallAquarium", "largeAquarium"];
+    // 海底隧道（279，M7-3）也能住海洋动物（最多 2 个标记，不拆到别处）
+    if (t === "Aquarium") return ["smallAquarium", "largeAquarium", "unique279"];
     const b = SPECIAL_HOUSING[t];
     return b === undefined ? [] : [b];
 }

@@ -3,6 +3,7 @@ import { animalById } from "../../../content/index.js";
 import { BUILD_COST_PER_HEX, BUILDINGS } from "../../../buildings.js";
 import { gainAppeal, gainConservation, gainMoney, gainReputation, gainXTokens } from "../../../resources.js";
 import { donate } from "../../../association.js";
+import { buildingAt } from "../../../animals.js";
 import type { AnimalCard } from "../../../content/index.js";
 import type { AssociationTaskType, DecisionChoice, GameEvent, GameState, Seat } from "../../../types.js";
 import { EXPEDITION_SCUBA, GLIDE_REWARD, marineOptions, scubaReveal, tagsOn, TRADE_MONEY } from "../marine.js";
@@ -135,6 +136,22 @@ export const marine: AbilityDecisionHandler<"marine"> = {
                 state.board.discard.push(card);
                 events.push({ type: "sponsorSentAway", seat, card, by: d.card });
                 gainConservation(state, seat, 1, why, events);
+                return;
+            }
+            case "RECONSTRUCT": {
+                if (opt === null) return;
+                const b = buildingAt(p, arg)!;
+                state.pending.push({
+                    id: `d${state.decisionSeq++}`,
+                    seat,
+                    card: d.card,
+                    keyword: "RECONSTRUCT",
+                    kind: "placeBuilding",
+                    buildings: [b.type],
+                    remaining: 1,
+                    moveFrom: arg,
+                    movesLeft: (d.remaining ?? 1) - 1,
+                });
                 return;
             }
             case "DONATE": {

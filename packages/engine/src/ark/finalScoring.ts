@@ -43,7 +43,7 @@ import type { MapHex } from "./content/maps/index.js";
 import { splitHexes } from "./effects/sponsors/immediate.js";
 import { ARCADE_END_APPEAL } from "./effects/sponsors/promo.js";
 import { neighbors, orientations, type HexId } from "./hex.js";
-import { BUILDINGS } from "./buildings.js";
+import { BUILDINGS, isAquarium } from "./buildings.js";
 import { ANIMAL_CATEGORIES, CONTINENT_TAGS, iconCount } from "./icons.js";
 import type { FinalScoreItem, GameState, PlayerState, Seat } from "./types.js";
 import { coveredHexes, isBorder, mapHexes } from "./zoo.js";
@@ -199,7 +199,14 @@ export function lonelyKiosks(p: PlayerState): number {
 export const FARM_CAT_END_MAX = 3;
 
 /** 终局给吸引力的赞助商（其余给保护点；桌上牌右边的牌子用吸引力图标） */
-export const SPONSOR_END_APPEAL: readonly string[] = ["214", "217", "219", "257", "281"];
+export const SPONSOR_END_APPEAL: readonly string[] = ["214", "217", "219", "257", "281", "269", "274", "279", "280"];
+
+/** 澳洲会议：育儿袋里每张 1 吸引力，最多几个 */
+export const POUCH_END_MAX = 5;
+/** 海底隧道：挨着 1 / 2 个水族馆几个吸引力 */
+export const TUNNEL_APPEAL = [0, 3, 5];
+/** 吉祥物雕像：吸引力比你高的每个人几个吸引力 */
+export const MASCOT_END_APPEAL = 2;
 
 /** 一张赞助商的终局效果；没有终局效果的是 null */
 export function scoreSponsorEnd(p: PlayerState, card: string, state?: GameState): FinalScoreItem | null {
@@ -223,6 +230,28 @@ export function scoreSponsorEnd(p: PlayerState, card: string, state?: GameState)
         case "268": {
             const n = p.donations ?? 0;
             return item(n, n >= 3 ? 1 : 0);
+        }
+        case "269": {
+            const n = p.animals.reduce((s, a) => s + (a.under?.length ?? 0), 0);
+            return item(n, 0, Math.min(n, POUCH_END_MAX));
+        }
+        case "271": {
+            const covered = coveredHexes(p);
+            const ok = [...mapHexes(p)].every(([id, h]) => h.bonus === undefined || covered.has(id));
+            return item(ok ? 1 : 0, ok ? 1 : 0);
+        }
+        case "272": {
+            const ok = architectureChecks(p)[2];
+            return item(ok ? 1 : 0, ok ? 1 : 0);
+        }
+        case "279": {
+            const tunnel = p.buildings.find((b) => b.type === "unique279");
+            const n = tunnel === undefined ? 0 : p.buildings.filter((b) => isAquarium(b.type) && b.hexes.some((h) => tunnel.hexes.some((t) => neighbors(t).includes(h)))).length;
+            return item(n, 0, TUNNEL_APPEAL[Math.min(n, 2)]);
+        }
+        case "280": {
+            const ok = architectureChecks(p)[3];
+            return item(ok ? 1 : 0, 0, ok ? 5 : 0);
         }
         case "201": {
             const n = iconCount(p, "science");
@@ -304,14 +333,27 @@ export function scoreSponsorEnd(p: PlayerState, card: string, state?: GameState)
     }
 }
 
-/** 一个人终局要加的每一项：终局计分卡在前，赞助商按打出的先后 */
+/** 一个人终局要加的每一项：终局计分卡在前，赞助商按打出的先后；吉祥物雕像（274）排最后 */
 export function finalBreakdown(state: GameState, seat: Seat): FinalScoreItem[] {
     const p = state.players[seat];
-    // 游戏厅（281）牌上写"此效果最先结算"：排在最前面，按终局开始时的吸引力比
+    const out = baseBreakdown(state, seat);
+    // 吉祥物雕像（274，M7-3）："最后算"：大家别的终局分都加上以后，吸引力比你高的每个人 +2
+    if (p.sponsors.includes("274")) {
+        const after = (q: PlayerState) => q.appeal + baseBreakdown(state, q.seat).reduce((s, i) => s + i.appeal, 0);
+        const mine = after(p);
+        const n = state.players.filter((q) => q.seat !== seat && after(q) > mine).length;
+        out.push({ source: "274", kind: "sponsor", count: n, conservation: 0, appeal: n * MASCOT_END_APPEAL });
+    }
+    return out;
+}
+
+/** 吉祥物雕像以外的终局分。游戏厅（281）牌上写"此效果最先结算"：排在最前面，按终局开始时的吸引力比 */
+function baseBreakdown(state: GameState, seat: Seat): FinalScoreItem[] {
+    const p = state.players[seat];
     const arcade = p.sponsors.includes("281") ? [scoreSponsorEnd(p, "281", state)!] : [];
     const out = [...arcade, ...p.finalScoring.map((c) => scoreFinalCard(state, seat, c))];
     for (const id of p.sponsors) {
-        if (id === "281") continue;
+        if (id === "281" || id === "274") continue;
         const it = scoreSponsorEnd(p, id, state);
         if (it) out.push(it);
     }

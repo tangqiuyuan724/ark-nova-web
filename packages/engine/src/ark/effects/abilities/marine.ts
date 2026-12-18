@@ -191,6 +191,9 @@ export function marineOptions(state: GameState, seat: Seat, keyword: string, ste
         // 海洋科考队（270，M7-3）：派遣动物园里的一张人物赞助商（弃掉）+1 保护点，或者蛙潜 3
         case "EXPEDITION":
             return [...p.sponsors.filter((c) => sponsorById(c)?.type === "HUMAN").map((c) => `send:${c}`), "scuba"];
+        // 改建（280，M7-3）：挑一个建筑挪
+        case "RECONSTRUCT":
+            return p.buildings.map((b) => `pick:${b.hexes[0]}`);
         // 出版物（273，M7-3）：可以捐一次
         case "DONATE":
             return p.money >= donationCost(state, seat) ? ["donate"] : [];

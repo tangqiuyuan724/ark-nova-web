@@ -72,6 +72,11 @@ const UNIQUE: Record<string, { terrain: keyof typeof TERRAIN; icon: Cell }> = {
     unique255: { terrain: "meadow", icon: [6, 1] }, // 儿童游乐园
     unique256: { terrain: "water", icon: [5, 5] }, // 水上乐园
     unique257: { terrain: "meadow", icon: [7, 4] }, // 园区边门
+    // 海洋世界（M7-3）：图集里没有它们的图标，借相近的；发掘现场只铺土，不贴图标
+    unique271: { terrain: "earth", icon: TERRAIN.earth }, // 发掘现场
+    unique274: { terrain: "meadow", icon: [-1, 8] }, // 吉祥物雕像（熊的雕像，借北极熊图标）
+    unique278: { terrain: "grass", icon: [6, -1] }, // 亚马逊馆（借猴子图标）
+    unique279: { terrain: "water", icon: [8, -2] }, // 海底隧道（借鱼图标）
 };
 
 const parse = (h: HexId): Cell => {
