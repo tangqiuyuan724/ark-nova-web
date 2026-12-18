@@ -25,7 +25,7 @@ export function cardLocations(state: GameState): CardId[] {
         ...state.players.flatMap((p) => p.sponsors),
         ...state.players.flatMap((p) => Object.values(p.sponsorUnder ?? {}).flat()),
         ...state.board.projects.map((x) => x.card),
-        ...state.pending.flatMap((d) => (d.kind === "keepCards" || (d.kind === "chooseCards" && !d.finalScoring) ? d.options : [])),
+        ...[...state.pending, ...(state.draft?.deferred ?? [])].flatMap((d) => (d.kind === "keepCards" || (d.kind === "chooseCards" && !d.finalScoring) ? d.options : [])),
     ];
 }
 
@@ -105,6 +105,7 @@ export function checkInvariants(state: GameState): string[] {
     // 别人的待决定：开局选牌、休息里、"弃终局计分卡"（第一次有人到保护点 10 时所有人都弃）、被偷可以有
     const othersOk = (d: (typeof state.pending)[number]) =>
         d.kind === "keepCards" ||
+        d.kind === "draftPick" ||
         d.kind === "chooseMap" ||
         d.kind === "discardFinalScoring" ||
         (d.kind === "pilfer" && d.thief === state.turn) || // 被偷的人在小偷的回合里选（M4-5）

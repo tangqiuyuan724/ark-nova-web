@@ -35,12 +35,16 @@ import { validateHarbor } from "./mapAbilities.js";
 import { isUpgraded, owesVenom, strengthOf, validateEndTurn, withBorrowed } from "./turn.js";
 import { isKeepDecision, type ActionType, type AssociationTask, type Decision, type BuildSpec, type GameState, type Move, type ProjectSupport, type Seat, type SponsorPlay } from "./types.js";
 import { candidatePlacements, validatePlacement } from "./zoo.js";
+import { draftChoices } from "./draft.js";
 import { hasKept, overtimeTasks } from "./marineBoard.js";
 
 export { combinations } from "./combinations.js";
 
 export function getLegalMoves(state: GameState, seat: Seat): Move[] {
     if (state.phase === "setup") {
+        // 轮抽变体行动卡（M7-5）
+        const dp = state.pending.find((x) => x.seat === seat && x.kind === "draftPick");
+        if (dp?.kind === "draftPick") return draftChoices(dp).map((choice) => ({ t: "decide", id: dp.id, choice }));
         // 开局选地图（12-18 11:39）
         const m = state.pending.find((x) => x.seat === seat && x.kind === "chooseMap");
         if (m?.kind === "chooseMap") return m.options.map((map) => ({ t: "decide", id: m.id, choice: { kind: "chooseMap", map } }));
@@ -61,6 +65,7 @@ export function getLegalMoves(state: GameState, seat: Seat): Move[] {
             switch (d.kind) {
                 case "keepCards":
                 case "chooseMap":
+                case "draftPick":
                     return [];
                 case "takeFromDisplay": {
                     const slots = takeableSlots(state, d.range, d.smallAnimal === true);

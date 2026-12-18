@@ -41,6 +41,12 @@ export function seeded(seed: number) {
 export function started(n: PlayerCount = 2, seed = "test", opts: Omit<SetupOptions, "playerCount"> = {}): GameState {
     let s = createGame({ playerCount: n, ...opts }, seed);
     while (s.phase === "setup") {
+        // 轮抽变体行动卡（M7-5）：挑第一个能挑的
+        const dp = s.pending.find((x) => x.kind === "draftPick");
+        if (dp !== undefined) {
+            s = applyMove(s, dp.seat, getLegalMoves(s, dp.seat)[0]).state;
+            continue;
+        }
         const d = s.pending.filter(isKeepDecision)[0];
         s = applyMove(s, d.seat, { t: "keepCards", keep: d.options.slice(0, 4) }).state;
     }

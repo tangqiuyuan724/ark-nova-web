@@ -39,7 +39,7 @@ export function promptOf(state: GameState, actor: Seat | null, names: Names): Pr
     const mine = actor === null ? [] : state.pending.filter((d) => d.seat === actor);
     const decision = mine[0];
 
-    if (state.phase === "setup") return { who: actor, text: decision?.kind === "chooseMap" ? "选地图" : "从发的 8 张里留 4 张", detail: waiting };
+    if (state.phase === "setup") return { who: actor, text: decision?.kind === "chooseMap" ? "选地图" : decision?.kind === "draftPick" ? (decision.round === 3 ? "变体行动卡：留 2 张不同种的" : `变体行动卡第 ${decision.round} 轮：留 1 张`) : state.draft ? "等别人挑变体行动卡" : "从发的 8 张里留 4 张", detail: waiting };
     if (state.phase === "break") {
         return { who: actor, text: decision ? `休息：${DECISION_LABEL[decision.kind]}` : "休息", detail: waiting };
     }

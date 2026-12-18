@@ -1,6 +1,7 @@
 // 待决定。按 id 认；同一个人的几个决定可以自己挑先后。
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
 import { dealStartingHands, setMap } from "./setup.js";
+import { applyDraftPick, validateDraftPick } from "./draft.js";
 import { continueAnimalEffects, moveAnimalIn, playAnimal, runAnimalItems, validateAnimalPlay, validateMoveInAll } from "./animals.js";
 import { finishAnimalsAction, isSmall, wazaReveal } from "./effects/sponsors/index.js";
 import { takeMapBonus } from "./bonuses.js";
@@ -98,6 +99,8 @@ export function validateDecide(state: GameState, seat: Seat, id: string, choice:
             return p.finalScoring.includes(choice.card) ? null : "not-in-hand";
         case "keepCards":
             return "wrong-choice"; // 开局选牌用 keepCards 指令
+        case "draftPick":
+            return validateDraftPick(d, choice);
         case "chooseMap":
             if (choice.kind !== "chooseMap") return "wrong-choice";
             return d.options.includes(choice.map) ? null : "not-in-options";
@@ -222,6 +225,11 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
     if (isAbilityDecision(d)) {
         applyAbilityDecision(state, seat, d, choice, events);
         return afterDecide(state, events);
+    }
+    // 轮抽变体行动卡（M7-5）
+    if (d.kind === "draftPick" && choice.kind === "draftPick") {
+        applyDraftPick(state, seat, d, choice.cards, events);
+        return events;
     }
     // 开局选地图（12-18 11:39）：都选完了再发 8 张
     if (d.kind === "chooseMap" && choice.kind === "chooseMap") {

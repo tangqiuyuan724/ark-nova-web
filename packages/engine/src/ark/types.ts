@@ -6,7 +6,7 @@ import type { ContinentTag } from "./content/types.js";
 import type { HexId } from "./hex.js";
 import type { MapBonus } from "./content/maps/index.js";
 
-export const CONTRACT_VERSION = 31;
+export const CONTRACT_VERSION = 32;
 
 /** 座位号：0 起，等于 GameState.players 的下标 */
 export type Seat = number;
@@ -93,6 +93,21 @@ export interface SetupOptions {
     promo?: boolean;
     /** 海洋世界扩展（M7），默认不加 */
     marine?: boolean;
+    /** 变体行动卡（M7-5）：开局轮抽，每人换掉两张基础行动卡。默认不加 */
+    variantCards?: boolean;
+}
+
+/** 变体行动卡（M7-5）："种类_几号"，比如 animals_3（动物 -2 元）。每种 4 张 */
+export type VariantCardId = string;
+
+/** 开局轮抽变体行动卡（M7-5）：进行到第几轮、每人留下的、还没发的；轮抽完才排选地图 / 留牌（deferred） */
+export interface DraftState {
+    round: 1 | 2 | 3;
+    kept: VariantCardId[][];
+    /** 这一轮每人挑剩的（下一轮传给左边的人） */
+    passing: VariantCardId[][];
+    pool: VariantCardId[];
+    deferred: Decision[];
 }
 
 export type Phase =
@@ -170,6 +185,8 @@ export interface ActionCardState {
     venom?: boolean;
     /** 缠绕标记（M4-5）：用这张卡时强度 −2，用完拿掉。休息时拿掉 */
     constriction?: boolean;
+    /** 变体行动卡（M7-5）：1～4 号；没写是基础卡 */
+    variant?: number;
 }
 
 /** 动物住在哪：标准饲养区，或者特殊饲养区之一（M7-1 多了两种水族馆） */
@@ -370,6 +387,14 @@ export type Decision =
           seat: Seat;
           /** 声望 15 格（海洋世界，M7-4）：在 15 格上又要加声望，拿那块奖励板块，或者 +1 吸引力 */
           kind: "reputationTile";
+      }
+    | {
+          id: string;
+          seat: Seat;
+          /** 开局轮抽变体行动卡（M7-5）：第 1、2 轮从 options 里留 1 张；第 3 轮从 3 张里留 2 张（要不同种） */
+          kind: "draftPick";
+          round: 1 | 2 | 3;
+          options: VariantCardId[];
       }
     | {
           id: string;
@@ -712,6 +737,8 @@ export interface GameState {
     endGame: EndGameState | null;
     /** 打完的成绩（打完之前是 null） */
     result: GameResult | null;
+    /** 开局轮抽变体行动卡（M7-5）；不轮抽、轮抽完了是 undefined */
+    draft?: DraftState;
 }
 
 // ---------- 指令 ----------
@@ -896,6 +923,7 @@ export type DecisionChoice =
     /** 保护点 5、8 格：拿第几块板块（0 起）；null 是拿 5 元 */
     | { kind: "conservationTile"; tile: number | null }
     | { kind: "reputationTile"; take: boolean }
+    | { kind: "draftPick"; cards: VariantCardId[] }
     | { kind: "placeMultiplier"; card: ActionType }
     | { kind: "takeUniversity"; university: UniversityId | null }
     | { kind: "takePartnerZoo"; continent: ContinentTag | null }
@@ -1044,6 +1072,9 @@ export type GameEvent =
     | { type: "manual"; seat: Seat; op: ManualOp }
     /** 拿了一块奖励板块 */
     | { type: "bonusTile"; seat: Seat; tile: BonusTile; space: 5 | 8 | 15 }
+    /** 开局轮抽（M7-5）：自己留了哪张（只有自己看得到）；都抽完了每人换上的两张（大家都看得到） */
+    | { type: "draftPicked"; seat: Seat; round: number; cards: VariantCardId[]; privateTo: Seat }
+    | { type: "draftDone"; variants: VariantCardId[][] }
     /** 用掉留着的奖励板块（海洋世界，M7-4） */
     | { type: "tileUsed"; seat: Seat; tile: KeptTile }
     /** 第一次有人到保护点 10：所有人要弃一张终局计分卡 */

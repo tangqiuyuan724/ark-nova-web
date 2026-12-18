@@ -16,12 +16,27 @@ import { hideManualOp } from "./manual.js";
 import { HIDDEN, type CardId, type Decision, type GameEvent, type GameState, type Move, type Seat } from "./types.js";
 
 const hide = (cards: readonly CardId[]): CardId[] => cards.map(() => HIDDEN);
+/** 轮抽里看不到的变体行动卡（M7-5） */
+export const HIDDEN_VARIANT = "?";
+const hideV = (cards: readonly string[]): string[] => cards.map(() => HIDDEN_VARIANT);
 
 export function toPlayerView(state: GameState, viewer: Seat | null): GameState {
     const b = state.board;
     return {
         ...state,
         rng: 0,
+        // 轮抽（M7-5）：只看得到自己留了哪几张，传着的、没发的都看不到；收起来的开局决定照样过滤
+        ...(state.draft
+            ? {
+                  draft: {
+                      ...state.draft,
+                      kept: state.draft.kept.map((k, s) => (s === viewer ? [...k] : hideV(k))),
+                      passing: state.draft.passing.map((k, s) => (s === viewer ? [...k] : hideV(k))),
+                      pool: hideV(state.draft.pool),
+                      deferred: state.draft.deferred.map((d) => hideDecision(d, viewer)),
+                  },
+              }
+            : {}),
         board: {
             ...b,
             deck: hide(b.deck),
@@ -52,6 +67,8 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
     switch (d.kind) {
         case "keepCards":
             return { ...d, options: hide(d.options) };
+        case "draftPick":
+            return { ...d, options: hideV(d.options) };
         case "chooseCards":
             return d.shown ? clone(d) : { ...clone(d), options: hide(d.options) };
         case "takeBaseProject":
@@ -102,6 +119,7 @@ function hideDecision(d: Decision, viewer: Seat | null): Decision {
 /** 事件也按座位过滤：自己留了哪几张自己看得到，别人只看到"留了 4 张" */
 export function eventsForViewer(events: readonly GameEvent[], viewer: Seat | null): GameEvent[] {
     return events.map((e) => {
+        if (e.type === "draftPicked" && e.privateTo !== viewer) return { ...e, cards: hideV(e.cards) };
         if (e.type === "keptCards" && e.privateTo !== viewer) return { ...e, cards: hide(e.cards), discarded: hide(e.discarded) };
         if ((e.type === "drewCards" || e.type === "discardedCards") && e.privateTo !== viewer) return { ...e, cards: hide(e.cards) };
         if (e.type === "manual" && e.seat !== viewer) return { ...e, op: hideManualOp(e.op) };
@@ -133,6 +151,7 @@ export function moveForViewer(move: Move, mover: Seat, viewer: Seat | null): Mov
             const c = move.choice;
             if (c.kind === "discardCards") return { ...move, choice: { ...c, cards: hide(c.cards) } };
             if (c.kind === "discardFinalScoring") return { ...move, choice: { ...c, card: HIDDEN } };
+            if (c.kind === "draftPick") return { ...move, choice: { ...c, cards: hideV(c.cards) } };
             // M4-2：卖了、压了、留了哪几张，刨挖弃的哪张手牌（狩猎留的那张其实大家看得到，事件里有；指令里一律藏起来）
             if (c.kind === "sellCards" || c.kind === "tuckCards" || c.kind === "chooseCards") return { ...move, choice: { ...c, cards: hide(c.cards) } };
             if (c.kind === "digging" && c.discard !== undefined) return { ...move, choice: { ...c, discard: HIDDEN } };

@@ -122,6 +122,7 @@ const DecisionChoice = z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("pilfer"), give: z.enum(["money", "card"]) }),
     // M4-3-1 搬动物进刚造好的特殊饲养区
     z.strictObject({ kind: z.literal("chooseMap"), map: z.string().max(10) }),
+    z.strictObject({ kind: z.literal("draftPick"), cards: z.array(z.string().max(20)).max(2) }),
     z.strictObject({ kind: z.literal("moveIn"), cards: z.array(Id).max(20), from: z.array(Hex.nullable()).max(20).optional() }),
     // M4-3 免费放建筑（姿态、炫耀）：都不写是不放了
     z.strictObject({ kind: z.literal("placeBuilding"), building: Building.optional(), hexes: Hexes.optional() }),

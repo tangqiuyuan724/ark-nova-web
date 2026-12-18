@@ -26,7 +26,7 @@ import {
     type Move,
     type Seat,
 } from "../../src/ark/index.js";
-import { seeded, started, takeOut } from "../helpers.js";
+import { putCard, seeded, started, takeOut } from "../helpers.js";
 
 const go = (s: GameState, seat: Seat, move: Move) => {
     const err = validateMove(s, seat, move);
@@ -197,5 +197,43 @@ describe("随机电脑在地图 5~8 上打完整局", () => {
             if (problems.length > 0) throw new Error(`第 ${step} 步：${problems.join("；")}`);
         }
         expect(s.result).not.toBeNull();
+    });
+});
+
+describe("冰淇淋甜品店盖住印的贩售亭（12-18 17:11）", () => {
+    it("盖住一格马上可以免费放一个贩售亭；可以不放", () => {
+        const s = started(2, "m57-ice-free", { map: "m7" });
+        const me = s.turn!;
+        const p = s.players[me];
+        p.money = 50;
+        putCard(s, me, "build", 4, true);
+        const moves = getLegalMoves(s, me).filter((m) => m.t === "build" && m.x === 0);
+        const move = moves.find((m) => m.t === "build" && m.builds.length === 1 && zooMap("m7").iceCream!.some((h) => m.builds[0].hexes.includes(h)))!;
+        expect(move).toBeDefined();
+        let r = go(s, me, move);
+        const d = r.state.pending.find((x) => x.kind === "placeBuilding")!;
+        expect(d).toMatchObject({ kind: "placeBuilding", buildings: ["kiosk"], remaining: 1, card: "map", keyword: "MAP_ICE_CREAM" });
+        const money = r.state.players[me].money;
+        const kioskBefore = r.state.players[me].buildings.filter((b) => b.type === "kiosk").length;
+        const place = getLegalMoves(r.state, me).find((m) => m.t === "decide" && m.id === d.id && m.choice.kind === "placeBuilding" && m.choice.building === "kiosk")!;
+        expect(place).toBeDefined();
+        const r2 = go(r.state, me, place);
+        expect(r2.state.players[me].buildings.filter((b) => b.type === "kiosk").length).toBe(kioskBefore + 1);
+        // 免费（放置奖励的钱另算：这里不比钱多，只比没少）
+        expect(r2.state.players[me].money).toBeGreaterThanOrEqual(money);
+        // 不放也行
+        const skip = getLegalMoves(r.state, me).find((m) => m.t === "decide" && m.id === d.id && m.choice.kind === "placeBuilding" && m.choice.building === undefined);
+        expect(skip).toBeDefined();
+        r = go(r.state, me, skip!);
+        expect(r.state.pending.some((x) => x.id === d.id)).toBe(false);
+    });
+
+    it("别的地图盖住同一格不给", () => {
+        const s = started(2, "m57-ice-free", { map: "m1" });
+        const me = s.turn!;
+        s.players[me].money = 50;
+        const spot = zooMap("m7").iceCream![0];
+        const move = getLegalMoves(s, me).find((m) => m.t === "build" && m.builds.length === 1 && m.builds[0].hexes.includes(spot) && m.x === 0);
+        if (move) expect(go(s, me, move).state.pending.some((x) => x.kind === "placeBuilding" && x.keyword === "MAP_ICE_CREAM")).toBe(false);
     });
 });

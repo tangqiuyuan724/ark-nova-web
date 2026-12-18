@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { RULE_ERROR_TEXT } from "../labels";
 import { send } from "../localGame";
 import { mapName } from "../mapSetup";
+import { draftImg, draftName } from "../actionArt";
 import { setAct, togglePicked, useAct } from "./actMode";
 import { keepMove, type DecideAct } from "./decideMode";
 import { abilityDecision, canKeep, pickedMove, togglePick, type AbilityAct } from "./abilityMode";
@@ -30,6 +31,7 @@ export function useKeepDock(state: GameState, seat: Seat, actor: Seat | null): K
     if (actor === null || seat !== actor || m === null || m.seat !== actor) return null;
     if (m.kind === "ability") return abilityDock(state, m);
     if (m.kind === "decide" && m.dkind === "chooseMap") return mapDock(state, m);
+    if (m.kind === "decide" && m.dkind === "draftPick") return draftDock(state, m);
     if (m.kind !== "decide" || m.dkind !== "keepCards") return null;
     const d = state.pending.find((x) => x.id === m.decision);
     if (d?.kind !== "keepCards") return null;
@@ -86,6 +88,43 @@ function mapDock(state: GameState, m: DecideAct): KeepDock | null {
         action: (
             <button className="lp-btn lp-btn-main" disabled={picked === null} onClick={() => send(m.seat, move)}>
                 用这张地图
+            </button>
+        ),
+    };
+}
+
+/** 轮抽变体行动卡（M7-5）：一排卡，点着选（第 3 轮选 2 张不同种的）；前两轮留下的在左边 */
+function draftDock(state: GameState, m: DecideAct): KeepDock | null {
+    const d = state.pending.find((x) => x.id === m.decision);
+    if (d?.kind !== "draftPick") return null;
+    const want = d.round === 3 ? 2 : 1;
+    const picked = m.picked.filter((c) => d.options.includes(c));
+    const move: Move = { t: "decide", id: d.id, choice: { kind: "draftPick", cards: picked } };
+    const err = picked.length === want ? validateMove(state, m.seat, move) : null;
+    const kept = d.round === 3 ? [] : (state.draft?.kept[m.seat] ?? []);
+    const toggle = (id: string) => {
+        if (picked.includes(id)) setAct({ ...m, picked: picked.filter((c) => c !== id) });
+        else setAct({ ...m, picked: want === 1 ? [id] : [...picked, id].slice(-want) });
+    };
+    const one = (id: string, on: boolean, onClick?: () => void) => (
+        <button key={id} type="button" aria-pressed={on} title={draftName(id)} className={`draft-pick-one${on ? " on" : ""}`} disabled={onClick === undefined} onClick={onClick}>
+            <img src={draftImg(id)} alt={draftName(id)} loading="lazy" />
+        </button>
+    );
+    return {
+        title: d.round === 3 ? `变体行动卡：留 2 张不同种的（${picked.length} / 2）` : `变体行动卡第 ${d.round} 轮：留 1 张，剩下的传给下家`,
+        tab: "变体",
+        ids: d.options,
+        pick: () => null,
+        body: (
+            <div className="draft-pick" role="group" aria-label="挑变体行动卡">
+                {kept.length > 0 && <div className="draft-pick-kept">{kept.map((id) => one(id, false))}</div>}
+                {d.options.map((id) => one(id, picked.includes(id), () => toggle(id)))}
+            </div>
+        ),
+        action: (
+            <button className="lp-btn lp-btn-main" disabled={picked.length !== want || err !== null} title={err ? RULE_ERROR_TEXT[err] : undefined} onClick={() => send(m.seat, move)}>
+                {want === 1 ? "留下这张" : "留下这 2 张"}
             </button>
         ),
     };

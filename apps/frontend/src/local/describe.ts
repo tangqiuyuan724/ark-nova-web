@@ -1,5 +1,6 @@
 // 把指令、事件写成中文句子（万能按钮、日志、提示条用）。
 // 事件可能是按座位过滤过的（别人抽到的牌换成了 HIDDEN），这时只说张数。
+import { draftName } from "./actionArt";
 import {
     abilityLabel,
     animalById,
@@ -109,6 +110,8 @@ function choice(c: DecisionChoice): string {
     switch (c.kind) {
         case "chooseMap":
             return `选地图：${mapName(c.map)}`;
+        case "draftPick":
+            return c.cards.includes("?") ? `留 ${c.cards.length} 张变体行动卡` : `留下${c.cards.map((x) => `「${draftName(x)}」`).join("")}`;
         case "takeFromDisplay":
             return c.slot === null ? "不拿（展示区没有能拿的）" : `拿展示区第 ${c.slot + 1} 格`;
         case "drawCards": {
@@ -298,6 +301,10 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
             return `开局，${who(e.startSeat)}先手`;
         case "waveDiscarded":
             return `补展示区翻出了带波浪的牌，弃掉展示区第 1 格「${cardName(e.card)}」`;
+        case "draftPicked":
+            return e.cards.includes("?") ? `${who(e.seat)}留了 ${e.cards.length} 张变体行动卡` : `${who(e.seat)}留下${e.cards.map((x) => `「${draftName(x)}」`).join("")}`;
+        case "draftDone":
+            return `变体行动卡抽完：${e.variants.map((v, s) => `${who(s)}${v.map((x) => `「${draftName(x)}」`).join("")}`).join("，")}`;
         case "mapChosen":
             return `${who(e.seat)}选了${mapName(e.map)}`;
         case "keptCards":

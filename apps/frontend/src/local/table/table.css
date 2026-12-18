@@ -2252,6 +2252,58 @@
   outline-offset: 2px;
 }
 
+/* 开局轮抽变体行动卡（M7-5）：一排卡，前两轮留下的在左边、灰一点 */
+.draft-pick {
+  display: flex;
+  gap: 10px;
+  height: 100%;
+  overflow-x: auto;
+  padding: 4px 2px;
+  align-items: stretch;
+}
+.draft-pick-kept {
+  display: flex;
+  gap: 6px;
+  padding-right: 10px;
+  margin-right: 2px;
+  border-right: 2px dashed var(--line);
+}
+.draft-pick-kept .draft-pick-one {
+  opacity: 0.7;
+  cursor: default;
+}
+.draft-pick-one {
+  display: flex;
+  flex: 0 0 auto;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--panel);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+}
+.draft-pick-one img {
+  height: 100%;
+  max-height: 170px;
+  min-height: 0;
+  aspect-ratio: 295 / 410;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.draft-pick-one:not(:disabled):hover {
+  border-color: var(--line);
+}
+.draft-pick-one.on {
+  border-color: var(--who, var(--lagoon));
+  background: var(--sun-soft, #fff7d6);
+}
+.draft-pick-one:focus-visible {
+  outline: 2px solid var(--lagoon);
+  outline-offset: 2px;
+}
+
 /* 手牌里的动物打折后的钱（12-18 11:41）：牌上印的钱右边，白底黑字，跟着牌一起缩放 */
 .lp-cost {
   position: absolute;

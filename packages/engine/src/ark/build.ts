@@ -8,7 +8,9 @@
 import { MOVE_IN_BUILDINGS, movableInto } from "./animals.js";
 import { BUILD_COST_PER_HEX, BUILDINGS, FULL_MAP_APPEAL } from "./buildings.js";
 import { scratchFor } from "./clone.js";
-import { takeMapBonus } from "./bonuses.js";
+import { MAP_SOURCE_CARD, takeMapBonus } from "./bonuses.js";
+import { canPlaceAny } from "./effects/abilities/decisions/placeBuilding.js";
+import { zooMap } from "./content/maps/index.js";
 import { gainAppeal, gainMoney, gainXTokens } from "./resources.js";
 import { owns } from "./effects/sponsors/rules.js";
 import { neighbors } from "./hex.js";
@@ -17,7 +19,7 @@ import type { MapBonus } from "./content/maps/index.js";
 import { beginMainAction, endMainAction, isUpgraded, validateMainAction } from "./turn.js";
 import type { BuildSpec, GameEvent, GameState, PlayerState, RuleError, Seat } from "./types.js";
 import { coveredHexes, isBorder, isMapFull, mapHexes, validatePlacement } from "./zoo.js";
-import { coverHollywood } from "./mapAbilities.js";
+import { coverHollywood, ICE_CREAM_KEYWORD } from "./mapAbilities.js";
 
 export function validateBuild(state: GameState, seat: Seat, x: number, builds: BuildSpec[]): RuleError | null {
     const err = validateMainAction(state, seat, x, "build");
@@ -115,6 +117,13 @@ export function afterBuilding(state: GameState, seat: Seat, b: BuildSpec, events
     }
     // 好莱坞山（地图 8，M5-7）：盖住 H 格，翻牌库到第一张赞助商进手牌（不算放置奖励）
     coverHollywood(state, seat, b.hexes, events);
+    // 冰淇淋甜品店（地图 7，12-18 17:11 你说的）：盖住地图上印的贩售亭，马上可以免费放一个贩售亭（照常的放法，可以不放）；
+    // 盖住几个就排几个。放下去的贩售亭又盖住一个，接着再给一个
+    const iceCream = zooMap(p.map).iceCream ?? [];
+    for (const id of b.hexes) {
+        if (!iceCream.includes(id) || !canPlaceAny(state, seat, ["kiosk"], false)) continue;
+        state.pending.push({ id: `d${state.decisionSeq++}`, seat, card: MAP_SOURCE_CARD, keyword: ICE_CREAM_KEYWORD, kind: "placeBuilding", buildings: ["kiosk"], remaining: 1 });
+    }
     // 水文学家（241）/ 地质学家（242）：每盖 1 格挨着水域 / 岩石的格子 1 元（M5-3）
     for (const [card, terrain] of [["241", "water"], ["242", "rock"]] as const) {
         if (!owns(p, card)) continue;

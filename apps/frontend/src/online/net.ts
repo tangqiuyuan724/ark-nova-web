@@ -377,7 +377,7 @@ function showTable(room: GameRoom, state: NonNullable<SyncReply["state"]>, steps
 // ---------- 发指令 ----------
 
 /** 房主开局：推广牌加不加、地图怎么分（M5-6）、电脑走得多快、允不允许旁观 */
-export async function startGame(options: { promo: boolean; marine: boolean; botSpeed: BotSpeed; allowSpectate: boolean } & MapOptions) {
+export async function startGame(options: { promo: boolean; marine: boolean; variantCards: boolean; botSpeed: BotSpeed; allowSpectate: boolean } & MapOptions) {
     await request((room) => room.request("start", options));
 }
 

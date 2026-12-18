@@ -15,11 +15,12 @@ export function StartScreen() {
     const [seed, setSeed] = useState(randomSeed);
     const [mapSetup, setMapSetup] = useState(DEFAULT_MAP_SETUP);
     const [marine, setMarine] = useState(false);
+    const [variantCards, setVariantCards] = useState(false);
     const saved = savedGame();
 
     const start = () => {
         const list = names.slice(0, count).map((n, i) => n.trim() || DEFAULT_NAMES[i]);
-        newGame({ playerCount: count, names: list, seed: seed.trim() || randomSeed(), maps: mapOptions(mapSetup), ...(marine ? { marine: true } : {}) });
+        newGame({ playerCount: count, names: list, seed: seed.trim() || randomSeed(), maps: mapOptions(mapSetup), ...(marine ? { marine: true } : {}), ...(variantCards ? { variantCards: true } : {}) });
     };
 
     return (
@@ -88,6 +89,10 @@ export function StartScreen() {
                     <label className="lp-check">
                         <input type="checkbox" checked={marine} onChange={(e) => setMarine(e.target.checked)} />
                         海洋世界
+                    </label>
+                    <label className="lp-check">
+                        <input type="checkbox" checked={variantCards} onChange={(e) => setVariantCards(e.target.checked)} />
+                        变体行动卡
                     </label>
                 </div>
 

@@ -4,10 +4,11 @@
 //
 // 怎么知道一条指令会不会从牌库抽：在现在的局面上试着走一下，看引擎报的事件里有没有"抽了牌"。
 // 联机时手上只有自己的视图（牌库是一堆背面），照样能试：抽出来的是背面，张数是对的。
-import { applyMove, HOLLYWOOD_KEYWORD, validateMove, type GameState, type Move, type Seat } from "@ark/engine";
+import { applyMove, HOLLYWOOD_KEYWORD, MARINE_UNIVERSITIES, validateMove, type GameState, type Move, type Seat, type UniversityId } from "@ark/engine";
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 
+import { UNIVERSITY_LABEL } from "../labels";
 import { send, setSendGuard, useLocalGame } from "../localGame";
 
 interface Ask {
@@ -25,9 +26,11 @@ type LookFrom = "deck" | "discard" | "finalScoring";
 /** 推销团队（282）、世界动物园协会特别任务（227）翻牌时的关键词（engine 的 promo.ts、waza.ts） */
 const PROMOTION_KEYWORD = "PROMOTION_TEAM";
 const WAZA_KEYWORD = "WAZA";
+/** 海洋世界的新大学（M7-4）：从牌库顶一张张翻，拿第一张带那种动物图标的，别的按顺序放到牌库底 */
+const MARINE_UNIVERSITY_KEYWORD = "MARINE_UNIVERSITY";
 
 /** 从牌库顶一张张翻、翻到要的那张为止的（好莱坞山、推销团队、世界动物园协会特别任务）：翻几张事先不知道 */
-type Until = { keyword: string; size?: "small" | "large" };
+type Until = { keyword: string; size?: "small" | "large"; university?: UniversityId };
 
 /**
  * 这条指令会从牌库盲抽几张、翻开几张（狩猎、洞察力 12-18 00:41；食腐从弃牌堆抽、抵抗抽终局计分卡 12-18 11:43）；
@@ -45,6 +48,12 @@ export function deckReveals(state: GameState, seat: Seat, move: Move): { draws: 
         for (const e of r.events) {
             if (e.type === "drewCards" && e.seat === seat) draws += e.cards.length;
             if (e.type === "lookedAtCards" && e.seat === seat) {
+                if (e.keyword === MARINE_UNIVERSITY_KEYWORD) {
+                    // 翻几张事先不知道（联机时牌库是背面，试走会一直翻到底），不报张数
+                    const university = r.state.players[seat].universities.find((u) => (MARINE_UNIVERSITIES as readonly string[]).includes(u));
+                    until = { keyword: e.keyword, university };
+                    continue;
+                }
                 if (e.keyword === HOLLYWOOD_KEYWORD || e.keyword === PROMOTION_KEYWORD || e.keyword === WAZA_KEYWORD) {
                     until = { keyword: e.keyword, size: r.state.players[seat].wazaSize };
                     continue;
@@ -62,7 +71,9 @@ export function deckReveals(state: GameState, seat: Seat, move: Move): { draws: 
 export const blindDraws = (state: GameState, seat: Seat, move: Move) => deckReveals(state, seat, move).draws;
 
 const UNTIL_TEXT = (u: Until): string =>
-    u.keyword === PROMOTION_KEYWORD
+    u.keyword === MARINE_UNIVERSITY_KEYWORD
+        ? `拿${u.university ? UNIVERSITY_LABEL[u.university] : "新大学"}要从牌库顶一张张翻，拿第一张带这种动物图标的牌，别的按顺序放到牌库底`
+        : u.keyword === PROMOTION_KEYWORD
         ? "推销团队要从牌库顶一张张翻，拿第一张人物赞助商，别的进弃牌堆"
         : u.keyword === WAZA_KEYWORD
           ? `世界动物园协会特别任务要从牌库顶一张张翻，拿第一张${u.size === "large" ? "大型" : "小型"}动物，别的进弃牌堆`

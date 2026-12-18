@@ -188,6 +188,7 @@ export function finalScoringName(id: string): string {
 /** 要选的决定，一句话说清楚要选什么 */
 export const DECISION_LABEL: Record<Decision["kind"], string> = {
     chooseMap: "选地图",
+    draftPick: "挑变体行动卡",
     keepCards: "从发的 8 张里留 4 张",
     takeFromDisplay: "从展示区拿 1 张",
     drawCards: "抽牌（牌库或声望范围内）",

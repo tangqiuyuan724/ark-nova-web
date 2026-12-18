@@ -57,6 +57,8 @@ export function instituteConnected(p: PlayerState): boolean {
 
 export const RESTAURANT_MONEY = 1;
 export const ICE_CREAM_MONEY = 1;
+/** 冰淇淋甜品店盖住印的贩售亭，免费放一个贩售亭（排的决定用这个关键词） */
+export const ICE_CREAM_KEYWORD = "MAP_ICE_CREAM";
 
 /** 主题餐厅：挨着餐厅的格子里被盖住的有几格，每格 1 元 */
 export function restaurantIncome(p: PlayerState): number {

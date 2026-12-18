@@ -22,6 +22,7 @@ import {
 import { BUILDINGS } from "./buildings.js";
 import { MAP_IDS, ZOO_MAPS, zooMap } from "./content/maps/index.js";
 import { randomInt, seedFromString, shuffle } from "./rng.js";
+import { startDraft } from "./draft.js";
 import { ALL_BASE_UNIVERSITIES, MARINE_UNIVERSITIES } from "./marineBoard.js";
 import { CONTRACT_VERSION, type BonusTile, type Decision, type GameState, type PlayerState, type Seat, type SetupOptions } from "./types.js";
 
@@ -127,7 +128,7 @@ export function createGame(options: SetupOptions, seed: string): GameState {
         if (maps[seat] !== undefined) setMap(p, maps[seat]);
     });
 
-    return {
+    const state: GameState = {
         contractVersion: CONTRACT_VERSION,
         version: 0,
         options: { ...options },
@@ -169,4 +170,7 @@ export function createGame(options: SetupOptions, seed: string): GameState {
         endGame: null,
         result: null,
     };
+    // 变体行动卡（M7-5）：先轮抽，抽完才选地图 / 留牌。放在最后洗，前面的发牌不受影响
+    if (options.variantCards) startDraft(state);
+    return state;
 }

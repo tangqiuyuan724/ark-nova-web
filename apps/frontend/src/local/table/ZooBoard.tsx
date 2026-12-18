@@ -1,6 +1,7 @@
 // 一个人的动物园地图：地图图片上叠着建筑、地图左边还没拿走的玩家标记、右上角笔记本里写着手边的资源，
 // 下面五个格子插着行动卡（照实物：用过的卡挪到 1 号位）。
 // 建筑贴的是实物图（从 enclosures.jpg 裁，见 buildingArt.ts）；图集里找不到的退回色块加名字。
+import { actionCardImg, variantName } from "../actionArt";
 import { BUILDINGS, zooMap, type ActionType, type PlacedBuilding, type PlayerState, type ZooMapData } from "@ark/engine";
 import { forwardRef, type ReactNode, type SVGProps } from "react";
 
@@ -173,14 +174,14 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                                 <rect x={x} y={ACTION_SLOT_TOP} width={CARD_W} height={CARD_SHOW} rx={40} />
                             </clipPath>
                             <image
-                                href={`/img/actions/base/zh/${c.type}_0_${c.upgraded ? 2 : 1}.webp`}
+                                href={actionCardImg(c.type, c.variant, c.upgraded)}
                                 x={x}
                                 y={ACTION_SLOT_TOP}
                                 width={CARD_W}
                                 height={CARD_H}
                                 clipPath={`url(#zb-clip-${p.seat}-${i})`}
                             >
-                                <title>{`${ACTION_LABEL[c.type]}，强度 ${i + 1}${c.upgraded ? "，II 面" : ""}`}</title>
+                                <title>{`${variantName(c.type, c.variant) ?? ACTION_LABEL[c.type]}，强度 ${i + 1}${c.upgraded ? "，II 面" : ""}`}</title>
                             </image>
                             <rect x={x} y={ACTION_SLOT_TOP} width={CARD_W} height={CARD_SHOW} rx={40} className="zb-card-ring" />
                             {/* 强度写在卡的正下方，加减 X 标记跟着变（M2-6） */}

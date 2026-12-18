@@ -45,6 +45,7 @@ export const ABILITY_NAME: Record<string, string> = {
     ACTION_SPONSORS: "行动：赞助商",
     DETERMINATION: "果断",
     MAP_EXTRA_ACTION: "再做一个行动", // 地图 3 左边的「↻ 行动卡」（M5-6）
+    MAP_ICE_CREAM: "冰淇淋甜品店", // 地图 7：盖住印的贩售亭，免费放一个贩售亭（12-18 17:11）
     PILFERING_1: "偷窃 1",
     PILFERING_2: "偷窃 2",
     VENOM: "毒液",

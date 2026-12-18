@@ -35,10 +35,12 @@ export interface LocalStart {
     maps?: MapOptions;
     /** 海洋世界扩展（M7） */
     marine?: boolean;
+    /** 变体行动卡（M7-5） */
+    variantCards?: boolean;
 }
 
 /** 开局设置 → 引擎的开局选项 */
-const setupOf = (start: LocalStart) => ({ playerCount: start.playerCount, ...start.maps, ...(start.marine === true ? { marine: true } : {}) });
+const setupOf = (start: LocalStart) => ({ playerCount: start.playerCount, ...start.maps, ...(start.marine === true ? { marine: true } : {}), ...(start.variantCards === true ? { variantCards: true } : {}) });
 
 /** 走过的一步：谁、什么指令、引擎说发生了什么、执行之前的局面（本地撤销时退回去；联机的没有） */
 export interface Step {
