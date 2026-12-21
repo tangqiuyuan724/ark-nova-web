@@ -22,8 +22,10 @@ import { usePlacingFor } from "./PlacePanel";
 import { blockedWhy, decisionBlocked, decisionShort, myDecisions, setFocus, useFocused, useLockedOut } from "./decisionFocus";
 
 export interface DockActions {
-    /** 行动栏里的东西；什么都没有是 null（悬浮框就不留这一栏） */
+    /** 底部悬浮框行动栏里的东西（决定面板、切换、结束回合等）；什么都没有是 null */
     node: ReactNode | null;
+    /** 页面顶部的行动卡栏（行动卡、X 标记、已获板块等）；没有是 null */
+    stripNode: ReactNode | null;
     /** 有要现在做的决定：悬浮框收着的话自己展开 */
     urgent: boolean;
 }
@@ -85,42 +87,40 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
         </button>
     );
     const buttons = keepAction !== null || skip !== null || canEnd || venomStuck || (!strip && undoButton !== null);
-    if (!panel && !buttons && !strip && !switcher) return { node: null, urgent: false };
+    const hasDecide = panel || buttons || switcher !== null;
+    const stripNode = strip ? <ActionStrip state={state} actor={actor} extra={undoButton} /> : null;
+    if (!hasDecide && !stripNode) return { node: null, stripNode: null, urgent: false };
 
     const color = actor !== null ? playerColor(actor) : undefined;
     return {
         urgent: panel || keepAction !== null || skip !== null || switcher !== null,
-        node: (
-            <>
-                {(panel || buttons || switcher) && (
-                    <div className="hd-decide" style={color ? ({ "--who": color } as React.CSSProperties) : undefined}>
-                        {switcher}
-                        {panel && <div className="lp-act">{staged ? <StagedEffects stage={staged} /> : <ActPanel state={state} />}</div>}
-                        {buttons && (
-                            <div className="hd-decide-btns">
-                                {keepAction}
-                                {skip !== null && actor !== null && (
-                                    <button className="lp-btn" onClick={() => send(actor, skip.move)}>
-                                        {skip.label}
-                                    </button>
-                                )}
-                                {canEnd && actor !== null && (
-                                    <button className="lp-btn lp-btn-main" onClick={() => send(actor, { t: "endTurn" })}>
-                                        结束回合
-                                    </button>
-                                )}
-                                {venomStuck && (
-                                    <button className="lp-btn lp-btn-main" disabled title={RULE_ERROR_TEXT["venom-unpaid"]}>
-                                        结束回合
-                                    </button>
-                                )}
-                                {!strip && undoButton}
-                            </div>
+        stripNode,
+        node: hasDecide ? (
+            <div className="hd-decide" style={color ? ({ "--who": color } as React.CSSProperties) : undefined}>
+                {switcher}
+                {panel && <div className="lp-act">{staged ? <StagedEffects stage={staged} /> : <ActPanel state={state} />}</div>}
+                {buttons && (
+                    <div className="hd-decide-btns">
+                        {keepAction}
+                        {skip !== null && actor !== null && (
+                            <button className="lp-btn" onClick={() => send(actor, skip.move)}>
+                                {skip.label}
+                            </button>
                         )}
+                        {canEnd && actor !== null && (
+                            <button className="lp-btn lp-btn-main" onClick={() => send(actor, { t: "endTurn" })}>
+                                结束回合
+                            </button>
+                        )}
+                        {venomStuck && (
+                            <button className="lp-btn lp-btn-main" disabled title={RULE_ERROR_TEXT["venom-unpaid"]}>
+                                结束回合
+                            </button>
+                        )}
+                        {!strip && undoButton}
                     </div>
                 )}
-                {strip && <ActionStrip state={state} actor={actor} extra={undoButton} />}
-            </>
-        ),
+            </div>
+        ) : null,
     };
 }

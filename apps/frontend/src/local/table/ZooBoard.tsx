@@ -217,12 +217,19 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                     <AnimRes value={p.money} large>{(n) => <Ico name="money" size={185} n={n} title="钱" />}</AnimRes>
                     <AnimRes value={p.xTokens} large>{(n) => <Ico name="xtoken" size={175} n={n} title="X 标记（最多 5 个）" />}</AnimRes>
                     <AnimRes value={p.workers.active} large>
-                        {(n) => (
-                            <span className="zb-note-worker" title={`能用的工人 ${p.workers.active}`}>
-                                <SpriteImg sheet={WORKER_SPRITE} index={p.seat} size={210} />
-                                <b>{n}</b>
-                            </span>
-                        )}
+                        {() => {
+                            const count = p.workers.active;
+                            const size = count <= 2 ? 165 : count === 3 ? 145 : 132;
+                            return (
+                                <span className="zb-note-workers" aria-label={`能用的工人 ${count}`} title={`能用的工人 ${count}`}>
+                                    {Array.from({ length: count }, (_, i) => (
+                                        <span key={i} className="anim-pop" style={{ display: "inline-flex" }}>
+                                            <SpriteImg sheet={WORKER_SPRITE} index={p.seat} size={size} />
+                                        </span>
+                                    ))}
+                                </span>
+                            );
+                        }}
                     </AnimRes>
                 </div>
             </foreignObject>

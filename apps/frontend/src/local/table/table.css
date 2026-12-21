@@ -67,8 +67,12 @@
 }
 .zb-note-workers {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 150px;
 }
 .zb-note-worker {
   position: relative;
@@ -1661,6 +1665,32 @@
   /* 360 → 480：变体卡多一个圆形小图标，五张还要排得下一排（12-18 22:46） */
   max-width: 480px;
   row-gap: 10px;
+}
+.top-acts {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-bottom: 10px;
+  padding: 8px 14px;
+  display: flex;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgb(24 58 48 / 0.1);
+}
+.top-acts .as {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  row-gap: 8px;
+}
+.top-acts .as-card {
+  height: 40px;
+  padding: 0 9px 0 7px;
+}
+.top-acts .as-card b {
+  font-size: 17px;
+}
+.top-acts .as-kept {
+  max-width: none;
 }
 .as-wrap {
   display: flex;

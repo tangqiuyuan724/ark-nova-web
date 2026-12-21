@@ -120,6 +120,11 @@ export function GameScreen() {
                     {state.endGame.lastTurns.length > 1 ? "各" : ""}还有一回合
                 </div>
             )}
+            {dock.stripNode && (
+                <div className="lp-panel top-acts" aria-label="行动卡栏">
+                    {dock.stripNode}
+                </div>
+            )}
             <div className="da">
                 <div className="da-main" ref={main}>
                     <PublicBoard state={state} view={view} seat={seat} actor={actor} names={names} displayPick={picks.display} />
