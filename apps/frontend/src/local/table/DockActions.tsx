@@ -86,9 +86,27 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
             撤销
         </button>
     );
-    const buttons = keepAction !== null || skip !== null || canEnd || venomStuck || (!strip && undoButton !== null);
+    const endNode = canEnd && actor !== null ? (
+        <button className="lp-btn lp-btn-main top-end" onClick={() => send(actor, { t: "endTurn" })}>
+            结束回合
+        </button>
+    ) : venomStuck ? (
+        <button className="lp-btn lp-btn-main top-end" disabled title={RULE_ERROR_TEXT["venom-unpaid"]}>
+            结束回合
+        </button>
+    ) : null;
+    const buttons = keepAction !== null || skip !== null || (!strip && undoButton !== null);
     const hasDecide = panel || buttons || switcher !== null;
-    const stripNode = strip ? <ActionStrip state={state} actor={actor} extra={undoButton} /> : null;
+    const stripNode = strip ? (
+        <div className="top-acts-row">
+            <ActionStrip state={state} actor={actor} extra={undoButton} />
+            {endNode && <div className="top-acts-end">{endNode}</div>}
+        </div>
+    ) : endNode ? (
+        <div className="top-acts-row">
+            <div className="top-acts-end">{endNode}</div>
+        </div>
+    ) : null;
     if (!hasDecide && !stripNode) return { node: null, stripNode: null, urgent: false };
 
     const color = actor !== null ? playerColor(actor) : undefined;
@@ -105,16 +123,6 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
                         {skip !== null && actor !== null && (
                             <button className="lp-btn" onClick={() => send(actor, skip.move)}>
                                 {skip.label}
-                            </button>
-                        )}
-                        {canEnd && actor !== null && (
-                            <button className="lp-btn lp-btn-main" onClick={() => send(actor, { t: "endTurn" })}>
-                                结束回合
-                            </button>
-                        )}
-                        {venomStuck && (
-                            <button className="lp-btn lp-btn-main" disabled title={RULE_ERROR_TEXT["venom-unpaid"]}>
-                                结束回合
                             </button>
                         )}
                         {!strip && undoButton}

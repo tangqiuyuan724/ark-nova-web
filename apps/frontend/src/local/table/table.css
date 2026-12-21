@@ -1692,6 +1692,22 @@
 .top-acts .as-kept {
   max-width: none;
 }
+.top-acts-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.top-acts-end {
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  border-left: 1.5px solid var(--line);
+}
+.top-end {
+  white-space: nowrap;
+}
 .as-wrap {
   display: flex;
   flex-direction: column;
