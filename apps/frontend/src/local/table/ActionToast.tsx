@@ -112,6 +112,10 @@ function summarizeStep(step: Step, names: Names): Omit<ToastInfo, "id"> | null {
     const tile = find("tileUsed");
     if (tile) return { seat: tile.seat, name: names[tile.seat] ?? who, color: playerColor(tile.seat), verb: tile.tile === "overtime" ? "使用了加班板块" : "使用了付钱打赞助商" };
 
+    if (step.move.t === "boostAnimal") {
+        return { seat: step.seat, name: who, color, action: "animals", verb: "动物 -2C II：付 2 元 +1 吸引力" };
+    }
+
     return null;
 }
 

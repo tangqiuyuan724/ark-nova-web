@@ -1698,6 +1698,17 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
+  width: 100%;
+}
+.top-acts-decide {
+  max-width: 540px;
+  padding-left: 12px;
+  border-left: 1.5px solid var(--line);
+}
+.top-acts-decide .lp-act {
+  position: static;
+  flex: none;
+  min-height: 0;
 }
 .top-acts-end {
   display: flex;

@@ -149,6 +149,7 @@ export const MoveSchema = z.discriminatedUnion("t", [
     z.strictObject({ t: z.literal("harbor"), card: Id }),
     // 留着的奖励板块（海洋世界，M7-4）
     z.strictObject({ t: z.literal("tile"), tile: z.enum(["overtime", "sponsorMoney"]), task: z.enum(["reputation", "partnerZoo", "university", "project"]).optional() }),
+    z.strictObject({ t: z.literal("boostAnimal") }),
     z.strictObject({ t: z.literal("decide"), id: Id, choice: DecisionChoice }),
     z.strictObject({ t: z.literal("endTurn") }),
 ]);

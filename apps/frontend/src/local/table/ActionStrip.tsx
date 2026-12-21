@@ -1,6 +1,6 @@
 // 操作的人的五张行动卡（图标 + 强度，能点的叶绿边、正在用的黄边、II 面紫色底）、X 标记 − n +、X 标记行动、工具箱。
 // 原来在顶上那条里（M2-6），12-17 13:10 你说挪到底部悬浮框：放在名字那一栏的左边，单独一栏。
-import { overtimeTasks, validateMove, zooMap, type ActionType, type AssociationTaskType, type GameState, type KeptTile, type Move, type Seat } from "@ark/engine";
+import { boostablePlayedCount, overtimeTasks, validateMove, zooMap, type ActionType, type AssociationTaskType, type GameState, type KeptTile, type Move, type Seat } from "@ark/engine";
 import type { ReactNode } from "react";
 
 import { playerColor } from "../colors";
@@ -43,6 +43,8 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
     const hasHarbor = zooMap(p.map).harbor !== undefined;
     const canHarbor = p.hand.some((card) => validateMove(state, actor, { t: "harbor", card }) === null);
     const kept = p.keptTiles ?? [];
+    const boostLeft = boostablePlayedCount(state, actor);
+    const boostErr = boostLeft > 0 ? validateMove(state, actor, { t: "boostAnimal" }) : null;
     return (
         <div className="as-wrap">
             <nav className="as" aria-label="行动卡" style={{ "--who": playerColor(actor) } as React.CSSProperties}>
@@ -110,6 +112,17 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                     title="付钱打赞助商：从手牌打一张，付等级那么多钱（用一次）"
                 >
                     付钱打赞助商
+                </button>
+            )}
+            {boostLeft > 0 && (
+                <button
+                    className="lp-btn lp-btn-main"
+                    disabled={boostErr !== null}
+                    onClick={() => send(actor, { t: "boostAnimal" })}
+                    title={boostErr !== null ? "钱不够多付 2 元" : "动物 -2C II：立即付 2 元换 1 吸引力（每只动物限一次）"}
+                >
+                    <Ico name="money" size={16} n="-2" /> → <Ico name="appeal" size={16} n="+1" />
+                    {boostLeft > 1 ? ` ×${boostLeft}` : ""}
                 </button>
             )}
             {c.canTool && (

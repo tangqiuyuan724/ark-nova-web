@@ -157,8 +157,39 @@ export function animalPlayCost(state: GameState, seat: Seat, card: AnimalCard, f
     return variantNow(state, seat, "animals") === 3 && v !== undefined && !v.upgraded && first ? Math.max(0, cost - DISCOUNT_ANIMALS) : cost;
 }
 
+/** 动物 -2C II 面每只最多用一次 2 元换 1 吸引力（记在 variantAction.used 里，finishAnimalsAction 清掉 actionAnimals 后依然能用） */
+export const BOOST_PLAYED = "boostPlayed";
+export const BOOST_USED = "boost";
+
 /** 动物 -2C II 面能多付 2 元 +1 吸引力吗 */
 export const canBoostAnimal = (state: GameState, seat: Seat): boolean => variantNow(state, seat, "animals") === 3 && state.variantAction?.upgraded === true;
+
+/** 这次动物 -2C II 行动里已打出、且还没用过"2 元换 1 吸引力"的动物数量 */
+export function boostablePlayedCount(state: GameState, seat: Seat): number {
+    if (!canBoostAnimal(state, seat)) return 0;
+    const used = state.variantAction?.used ?? [];
+    const played = used.filter((k) => k === BOOST_PLAYED).length;
+    const boosted = used.filter((k) => k === BOOST_USED).length;
+    return Math.max(0, played - boosted);
+}
+
+/** 对刚打出的那只动物立即使用 2 元换 1 吸引力（动物 -2C II） */
+export function validateBoostAnimal(state: GameState, seat: Seat): RuleError | null {
+    if (state.phase !== "actions") return "wrong-phase";
+    if (state.turn !== seat) return "not-your-turn";
+    if (!canBoostAnimal(state, seat)) return "wrong-choice";
+    if (boostablePlayedCount(state, seat) <= 0) return "wrong-choice";
+    if (state.players[seat].money < BOOST_ANIMAL_COST) return "not-enough-money";
+    return null;
+}
+
+export function applyBoostAnimal(state: GameState, seat: Seat): GameEvent[] {
+    const events: GameEvent[] = [];
+    state.players[seat].money -= BOOST_ANIMAL_COST;
+    useVariant(state, BOOST_USED);
+    gainAppeal(state, seat, 1, "动物 -2C II", events);
+    return events;
+}
 
 /**
  * 动物行动做完（打够了，或者不打了）：世界动物园协会小型动物计划（228）的再打一只；
@@ -340,7 +371,11 @@ export function playAnimal(state: GameState, seat: Seat, play: AnimalPlay, event
         events.push({ type: "animalPlayed", seat, card: play.card, from: play.from, cost, housing, at: play.at });
     }
     state.actionAnimals?.push(play.card); // 记在付完钱以后（动物 -2C 只算第一只，变体 1 只看第一只）
-    if (play.boost === true) gainAppeal(state, seat, 1, "动物 -2C II", events);
+    if (canBoostAnimal(state, seat)) useVariant(state, BOOST_PLAYED);
+    if (play.boost === true) {
+        useVariant(state, BOOST_USED);
+        gainAppeal(state, seat, 1, "动物 -2C II", events);
+    }
     if (markedByMe && variantNow(state, seat, "animals") === 4 && state.variantAction?.upgraded) gainReputation(state, seat, 1, "动物标记 II", events);
     // 牌上的图标打出了：别人的赞助商牌马上触发（M5-1）；自己的放进下面的先后里（M5-2）
     iconsPlayed(state, seat, playedIcons(play.card), events, true);

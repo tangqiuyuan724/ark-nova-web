@@ -4,6 +4,7 @@ import { variantName } from "../actionArt";
 import {
     abilityLabel,
     animalById,
+    boostablePlayedCount,
     cardsTable,
     sponsorExtraOptions,
     animalEffectItems,
@@ -189,7 +190,25 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                     {head}
                     {m.staged && <EffectOrder items={effectItemsOf(state, m.seat, m.staged.card, m.staged)} order={m.order} card={m.staged.card} onClick={chooseEffect} seat={m.seat} />}
                     {animalBoostable(state, m) && (() => {
-                        // 动物 -2C II（M7-5-2）：这一只多付 2 元，+1 吸引力；已挑好住处且加 2 元付不起时禁用
+                        // 动物 -2C II（M7-5-2）：刚打出的动物还没换过时，点一下立即扣 2 元 +1 吸引力；
+                        // 还没打出时作为下一只动物的预选项（明确提示打下只时生效）
+                        const boostLeft = boostablePlayedCount(state, m.seat);
+                        if (boostLeft > 0) {
+                            const err = validateMove(state, m.seat, { t: "boostAnimal" });
+                            return (
+                                <div className="zt-row">
+                                    <button
+                                        className="lp-btn lp-btn-main"
+                                        disabled={err !== null}
+                                        title={err !== null ? "钱不够多付 2 元" : "动物 -2C II：对刚打出的动物立即付 2 元、+1 吸引力"}
+                                        onClick={() => send(m.seat, { t: "boostAnimal" })}
+                                    >
+                                        <Ico name="money" size={18} n="-2" /> → <Ico name="appeal" size={18} n="+1" />
+                                        {boostLeft > 1 ? ` ×${boostLeft}` : ""}
+                                    </button>
+                                </div>
+                            );
+                        }
                         const canAfford = m.boost === true || !m.staged || validateMove(state, m.seat, animalMove({ ...m, boost: true }, m.staged)) === null;
                         return (
                             <div className="zt-row">
@@ -197,11 +216,11 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                                     className={`lp-btn${m.boost ? " lp-btn-on" : ""}`}
                                     aria-pressed={m.boost === true}
                                     disabled={!canAfford}
-                                    title={!canAfford ? "钱不够多付 2 元" : m.boost ? "已开启：打出这只动物时多付 2 元、额外 +1 吸引力" : "开启后，打出这只动物时多付 2 元、额外 +1 吸引力"}
+                                    title={!canAfford ? "钱不够多付 2 元" : m.boost ? "已预选：打出下一只动物时同时付 2 元、额外 +1 吸引力（也可先打动物再点立即兑换）" : "预选：打出下一只动物时同时付 2 元、额外 +1 吸引力（也可先打动物再点立即兑换）"}
                                     onClick={toggleBoost}
                                 >
-                                    <Ico name="money" size={18} n="+2" /> → <Ico name="appeal" size={18} n="+1" />
-                                    {m.boost ? "（已选）" : ""}
+                                    <Ico name="money" size={18} n="-2" /> → <Ico name="appeal" size={18} n="+1" />
+                                    {m.boost ? "（下只生效）" : "（预选下只）"}
                                 </button>
                             </div>
                         );

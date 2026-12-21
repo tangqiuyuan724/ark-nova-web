@@ -97,38 +97,37 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
     ) : null;
     const buttons = keepAction !== null || skip !== null || (!strip && undoButton !== null);
     const hasDecide = panel || buttons || switcher !== null;
-    const stripNode = strip ? (
-        <div className="top-acts-row">
-            <ActionStrip state={state} actor={actor} extra={undoButton} />
-            {endNode && <div className="top-acts-end">{endNode}</div>}
-        </div>
-    ) : endNode ? (
-        <div className="top-acts-row">
-            <div className="top-acts-end">{endNode}</div>
+    const color = actor !== null ? playerColor(actor) : undefined;
+    const decideNode = hasDecide ? (
+        <div className="hd-decide top-acts-decide" style={color ? ({ "--who": color } as React.CSSProperties) : undefined}>
+            {switcher}
+            {panel && <div className="lp-act">{staged ? <StagedEffects stage={staged} /> : <ActPanel state={state} />}</div>}
+            {buttons && (
+                <div className="hd-decide-btns">
+                    {keepAction}
+                    {skip !== null && actor !== null && (
+                        <button className="lp-btn" onClick={() => send(actor, skip.move)}>
+                            {skip.label}
+                        </button>
+                    )}
+                    {!strip && undoButton}
+                </div>
+            )}
         </div>
     ) : null;
-    if (!hasDecide && !stripNode) return { node: null, stripNode: null, urgent: false };
+    const stripNode =
+        strip || decideNode || endNode ? (
+            <div className="top-acts-row">
+                {strip && <ActionStrip state={state} actor={actor} extra={undoButton} />}
+                {decideNode}
+                {endNode && <div className="top-acts-end">{endNode}</div>}
+            </div>
+        ) : null;
+    if (!stripNode) return { node: null, stripNode: null, urgent: false };
 
-    const color = actor !== null ? playerColor(actor) : undefined;
     return {
         urgent: panel || keepAction !== null || skip !== null || switcher !== null,
         stripNode,
-        node: hasDecide ? (
-            <div className="hd-decide" style={color ? ({ "--who": color } as React.CSSProperties) : undefined}>
-                {switcher}
-                {panel && <div className="lp-act">{staged ? <StagedEffects stage={staged} /> : <ActPanel state={state} />}</div>}
-                {buttons && (
-                    <div className="hd-decide-btns">
-                        {keepAction}
-                        {skip !== null && actor !== null && (
-                            <button className="lp-btn" onClick={() => send(actor, skip.move)}>
-                                {skip.label}
-                            </button>
-                        )}
-                        {!strip && undoButton}
-                    </div>
-                )}
-            </div>
-        ) : null,
+        node: null,
     };
 }

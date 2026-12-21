@@ -40,6 +40,8 @@ function groupOf(state: GameState, move: Move): string {
             return "商业港口";
         case "tile":
             return "奖励板块";
+        case "boostAnimal":
+            return "动物 -2C II";
         default:
             return `${ACTION_LABEL[move.t]}行动`;
     }

@@ -194,6 +194,21 @@ describe("变体动物（M7-5-2）", () => {
         const base = started(2, "v-a3-ii");
         putCard(base, base.turn!, "animals", 1, true);
         expect(validateMove(base, base.turn!, boost)).not.toBeNull();
+        // 打出时不带 boost，之后也可以立即用 boostAnimal 补一次（每只限一次）
+        const { s: t2, me: m3 } = withVariant("v-a3-ii-now", "animals", 3, 1, true);
+        give(t2, m3, "405");
+        addBuilding(t2, m3, "enclosure1");
+        const normal = getLegalMoves(t2, m3).find((m) => m.t === "animals" && m.play?.card === "405" && !m.play.boost)!;
+        const r3 = go(t2, m3, normal);
+        const mBefore = r3.state.players[m3].money;
+        const aBefore = r3.state.players[m3].appeal;
+        expect(validateMove(r3.state, m3, { t: "boostAnimal" })).toBeNull();
+        const r4 = go(r3.state, m3, { t: "boostAnimal" });
+        expect(r4.state.players[m3].money).toBe(mBefore - 2);
+        expect(r4.state.players[m3].appeal).toBe(aBefore + 1);
+        expect(validateMove(r4.state, m3, { t: "boostAnimal" })).toBe("wrong-choice");
+        // 已经在 play 里 boost 过的同一只不能再用 boostAnimal
+        expect(validateMove(r2.state, m2, { t: "boostAnimal" })).toBe("wrong-choice");
     });
 
     it("动物狩猎：做完以后手里没有动物，排「狩猎」，答了翻 4 张", () => {

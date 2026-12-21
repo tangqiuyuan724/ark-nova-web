@@ -950,6 +950,8 @@ export type Move =
      */
     | { t: "tile"; tile: "overtime" | "sponsorMoney"; task?: AssociationTaskType }
     /** 回答一个待决定。choice 的样子看决定的种类 */
+    /** 动物 -2C II：对刚打出的动物立即付 2 元换 1 吸引力（每只最多一次） */
+    | { t: "boostAnimal" }
     | { t: "decide"; id: string; choice: DecisionChoice }
     | { t: "endTurn" };
 

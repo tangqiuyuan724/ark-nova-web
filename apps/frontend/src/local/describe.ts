@@ -326,6 +326,8 @@ export function describeMove(move: Move): string {
             return `商业港口：弃「${cardName(move.card)}」换 3 元`;
         case "tile":
             return move.tile === "overtime" ? `加班：收回「${TASK_NAME[move.task!]}」上的 1 个工人` : "奖励板块：付钱打赞助商";
+        case "boostAnimal":
+            return "动物 -2C II：付 2 元换 1 吸引力";
         case "decide":
             return choice(move.choice);
         case "endTurn":
