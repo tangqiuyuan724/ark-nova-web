@@ -1,0 +1,365 @@
+/* 桌面行动动画（行动卡归位、资源飘字、播报、公共区、地图） */
+
+@keyframes an-card-used {
+  0% {
+    box-shadow: 0 0 0 0 rgb(224 168 0 / 0);
+  }
+  30% {
+    box-shadow: 0 0 0 6px rgb(224 168 0 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(224 168 0 / 0);
+  }
+}
+
+@keyframes an-ring-flash {
+  0% {
+    stroke: #e0a800;
+    stroke-width: 14;
+    filter: drop-shadow(0 0 0 rgb(224 168 0 / 0));
+  }
+  35% {
+    stroke: #f0b90b;
+    stroke-width: 34;
+    filter: drop-shadow(0 0 28px rgb(224 168 0 / 0.75));
+  }
+  100% {
+    stroke: #e0a800;
+    stroke-width: 12;
+    filter: drop-shadow(0 0 0 rgb(224 168 0 / 0));
+  }
+}
+
+@keyframes an-bump {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.42);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes an-float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.9);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -2px) scale(1.06);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -22px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -30px) scale(0.96);
+  }
+}
+
+@keyframes an-float-up-lg {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 30px) scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -20px) scale(1.08);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -120px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -165px) scale(0.95);
+  }
+}
+
+@keyframes an-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes an-card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes an-build-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes an-worker-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-16%);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(2%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes an-cell-flash {
+  0% {
+    box-shadow: inset 0 0 0 2px rgb(224 168 0 / 0.85), 0 0 8px rgb(224 168 0 / 0.45);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 rgb(224 168 0 / 0), 0 0 0 rgb(224 168 0 / 0);
+  }
+}
+
+@keyframes an-toast-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -18px) scale(0.96);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.98);
+  }
+}
+
+@keyframes an-turn-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(31 157 107 / 0);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgb(31 157 107 / 0.25);
+  }
+}
+
+/* ---------- 公共动画类 ---------- */
+
+.anim-bump {
+  display: inline-block;
+  animation: an-bump 420ms cubic-bezier(0.22, 0.8, 0.22, 1);
+}
+
+.anim-card-used {
+  animation: an-card-used 560ms ease-out;
+  z-index: 2;
+}
+
+.zb-card.anim-svg-used .zb-card-ring {
+  animation: an-ring-flash 640ms ease-out;
+}
+
+.anim-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: an-pop 420ms cubic-bezier(0.22, 0.9, 0.3, 1.15);
+}
+
+.anim-card-in {
+  transform-origin: center;
+  animation: an-card-in 380ms cubic-bezier(0.22, 0.8, 0.22, 1);
+}
+
+.anim-build-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: an-build-in 420ms cubic-bezier(0.22, 0.9, 0.3, 1.1);
+}
+
+.anim-worker-drop {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: an-worker-drop 420ms cubic-bezier(0.22, 0.9, 0.3, 1.1);
+}
+
+.anim-cell-flash {
+  border-radius: 4px;
+  animation: an-cell-flash 950ms ease-out;
+}
+
+/* 保护点轨圆柱滑动 */
+.ct-piece {
+  transition: transform 540ms cubic-bezier(0.22, 0.8, 0.22, 1);
+}
+
+/* 玩家信息栏回合呼吸 */
+.pm-row.turn {
+  animation: an-turn-pulse 2.6s ease-in-out infinite;
+}
+
+/* 分数条平滑推进 */
+.sc-bar i {
+  transition: width 520ms cubic-bezier(0.22, 0.8, 0.22, 1);
+}
+
+/* ---------- 资源飘字 ---------- */
+
+.an-res {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.an-float {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  z-index: 25;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.16);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  animation: an-float-up 1050ms ease-out forwards;
+}
+
+.an-float.up {
+  color: #167c52;
+}
+
+.an-float.down {
+  color: #c2392b;
+}
+
+.an-float.lg {
+  top: -12px;
+  padding: 8px 28px;
+  font-size: 72px;
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+  animation-name: an-float-up-lg;
+}
+
+/* ---------- 行动播报 ---------- */
+
+.an-toast-host {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  z-index: 90;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.an-toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92vw, 560px);
+  padding: 7px 14px 7px 11px;
+  border: 2px solid var(--who, var(--line));
+  border-radius: 999px;
+  background: rgb(255 253 247 / 0.96);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.16);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: an-toast-in 2500ms cubic-bezier(0.22, 0.8, 0.22, 1) forwards;
+}
+
+.an-toast-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--who, var(--leaf));
+}
+
+.an-toast b {
+  font-weight: 800;
+}
+
+.an-toast-sub {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.an-toast-x {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sun-soft);
+  color: #8f6500;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ---------- 尊重系统“减少动画” ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-bump,
+  .anim-card-used,
+  .zb-card.anim-svg-used .zb-card-ring,
+  .anim-pop,
+  .anim-card-in,
+  .anim-build-in,
+  .anim-worker-drop,
+  .anim-cell-flash,
+  .pm-row.turn,
+  .an-float,
+  .an-toast {
+    animation: none !important;
+  }
+  .ct-piece,
+  .sc-bar i {
+    transition: none !important;
+  }
+}

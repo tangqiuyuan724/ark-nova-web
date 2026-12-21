@@ -3,9 +3,10 @@
 // 建筑贴的是实物图（从 enclosures.jpg 裁，见 buildingArt.ts）；图集里找不到的退回色块加名字。
 import { actionCardImg, variantName } from "../actionArt";
 import { BUILDINGS, zooMap, type ActionType, type PlacedBuilding, type PlayerState, type ZooMapData } from "@ark/engine";
-import { forwardRef, type ReactNode, type SVGProps } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SVGProps } from "react";
 
 import { ACTION_LABEL, buildingLabel } from "../labels";
+import { AnimRes, prefersReducedMotion, useBump, useNewKeys } from "./anim";
 import { UniTile, ZooTile, type Hot } from "./AssocBoard";
 import { CardTokens, Ico } from "./Icon";
 import { CUBE_SPRITE, Sprite, SpriteImg, WORKER_SPRITE } from "./sprites";
@@ -63,10 +64,69 @@ export interface ZooBoardProps {
     svgProps?: SVGProps<SVGSVGElement>;
 }
 
+function SvgStrength({ x, y, n, boost }: { x: number; y: number; n: number; boost: boolean }) {
+    const tick = useBump(n);
+    return (
+        <text
+            key={tick}
+            x={x}
+            y={y}
+            className={`zb-str-n${boost ? " boost" : ""}${tick > 0 ? " anim-bump" : ""}`}
+            style={{ transformBox: "fill-box", transformOrigin: "center" }}
+        >
+            {n}
+        </text>
+    );
+}
+
 export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoard({ p, color, cards = true, title, overlay, cardReady, onCard, cardOn, xMode, tokenHot, cardStrength, cardBoosted, svgProps }, ref) {
     const map = zooMap(p.map);
     // 行动卡下面再留一条写强度（M2-6）
     const height = cards ? ACTION_SLOT_TOP + CARD_SHOW + STR_ROW : MAP_H;
+
+    // 地图上新出现的建筑、特殊饲养区里的动物方块、伙伴园、大学
+    const buildingKeys = p.buildings.map((b) => `${b.type}:${b.hexes.join(",")}`);
+    const freshBuildings = useNewKeys(buildingKeys);
+    const specialCubeKeys = p.buildings
+        .filter((b) => BUILDINGS[b.type].special)
+        .flatMap((b) => {
+            const n = p.animals.reduce((sum, a) => sum + (a.housing === b.type ? a.tokens : 0) + (a.split?.housing === b.type ? a.split.tokens : 0), 0);
+            return b.hexes.slice(0, n).map((h) => `${b.type}-${h}`);
+        });
+    const freshCubes = useNewKeys(specialCubeKeys);
+    const freshZoos = useNewKeys(p.partnerZoos);
+    const freshUnis = useNewKeys(p.universities);
+
+    // 行动卡归位（SVG 用户坐标系水平滑动 + 1 号位金框闪烁）
+    const slotRefs = useRef(new Map<ActionType, SVGGElement>());
+    const prevOrder = useRef<ActionType[] | null>(null);
+    const [usedCard, setUsedCard] = useState<ActionType | null>(null);
+    const orderKey = p.actionSlots.map((c) => c.type).join(",");
+    useLayoutEffect(() => {
+        const cur = p.actionSlots.map((c) => c.type);
+        if (prevOrder.current !== null && prevOrder.current.join(",") !== orderKey && !prefersReducedMotion()) {
+            const old = prevOrder.current;
+            cur.forEach((type, newIdx) => {
+                const oldIdx = old.indexOf(type);
+                if (oldIdx < 0 || oldIdx === newIdx) return;
+                const el = slotRefs.current.get(type);
+                const dx = ACTION_SLOT_X[oldIdx] - ACTION_SLOT_X[newIdx];
+                el?.animate?.(
+                    [{ transform: `translateX(${dx}px)` }, { transform: "translateX(0px)" }],
+                    { duration: 500, easing: "cubic-bezier(0.22, 0.8, 0.22, 1)" },
+                );
+            });
+            if (cur[0] && cur[0] !== old[0]) setUsedCard(cur[0]);
+        }
+        prevOrder.current = cur;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [orderKey]);
+    useEffect(() => {
+        if (!usedCard) return;
+        const t = window.setTimeout(() => setUsedCard(null), 680);
+        return () => window.clearTimeout(t);
+    }, [usedCard]);
+
     return (
         <svg
             ref={ref}
@@ -80,7 +140,9 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
             <image href={`/img/maps/${map.image}.jpg`} width={MAP_W} height={MAP_H} />
 
             {p.buildings.map((b, i) => (
-                <Building key={i} id={`zb-${p.seat}-${i}`} b={b} map={map} />
+                <g key={buildingKeys[i]} className={freshBuildings.has(buildingKeys[i]) ? "anim-build-in" : undefined}>
+                    <Building id={`zb-${p.seat}-${i}`} b={b} map={map} />
+                </g>
             ))}
 
             {/* 特殊饲养区里住的动物：照实物，每占一格放一个自己颜色的方块（动物多大就放几个，M2-6） */}
@@ -91,8 +153,11 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                     const n = p.animals.reduce((sum, a) => sum + (a.housing === b.type ? a.tokens : 0) + (a.split?.housing === b.type ? a.split.tokens : 0), 0);
                     return b.hexes.slice(0, n).map((h) => {
                         const c = hexCenter(map, h);
+                        const ck = `${b.type}-${h}`;
                         return (
-                            <Sprite key={`${b.type}-${h}`} sheet={CUBE_SPRITE} index={p.seat} x={c.x - 55} y={c.y - 55} size={110} title={`${buildingLabel(b.type)}里的动物`} />
+                            <g key={ck} className={freshCubes.has(ck) ? "anim-pop" : undefined}>
+                                <Sprite sheet={CUBE_SPRITE} index={p.seat} x={c.x - 55} y={c.y - 55} size={110} title={`${buildingLabel(b.type)}里的动物`} />
+                            </g>
                         );
                     });
                 })}
@@ -135,22 +200,30 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
 
             {/* 拿到的伙伴动物园、大学：放在地图右边那两栏，从最下面那格往上放（M2-6） */}
             {p.partnerZoos.map((c, i) => (
-                <ZooTile key={`${c}-${i}`} c={c} x={PARTNER_ZOO_X} y={PARTNER_ZOO_Y[i]} w={370} />
+                <g key={`${c}-${i}`} className={freshZoos.has(c) ? "anim-pop" : undefined}>
+                    <ZooTile c={c} x={PARTNER_ZOO_X} y={PARTNER_ZOO_Y[i]} w={370} />
+                </g>
             ))}
             {p.universities.map((u, i) => (
-                <UniTile key={`${u}-${i}`} u={u} x={UNIVERSITY_X} y={UNIVERSITY_Y[i]} w={372} h={262} roofK={0.27} />
+                <g key={`${u}-${i}`} className={freshUnis.has(u) ? "anim-pop" : undefined}>
+                    <UniTile u={u} x={UNIVERSITY_X} y={UNIVERSITY_Y[i]} w={372} h={262} roofK={0.27} />
+                </g>
             ))}
 
             {/* 右上角笔记本：手边的东西 */}
             {/* 右上角笔记本：钱、X 标记、工人，数字压在图标上（M2-6） */}
             <foreignObject x={3270} y={270} width={600} height={570} className="zb-note">
                 <div className="zb-note-box">
-                    <Ico name="money" size={185} n={p.money} title="钱" />
-                    <Ico name="xtoken" size={175} n={p.xTokens} title="X 标记（最多 5 个）" />
-                    <span className="zb-note-worker" title={`能用的工人 ${p.workers.active}`}>
-                        <SpriteImg sheet={WORKER_SPRITE} index={p.seat} size={210} />
-                        <b>{p.workers.active}</b>
-                    </span>
+                    <AnimRes value={p.money} large>{(n) => <Ico name="money" size={185} n={n} title="钱" />}</AnimRes>
+                    <AnimRes value={p.xTokens} large>{(n) => <Ico name="xtoken" size={175} n={n} title="X 标记（最多 5 个）" />}</AnimRes>
+                    <AnimRes value={p.workers.active} large>
+                        {(n) => (
+                            <span className="zb-note-worker" title={`能用的工人 ${p.workers.active}`}>
+                                <SpriteImg sheet={WORKER_SPRITE} index={p.seat} size={210} />
+                                <b>{n}</b>
+                            </span>
+                        )}
+                    </AnimRes>
                 </div>
             </foreignObject>
 
@@ -163,7 +236,11 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                     return (
                         <g
                             key={c.type}
-                            className={`zb-card${ready ? " ready" : ""}${ready && xMode ? " x" : ""}${cardOn === c.type ? " on" : ""}`}
+                            ref={(el) => {
+                                if (el) slotRefs.current.set(c.type, el);
+                                else slotRefs.current.delete(c.type);
+                            }}
+                            className={`zb-card${ready ? " ready" : ""}${ready && xMode ? " x" : ""}${cardOn === c.type ? " on" : ""}${usedCard === c.type ? " anim-svg-used" : ""}`}
                             onClick={ready ? () => onCard?.(c.type) : undefined}
                             role={ready ? "button" : undefined}
                             tabIndex={ready ? 0 : undefined}
@@ -186,9 +263,7 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
                             <rect x={x} y={ACTION_SLOT_TOP} width={CARD_W} height={CARD_SHOW} rx={40} className="zb-card-ring" />
                             {/* 强度写在卡的正下方，加减 X 标记跟着变（M2-6） */}
                             <circle cx={x + CARD_W / 2} cy={ACTION_SLOT_TOP + CARD_SHOW + STR_ROW / 2} r={STR_ROW * 0.42} className={`zb-str${boost ? " boost" : ""}`} />
-                            <text x={x + CARD_W / 2} y={ACTION_SLOT_TOP + CARD_SHOW + STR_ROW / 2 + 4} className={`zb-str-n${boost ? " boost" : ""}`}>
-                                {n}
-                            </text>
+                            <SvgStrength x={x + CARD_W / 2} y={ACTION_SLOT_TOP + CARD_SHOW + STR_ROW / 2 + 4} n={n} boost={boost} />
                             {/* 毒液、缠绕标记（M4-5）、乘数标记（12-18 10:51 换成蓝色 x2 圆片）：画在卡的右上角 */}
                             {(c.venom || c.constriction || c.multipliers) && (
                                 <foreignObject x={x + CARD_W - 330} y={ACTION_SLOT_TOP + 30} width={300} height={150} className="zb-tokens">

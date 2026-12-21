@@ -7,6 +7,7 @@ import { variantName } from "../actionArt";
 import { ACTION_LABEL, tagLabel } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
+import { AnimRes, useBump, useFlipRow } from "./anim";
 import { ACTION_ICON, CardTokens, Ico, TagBadge, VariantBadge } from "./Icon";
 import type { CardPick } from "./picks";
 import { SpriteImg, WORKER_SPRITE } from "./sprites";
@@ -118,70 +119,116 @@ export function ZooIcons({ p }: { p: PlayerState }) {
  *   动物园里的图标：每种几个（没有的淡掉）
  */
 /** order：从上到下的座位，自己的永远在第一个（12-18 00:40），后面按行动顺序；没给就按行动顺序 */
+function MiniStrength({ n }: { n: number }) {
+    const tick = useBump(n);
+    return (
+        <b key={tick} className={`lp-num${tick > 0 ? " anim-bump" : ""}`}>
+            {n}
+        </b>
+    );
+}
+
+function PlayerMiniRow({
+    p,
+    name,
+    on,
+    turn,
+    onPick,
+}: {
+    p: PlayerState;
+    name: string;
+    on: boolean;
+    turn: boolean;
+    onPick?: (s: Seat) => void;
+}) {
+    const seat = p.seat;
+    const income = appealIncome(p.appeal) + kioskIncome(p) + mapIncome(p);
+    const score = scoreOf(p);
+    const flip = useFlipRow<HTMLSpanElement>(p.actionSlots.map((c) => c.type));
+    return (
+        <li>
+            <button
+                className={`pm-row${on ? " on" : ""}${turn ? " turn" : ""}`}
+                style={{ "--who": playerColor(seat) } as React.CSSProperties}
+                onClick={() => onPick?.(seat)}
+                aria-pressed={on}
+                title={`看${name}的动物园`}
+            >
+                <span className="pm-name">
+                    {name}
+                    <AnimRes value={score}>
+                        {(n) => (
+                            <b className="pm-score lp-num" title="分数">
+                                {n}
+                            </b>
+                        )}
+                    </AnimRes>
+                </span>
+                <span className="pm-res">
+                    <AnimRes value={p.money}>{(n) => <Ico name="money" size={24} n={n} title="钱" />}</AnimRes>
+                    <AnimRes value={income}>
+                        {(n) => (
+                            <span className="pm-inc" title={`休息时的收入：吸引力 ${appealIncome(p.appeal)} + 贩售亭 ${kioskIncome(p)}${mapIncome(p) > 0 ? ` + 地图 ${mapIncome(p)}` : ""}`}>
+                                <Ico name="income" size={16} />
+                                <b className="lp-num">+{n}</b>
+                            </span>
+                        )}
+                    </AnimRes>
+                    <AnimRes value={p.appeal}>{(n) => <Ico name="appeal" size={26} n={n} title="吸引力" />}</AnimRes>
+                    <AnimRes value={p.conservation}>{(n) => <Ico name="conservation" size={26} n={n} title="保护点" />}</AnimRes>
+                    <AnimRes value={p.reputation}>{(n) => <Ico name="reputation" size={24} n={n} title="声望" />}</AnimRes>
+                    <AnimRes value={p.xTokens}>{(n) => <Ico name="xtoken" size={22} n={n} title="X 标记" />}</AnimRes>
+                    <AnimRes value={p.hand.length}>
+                        {(n) => (
+                            <span className={`hd-count${p.hand.length > handLimit(p) ? " over" : ""}`} title={`手牌 ${p.hand.length}，上限 ${handLimit(p)}`}>
+                                <Ico name="hand" size={24} n={n} />
+                                <small>/{handLimit(p)}</small>
+                            </span>
+                        )}
+                    </AnimRes>
+                    <AnimRes value={p.workers.active}>
+                        {(n) => (
+                            <span className="pm-workers" title={`能用的工人 ${p.workers.active}`}>
+                                <SpriteImg sheet={WORKER_SPRITE} index={seat} size={26} />
+                                <b>{n}</b>
+                            </span>
+                        )}
+                    </AnimRes>
+                </span>
+                {/* 行动卡的顺序：位置就是强度 1~5，II 面紫色底（12-17 18:07） */}
+                <span className="pm-acts" aria-label="行动卡顺序">
+                    {p.actionSlots.map((c, i) => (
+                        <span
+                            key={c.type}
+                            ref={flip.setRef(c.type)}
+                            className={`pm-act${c.upgraded ? " up" : ""}${flip.usedKey === c.type ? " anim-card-used" : ""}`}
+                            title={`强度 ${i + 1}：${variantName(c.type, c.variant) ?? ACTION_LABEL[c.type]} ${c.upgraded ? "II" : "I"}`}
+                        >
+                            <Ico name={ACTION_ICON[c.type]} size={20} />
+                            <VariantBadge type={c.type} variant={c.variant} upgraded={c.upgraded} size={18} />
+                            <MiniStrength n={i + 1} />
+                            <CardTokens c={c} size={14} />
+                        </span>
+                    ))}
+                </span>
+                {TAG_ROWS.map((row, r) => (
+                    <span key={r} className="pm-tags">
+                        {row.map((t) => (
+                            <TagBadge key={t} tag={t} n={iconCount(p, t)} size={22} title={`${tagLabel(t)}：${iconCount(p, t)}`} />
+                        ))}
+                    </span>
+                ))}
+            </button>
+        </li>
+    );
+}
+
 export function PlayerMini({ view, names, focus, onPick, order }: { view: GameState; names: Names; focus: Seat; onPick?: (s: Seat) => void; order?: readonly Seat[] }) {
     return (
         <ol className="pm">
-            {(order ?? view.turnOrder).map((seat) => {
-                const p = view.players[seat];
-                const on = seat === focus;
-                const turn = view.turn === seat;
-                const income = appealIncome(p.appeal) + kioskIncome(p) + mapIncome(p);
-                return (
-                    <li key={seat}>
-                        <button
-                            className={`pm-row${on ? " on" : ""}${turn ? " turn" : ""}`}
-                            style={{ "--who": playerColor(seat) } as React.CSSProperties}
-                            onClick={() => onPick?.(seat)}
-                            aria-pressed={on}
-                            title={`看${names[seat]}的动物园`}
-                        >
-                            <span className="pm-name">
-                                {names[seat]}
-                                <b className="pm-score lp-num" title="分数">
-                                    {scoreOf(p)}
-                                </b>
-                            </span>
-                            <span className="pm-res">
-                                <Ico name="money" size={24} n={p.money} title="钱" />
-                                <span className="pm-inc" title={`休息时的收入：吸引力 ${appealIncome(p.appeal)} + 贩售亭 ${kioskIncome(p)}${mapIncome(p) > 0 ? ` + 地图 ${mapIncome(p)}` : ""}`}>
-                                    <Ico name="income" size={16} />
-                                    <b className="lp-num">+{income}</b>
-                                </span>
-                                <Ico name="appeal" size={26} n={p.appeal} title="吸引力" />
-                                <Ico name="conservation" size={26} n={p.conservation} title="保护点" />
-                                <Ico name="reputation" size={24} n={p.reputation} title="声望" />
-                                <Ico name="xtoken" size={22} n={p.xTokens} title="X 标记" />
-                                <span className={`hd-count${p.hand.length > handLimit(p) ? " over" : ""}`} title={`手牌 ${p.hand.length}，上限 ${handLimit(p)}`}>
-                                    <Ico name="hand" size={24} n={p.hand.length} />
-                                    <small>/{handLimit(p)}</small>
-                                </span>
-                                <span className="pm-workers" title={`能用的工人 ${p.workers.active}`}>
-                                    <SpriteImg sheet={WORKER_SPRITE} index={seat} size={26} />
-                                    <b>{p.workers.active}</b>
-                                </span>
-                            </span>
-                            {/* 行动卡的顺序：位置就是强度 1~5，II 面紫色底（12-17 18:07） */}
-                            <span className="pm-acts" aria-label="行动卡顺序">
-                                {p.actionSlots.map((c, i) => (
-                                    <span key={c.type} className={`pm-act${c.upgraded ? " up" : ""}`} title={`强度 ${i + 1}：${variantName(c.type, c.variant) ?? ACTION_LABEL[c.type]} ${c.upgraded ? "II" : "I"}`}>
-                                        <Ico name={ACTION_ICON[c.type]} size={20} />
-                                        <VariantBadge type={c.type} variant={c.variant} upgraded={c.upgraded} size={18} />
-                                        <b className="lp-num">{i + 1}</b>
-                                        <CardTokens c={c} size={14} />
-                                    </span>
-                                ))}
-                            </span>
-                            {TAG_ROWS.map((row, r) => (
-                                <span key={r} className="pm-tags">
-                                    {row.map((t) => (
-                                        <TagBadge key={t} tag={t} n={iconCount(p, t)} size={22} title={`${tagLabel(t)}：${iconCount(p, t)}`} />
-                                    ))}
-                                </span>
-                            ))}
-                        </button>
-                    </li>
-                );
-            })}
+            {(order ?? view.turnOrder).map((seat) => (
+                <PlayerMiniRow key={seat} p={view.players[seat]} name={names[seat]} on={seat === focus} turn={view.turn === seat} onPick={onPick} />
+            ))}
         </ol>
     );
 }

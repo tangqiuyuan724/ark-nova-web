@@ -9,6 +9,7 @@ import { BREAK_TRACK_LENGTH, REPUTATION_BONUSES, type BonusTile, type GameState,
 import type { Names } from "../describe";
 import { BONUS_TILE_IMG, BONUS_TILE_LABEL, MAP_BONUS_LABEL } from "../labels";
 import type { Hot } from "./AssocBoard";
+import { useNewKeys } from "./anim";
 import { Ico, type IconName } from "./Icon";
 import { CUBE_SPRITE, CYLINDER_SPRITE, Sprite, SpriteImg } from "./sprites";
 
@@ -28,13 +29,18 @@ const REP_BONUS_ICON: Record<string, IconName> = {
 
 /** 展示区第 slot 格上面那一段 */
 export function RepSegment({ view, slot, names }: { view: GameState; slot: number; names: Names }) {
+    const cubeKeys = REPUTATION_SEGMENTS[slot].flatMap((r) =>
+        view.turnOrder.filter((s) => view.players[s].reputation === r).map((s) => `${r}:${s}`),
+    );
+    const freshCubes = useNewKeys(cubeKeys);
     return (
         <div className="rt-seg">
             {REPUTATION_SEGMENTS[slot].map((r) => {
                 const who = view.turnOrder.filter((s) => view.players[s].reputation === r);
                 const bonus = REPUTATION_BONUSES[r];
+                const flashed = who.some((s) => freshCubes.has(`${r}:${s}`));
                 return (
-                    <div key={r} className={`rt-cell${r >= 10 ? " hi" : ""}`} title={bonus ? `声望 ${r}：${MAP_BONUS_LABEL[bonus]}` : `声望 ${r}`}>
+                    <div key={r} className={`rt-cell${r >= 10 ? " hi" : ""}${flashed ? " anim-cell-flash" : ""}`} title={bonus ? `声望 ${r}：${MAP_BONUS_LABEL[bonus]}` : `声望 ${r}`}>
                         {/* 左边一列：数字，下面是奖励；右边：在这一格的人的方块（M2-6） */}
                         <span className="rt-left">
                             <span className="rt-n lp-num">{r}</span>
@@ -46,7 +52,9 @@ export function RepSegment({ view, slot, names }: { view: GameState; slot: numbe
                         </span>
                         <span className="rt-cubes">
                             {who.map((s) => (
-                                <SpriteImg key={s} sheet={CUBE_SPRITE} index={s} size={13} title={`${names[s]}：声望 ${r}`} />
+                                <span key={s} className={freshCubes.has(`${r}:${s}`) ? "anim-pop" : undefined} style={{ display: "inline-flex" }}>
+                                    <SpriteImg sheet={CUBE_SPRITE} index={s} size={13} title={`${names[s]}：声望 ${r}`} />
+                                </span>
                             ))}
                         </span>
                     </div>
@@ -71,7 +79,7 @@ export interface ConservationHot {
 }
 
 export function ConservationTrack({ view, names, hot }: { view: GameState; names: Names; hot?: ConservationHot }) {
-    // 同一格的几个人左右错开
+    // 同一格的几个人左右错开；每个玩家用固定 key 渲染，保护点变化时圆柱平滑滑动
     const byCell = new Map<number, Seat[]>();
     for (const s of view.turnOrder) {
         const c = Math.min(view.players[s].conservation, 10);
@@ -89,22 +97,24 @@ export function ConservationTrack({ view, names, hot }: { view: GameState; names
                     {hot?.money?.(space) && <HotRing x={cellX(space)} y={CH * 0.79} r={62} hot={hot.money(space)!} label="拿 5 元" />}
                 </g>
             ))}
-            {[...byCell.entries()].map(([c, seats]) =>
-                seats.map((s, k) => {
-                    const x = cellX(c) + (k - (seats.length - 1) / 2) * size * 0.75 - size / 2;
-                    const cp = view.players[s].conservation;
-                    return (
-                        <g key={s}>
-                            <Sprite sheet={CYLINDER_SPRITE} index={s} x={x} y={CH * 0.2 - size / 2} size={size} title={`${names[s]}：保护点 ${cp}`} />
-                            {cp > 10 && (
-                                <text className="ct-over" x={x + size / 2} y={CH * 0.2 + 12}>
-                                    {cp}
-                                </text>
-                            )}
-                        </g>
-                    );
-                }),
-            )}
+            {view.turnOrder.map((s) => {
+                const cp = view.players[s].conservation;
+                const c = Math.min(cp, 10);
+                const seats = byCell.get(c) ?? [s];
+                const k = seats.indexOf(s);
+                const x = cellX(c) + (k - (seats.length - 1) / 2) * size * 0.75 - size / 2;
+                const y = CH * 0.2 - size / 2;
+                return (
+                    <g key={s} className="ct-piece" style={{ transform: `translate(${x}px, ${y}px)` }}>
+                        <Sprite sheet={CYLINDER_SPRITE} index={s} x={0} y={0} size={size} title={`${names[s]}：保护点 ${cp}`} />
+                        {cp > 10 && (
+                            <text className="ct-over" x={size / 2} y={size / 2 + 12}>
+                                {cp}
+                            </text>
+                        )}
+                    </g>
+                );
+            })}
         </svg>
     );
 }

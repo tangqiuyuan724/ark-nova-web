@@ -22,12 +22,14 @@ import { TABLE_DECISIONS } from "./table/actMode";
 import { ToolWindow } from "./table/ActPanel";
 import { BaseProjectWindow } from "./table/BaseProjectWindow";
 import { ConfirmDraw } from "./table/confirm";
+import { ActionToast } from "./table/ActionToast";
 import { useDockActions } from "./table/DockActions";
 import { HandDock } from "./table/HandDock";
 import { useKeepDock } from "./table/keepDock";
 import { usePicks } from "./table/picks";
 import { ZooTable } from "./table/ZooTable";
 import "./table/table.css";
+import "./table/anim.css";
 
 export function GameScreen() {
     const start = useLocalGame((s) => s.start)!;
@@ -96,6 +98,7 @@ export function GameScreen() {
 
     return (
         <>
+            <ActionToast names={names} />
             {notice && (
                 <div className={`lp-notice lp-notice-${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>
                     <span>{notice.text}</span>

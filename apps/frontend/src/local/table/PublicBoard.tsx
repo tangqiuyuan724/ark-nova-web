@@ -11,6 +11,7 @@ import { playerColor } from "../colors";
 import type { Names } from "../describe";
 import { useLocalGame } from "../localGame";
 import { CardThumb } from "../TablePanels";
+import { useNewKeys } from "./anim";
 import { AssocBoard } from "./AssocBoard";
 import { useBoardHot } from "./boardHot";
 import { Ico } from "./Icon";
@@ -54,6 +55,10 @@ export function PublicBoard({
     const donors = useMemo(() => steps.flatMap((st) => st.events.flatMap((e) => (e.type === "donated" ? [e.seat] : []))), [steps]);
     const b = view.board;
     const range = reputationRange(view, seat);
+    const displayKeys = b.display.map((c, i) => (c && c !== HIDDEN ? `${i}:${c}` : ""));
+    const freshDisplay = useNewKeys(displayKeys.filter(Boolean));
+    const markKeys = (b.marks ?? []).map((mk) => `${mk.card}:${mk.seat}`);
+    const freshMarks = useNewKeys(markKeys);
 
     // 牌的缩放：展示区 6 格平分左板的宽；项目 3 张（加一个盾牌）平分右板的宽
     const [leftRef, lw] = useWidth<HTMLDivElement>();
@@ -74,9 +79,22 @@ export function PublicBoard({
                             {/* 标示（海洋世界，M7-2）：牌上放着谁的标记 */}
                             {b.marks
                                 ?.filter((mk) => mk.card === c)
-                                .map((mk) => <span key={mk.seat} className="pbx-mark" style={{ background: playerColor(mk.seat) }} title={`${names[mk.seat]}标示了这张`} />)}
+                                .map((mk) => (
+                                    <span
+                                        key={mk.seat}
+                                        className={`pbx-mark${freshMarks.has(`${mk.card}:${mk.seat}`) ? " anim-pop" : ""}`}
+                                        style={{ background: playerColor(mk.seat) }}
+                                        title={`${names[mk.seat]}标示了这张`}
+                                    />
+                                ))}
                             {/* 开局大家留牌的时候展示区还没翻开（视图里是背面）：先什么都不放，留完牌翻开了再显示 */}
-                            {c === null ? <div className="lp-card-empty pbx-empty">空</div> : c === HIDDEN ? null : <CardThumb id={c} pick={displayPick(i)} />}
+                            {c === null ? (
+                                <div className="lp-card-empty pbx-empty">空</div>
+                            ) : c === HIDDEN ? null : (
+                                <div key={c} className={freshDisplay.has(`${i}:${c}`) ? "anim-card-in" : undefined}>
+                                    <CardThumb id={c} pick={displayPick(i)} />
+                                </div>
+                            )}
                             <RepSegment view={view} slot={i} names={names} />
                         </div>
                     ))}
@@ -109,18 +127,27 @@ function ProjectRow({
 }) {
     // 打出来的项目：至少留 2 个空位（实物板上就是两格）
     const empty = kind === "played" ? Math.max(0, 2 - projects.length) : 0;
+    const freshProjects = useNewKeys(projects.map((p) => p.card));
+    const tokenKeys = projects.flatMap((p) => p.tokens.map((t, i) => (t !== null && t !== "blocked" ? `${p.card}:${i}:${t}` : "")).filter(Boolean));
+    const freshTokens = useNewKeys(tokenKeys);
     return (
         <div className={`pj-row ${kind}`} aria-label={kind === "played" ? "打出的保护项目" : "基础保护项目"}>
             <span className="pj-shield" title={kind === "played" ? "打出的保护项目" : "基础保护项目"}>
                 <Ico name="conservation" size={34} />
             </span>
             {projects.map((p) => (
-                <figure key={p.card} className="pj-tile pj-compact">
+                <figure key={p.card} className={`pj-tile pj-compact${freshProjects.has(p.card) ? " anim-card-in" : ""}`}>
                     <CardThumb id={p.card} pick={hot(p.card)} />
                     <ol className="pj-tokens" aria-label="三档">
                         {p.tokens.map((t, i) => (
                             <li key={i} title={t === null ? `第 ${i + 1} 档空着` : t === "blocked" ? "2 人局挡住了" : `${names[t]}支持了第 ${i + 1} 档`}>
-                                {t === null ? null : t === "blocked" ? <span className="pj-blocked" /> : <SpriteImg sheet={CUBE_SPRITE} index={t} size={22} />}
+                                {t === null ? null : t === "blocked" ? (
+                                    <span className="pj-blocked" />
+                                ) : (
+                                    <span className={freshTokens.has(`${p.card}:${i}:${t}`) ? "anim-pop" : undefined} style={{ display: "inline-flex" }}>
+                                        <SpriteImg sheet={CUBE_SPRITE} index={t} size={22} />
+                                    </span>
+                                )}
                             </li>
                         ))}
                     </ol>

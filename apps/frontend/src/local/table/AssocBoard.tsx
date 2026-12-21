@@ -8,6 +8,7 @@ import { CONTINENT_TAGS, DONATION_COSTS, isMarineUniversity, MARINE_UNIVERSITY_T
 
 import type { Names } from "../describe";
 import { CONTINENT_LABEL, UNIVERSITY_LABEL } from "../labels";
+import { useNewKeys } from "./anim";
 import { Ico, TAG_BADGE } from "./Icon";
 import { CUBE_SPRITE, Sprite, WORKER_SPRITE } from "./sprites";
 
@@ -98,19 +99,26 @@ export function AssocBoard({ view, names, hot, donors }: { view: GameState; name
     const marine = view.options.marine === true;
     // 泛用大学还在板上（6 种新大学还能挑哪几种）
     const generic = b.universities.some(isMarineUniversity);
+    const donateCount = Math.min(b.donations, DONATION_COSTS[n as 2 | 3 | 4].length);
+    const freshDonations = useNewKeys(Array.from({ length: donateCount }, (_, i) => `d:${i}`));
+    const freshZoos = useNewKeys(b.partnerZoos);
+    const freshUnis = useNewKeys(b.universities);
 
     return (
         <svg className="ab" viewBox={`0 0 ${W + (marine ? MARINE_COL_W : 0)} ${H}`} role="img" aria-label="协会板">
             <image href="/img/association-board.jpg" width={W} height={H} />
 
             {/* 捐赠：捐过的盖上，下一次的描黄边 */}
-            {Array.from({ length: Math.min(b.donations, DONATION_COSTS[n as 2 | 3 | 4].length) }, (_, i) => {
+            {Array.from({ length: donateCount }, (_, i) => {
                 const [x, y] = donationCell(n, i);
                 const who = donors?.[i];
+                const pop = freshDonations.has(`d:${i}`) ? "anim-pop" : undefined;
                 return who !== undefined ? (
-                    <Sprite key={i} sheet={CUBE_SPRITE} index={who} x={x - 34 * S} y={y - 34 * S} size={68 * S} title={`${names[who]}捐的`} />
+                    <g key={i} className={pop}>
+                        <Sprite sheet={CUBE_SPRITE} index={who} x={x - 34 * S} y={y - 34 * S} size={68 * S} title={`${names[who]}捐的`} />
+                    </g>
                 ) : (
-                    <circle key={i} className="ab-donated" cx={x} cy={y} r={30 * S} />
+                    <circle key={i} className={`ab-donated${pop ? ` ${pop}` : ""}`} cx={x} cy={y} r={30 * S} />
                 );
             })}
             {b.donations >= DONATION_COSTS[n as 2 | 3 | 4].length && (
@@ -126,7 +134,11 @@ export function AssocBoard({ view, names, hot, donors }: { view: GameState; name
                 const here = b.partnerZoos.includes(c);
                 return (
                     <g key={c}>
-                        {here && <ZooTile c={c} x={x} y={y} />}
+                        {here && (
+                            <g className={freshZoos.has(c) ? "anim-pop" : undefined}>
+                                <ZooTile c={c} x={x} y={y} />
+                            </g>
+                        )}
                         <HotShape shape="zoo" x={x} y={y} hot={hot?.zoo?.(c)} label={`伙伴动物园：${CONTINENT_LABEL[c]}`} />
                     </g>
                 );
@@ -149,7 +161,11 @@ export function AssocBoard({ view, names, hot, donors }: { view: GameState; name
                 const here = b.universities.includes(u);
                 return (
                     <g key={u}>
-                        {here && <UniTile u={u} x={x} y={y} />}
+                        {here && (
+                            <g className={freshUnis.has(u) ? "anim-pop" : undefined}>
+                                <UniTile u={u} x={x} y={y} />
+                            </g>
+                        )}
                         <HotShape shape="uni" x={x} y={y} hot={hot?.uni?.(u)} label={UNIVERSITY_LABEL[u]} />
                     </g>
                 );
@@ -268,6 +284,8 @@ function HotShape({ shape, x, y, hot, label, w: uw, h: uh }: { shape: "zoo" | "u
 function Workers({ view, task, names }: { view: GameState; task: AssociationTaskType; names: Names }) {
     const box = WORKER_BOX[task];
     const list: Seat[] = view.turnOrder.flatMap((s) => Array<Seat>(view.players[s].workersOnTask[task]).fill(s));
+    const keys = list.map((s, i) => `${s}:${i}`);
+    const fresh = useNewKeys(keys);
     if (list.length === 0) return null;
     const size = Math.min(box.h * 0.9, 150);
     const step = Math.min(size * 0.9, (box.w - size) / Math.max(1, list.length - 1));
@@ -275,7 +293,9 @@ function Workers({ view, task, names }: { view: GameState; task: AssociationTask
     return (
         <g aria-label={`${list.map((s) => names[s]).join("、")}的工人`}>
             {list.map((s, i) => (
-                <Sprite key={i} sheet={WORKER_SPRITE} index={s} x={x0 + i * step} y={box.y + box.h - size} size={size} title={`${names[s]}的工人`} />
+                <g key={keys[i]} className={fresh.has(keys[i]) ? "anim-worker-drop" : undefined}>
+                    <Sprite sheet={WORKER_SPRITE} index={s} x={x0 + i * step} y={box.y + box.h - size} size={size} title={`${names[s]}的工人`} />
+                </g>
             ))}
         </g>
     );

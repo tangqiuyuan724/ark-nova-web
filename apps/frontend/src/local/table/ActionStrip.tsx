@@ -10,14 +10,26 @@ import { send } from "../localGame";
 
 const TASK_SHORT: Record<AssociationTaskType, string> = { reputation: "声望", partnerZoo: "伙伴动物园", university: "大学", project: "保护项目" };
 import { toggleHarbor, useHarbor } from "./actMode";
+import { useBump, useFlipRow } from "./anim";
 import { useCardControls } from "./cardControls";
 import { ACTION_ICON, CardTokens, Ico, VariantBadge } from "./Icon";
+
+function StripStrength({ value, boosted }: { value: number; boosted: boolean }) {
+    const tick = useBump(value);
+    return (
+        <b key={tick} className={`lp-num${boosted ? " as-boost" : ""}${tick > 0 ? " anim-bump" : ""}`}>
+            {value}
+        </b>
+    );
+}
 
 /** 操作的人的五张行动卡、X 标记、X 标记行动、工具箱 */
 /** extra：跟在工具箱右边的（撤销，12-17 13:36） */
 export function ActionStrip({ state, actor, extra }: { state: GameState; actor: Seat | null; extra?: ReactNode }) {
     const c = useCardControls(state, actor, actor);
     const harborOn = useHarbor((s) => s.seat) === actor;
+    const slotOrder = actor !== null && state.phase === "actions" ? state.players[actor].actionSlots.map((s) => s.type) : [];
+    const flip = useFlipRow<HTMLButtonElement>(slotOrder);
     if (c === null || actor === null || state.phase !== "actions") return null;
     const p = state.players[actor];
     const slots = p.actionSlots;
@@ -29,10 +41,12 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
             {slots.map((s) => {
                 const t: ActionType = s.type;
                 const ready = c.ready(t);
+                const used = flip.usedKey === t;
                 return (
                     <button
                         key={t}
-                        className={`as-card${s.upgraded ? " up" : ""}${ready ? " ready" : ""}${ready && c.xMode ? " x" : ""}${c.on === t ? " on" : ""}`}
+                        ref={flip.setRef(t)}
+                        className={`as-card${s.upgraded ? " up" : ""}${ready ? " ready" : ""}${ready && c.xMode ? " x" : ""}${c.on === t ? " on" : ""}${used ? " anim-card-used" : ""}`}
                         disabled={!ready}
                         onClick={() => c.click(t)}
                         title={`${variantName(t, s.variant) ?? ACTION_LABEL[t]}${s.upgraded ? " II" : " I"}，强度 ${c.strength(t)}`}
@@ -40,7 +54,7 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                     >
                         <Ico name={ACTION_ICON[t]} size={24} />
                         <VariantBadge type={t} variant={s.variant} upgraded={s.upgraded} size={22} />
-                        <b className={`lp-num${c.boosted(t) ? " as-boost" : ""}`}>{c.strength(t)}</b>
+                        <StripStrength value={c.strength(t)} boosted={c.boosted(t)} />
                         <CardTokens c={s} />
                     </button>
                 );
