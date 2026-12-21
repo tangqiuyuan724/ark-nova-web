@@ -137,7 +137,7 @@ export function GameScreen() {
                                     <h2 className="lp-h">
                                         <span style={{ color: playerColor(s) }}>{names[s]}</span>的动物园
                                     </h2>
-                                    <ZooIcons p={view.players[s]} />
+                                    <ZooIcons p={view.players[s]} marine={view.options.marine === true} />
                                 </div>
                                 <ZooTable state={state} view={view} seat={s} actor={actor} color={playerColor(s)} />
                             </div>

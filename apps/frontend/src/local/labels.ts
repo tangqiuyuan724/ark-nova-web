@@ -102,6 +102,7 @@ export function tagLabel(tag: Tag): string {
         reptile: "爬行动物",
         rock: "岩石",
         science: "科研",
+        seaAnimal: "海洋动物",
         water: "水",
     };
     return special[tag] ?? CONTINENT_LABEL[tag as ContinentTag] ?? tag;

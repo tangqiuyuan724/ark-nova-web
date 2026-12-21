@@ -92,20 +92,23 @@ function endScoreOf(p: PlayerState, id: string, state?: GameState): { n: number;
     return SPONSOR_END_APPEAL.includes(id) ? { n: it.appeal, icon: "appeal" } : { n: it.conservation, icon: "conservation" };
 }
 
-/** 动物园里的图标：大洲、动物类别、科研、岩石、水（两行） */
-const TAG_ROWS: readonly (readonly Tag[])[] = [
+/** 动物园里的图标：大洲、动物类别、科研、岩石、水（两行；海洋扩时多一个海洋动物） */
+const tagRowsOf = (marine: boolean): readonly (readonly Tag[])[] => [
     ["africa", "americas", "asia", "australia", "europe", "science", "rock", "water"],
-    ["bird", "predator", "reptile", "herbivore", "primate", "pet", "bear"],
+    marine ? ["bird", "predator", "reptile", "herbivore", "primate", "pet", "bear", "seaAnimal"] : ["bird", "predator", "reptile", "herbivore", "primate", "pet", "bear"],
 ];
 
-/** 动物园标题那一行右边的图标顺序：大洲、动物、科研、岩石和水（12-18 11:28） */
-const ZOO_ICON_ORDER: readonly Tag[] = ["africa", "americas", "asia", "australia", "europe", "bird", "predator", "reptile", "herbivore", "primate", "pet", "bear", "science", "rock", "water"];
+/** 动物园标题那一行右边的图标顺序：大洲、动物、科研、岩石和水（12-18 11:28；海洋扩时多一个海洋动物） */
+const zooIconOrderOf = (marine: boolean): readonly Tag[] =>
+    marine
+        ? ["africa", "americas", "asia", "australia", "europe", "bird", "predator", "reptile", "herbivore", "primate", "pet", "bear", "seaAnimal", "science", "rock", "water"]
+        : ["africa", "americas", "asia", "australia", "europe", "bird", "predator", "reptile", "herbivore", "primate", "pet", "bear", "science", "rock", "water"];
 
 /** 动物园标题那一行右边：每种图标几个，没有的置灰（12-18 11:24、11:28） */
-export function ZooIcons({ p }: { p: PlayerState }) {
+export function ZooIcons({ p, marine = false }: { p: PlayerState; marine?: boolean }) {
     return (
         <span className="zoo-icons" aria-label="动物园里的图标">
-            {ZOO_ICON_ORDER.map((t) => (
+            {zooIconOrderOf(marine).map((t) => (
                 <TagBadge key={t} tag={t} n={iconCount(p, t)} size={26} title={`${tagLabel(t)}：${iconCount(p, t)}`} />
             ))}
         </span>
@@ -133,12 +136,14 @@ function PlayerMiniRow({
     name,
     on,
     turn,
+    marine,
     onPick,
 }: {
     p: PlayerState;
     name: string;
     on: boolean;
     turn: boolean;
+    marine: boolean;
     onPick?: (s: Seat) => void;
 }) {
     const seat = p.seat;
@@ -211,7 +216,7 @@ function PlayerMiniRow({
                         </span>
                     ))}
                 </span>
-                {TAG_ROWS.map((row, r) => (
+                {tagRowsOf(marine).map((row, r) => (
                     <span key={r} className="pm-tags">
                         {row.map((t) => (
                             <TagBadge key={t} tag={t} n={iconCount(p, t)} size={22} title={`${tagLabel(t)}：${iconCount(p, t)}`} />
@@ -224,10 +229,11 @@ function PlayerMiniRow({
 }
 
 export function PlayerMini({ view, names, focus, onPick, order }: { view: GameState; names: Names; focus: Seat; onPick?: (s: Seat) => void; order?: readonly Seat[] }) {
+    const marine = view.options.marine === true;
     return (
         <ol className="pm">
             {(order ?? view.turnOrder).map((seat) => (
-                <PlayerMiniRow key={seat} p={view.players[seat]} name={names[seat]} on={seat === focus} turn={view.turn === seat} onPick={onPick} />
+                <PlayerMiniRow key={seat} p={view.players[seat]} name={names[seat]} on={seat === focus} turn={view.turn === seat} marine={marine} onPick={onPick} />
             ))}
         </ol>
     );
