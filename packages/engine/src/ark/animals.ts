@@ -201,6 +201,9 @@ function missingConditions(p: PlayerState, card: AnimalCard, animalsUpgraded: bo
             // 要有这只动物所在大洲的伙伴动物园
             const continents = card.tags.filter((t): t is ContinentTag => (CONTINENTS as readonly Tag[]).includes(t));
             if (continents.length === 0 || !continents.every((c) => p.partnerZoos.includes(c))) missing += 1;
+        } else if (req === "university") {
+            // 要有大学（海洋世界的北绒毛蛛猴 558 等）：写几次就要几所，新大学也算
+            missing += Math.max(0, n - p.universities.length);
         } else {
             missing += Math.max(0, n - iconCount(p, req as Tag));
         }

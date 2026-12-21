@@ -112,6 +112,19 @@ describe("新奖励板块（M7-4）", () => {
         expect(meetsConditions(s, me, needy, false)).toBe(true);
     });
 
+    it("要大学的动物（北绒毛蛛猴 558）：有一所大学就能打，基础大学、新大学都算", () => {
+        const s = marine("m74-university");
+        const me = s.turn!;
+        const p = s.players[me];
+        const muriqui = animalById("558")!;
+        expect(muriqui.requirements).toEqual(["university"]);
+        expect(meetsConditions(s, me, muriqui, false)).toBe(false);
+        p.universities = ["handLimit"];
+        expect(meetsConditions(s, me, muriqui, false)).toBe(true);
+        p.universities = [s.board.universities.find((u) => u.startsWith("marine"))!];
+        expect(meetsConditions(s, me, muriqui, false)).toBe(true);
+    });
+
     it("加班、付钱打赞助商：留着，自己回合随时用一次", () => {
         const s = marine("m74-kept");
         const me = s.turn!;
