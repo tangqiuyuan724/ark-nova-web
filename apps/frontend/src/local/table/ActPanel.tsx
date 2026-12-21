@@ -52,6 +52,7 @@ import { marineOptionText, sponsorExtraText, type Names } from "../describe";
 import { sendChecked } from "./confirm";
 import {
     animalBoostable,
+    animalMove,
     animalOptions,
     animalsAllowed,
     breakMoneyMove,
@@ -187,14 +188,24 @@ function Body({ state, m }: { state: GameState; m: Exclude<ActMode, { kind: "xto
                 <>
                     {head}
                     {m.staged && <EffectOrder items={effectItemsOf(state, m.seat, m.staged.card, m.staged)} order={m.order} card={m.staged.card} onClick={chooseEffect} seat={m.seat} />}
-                    {animalBoostable(state, m) && (
-                        // 动物 -2C II（M7-5-2）：这一只多付 2 元，+1 吸引力
-                        <div className="zt-row">
-                            <button className={`lp-btn${m.boost ? " lp-btn-on" : ""}`} aria-pressed={m.boost === true} onClick={toggleBoost}>
-                                <Ico name="money" size={18} n="+2" /> → <Ico name="appeal" size={18} n="+1" />
-                            </button>
-                        </div>
-                    )}
+                    {animalBoostable(state, m) && (() => {
+                        // 动物 -2C II（M7-5-2）：这一只多付 2 元，+1 吸引力；已挑好住处且加 2 元付不起时禁用
+                        const canAfford = m.boost === true || !m.staged || validateMove(state, m.seat, animalMove({ ...m, boost: true }, m.staged)) === null;
+                        return (
+                            <div className="zt-row">
+                                <button
+                                    className={`lp-btn${m.boost ? " lp-btn-on" : ""}`}
+                                    aria-pressed={m.boost === true}
+                                    disabled={!canAfford}
+                                    title={!canAfford ? "钱不够多付 2 元" : m.boost ? "已开启：打出这只动物时多付 2 元、额外 +1 吸引力" : "开启后，打出这只动物时多付 2 元、额外 +1 吸引力"}
+                                    onClick={toggleBoost}
+                                >
+                                    <Ico name="money" size={18} n="+2" /> → <Ico name="appeal" size={18} n="+1" />
+                                    {m.boost ? "（已选）" : ""}
+                                </button>
+                            </div>
+                        );
+                    })()}
                     <div className="zt-row">
                         {m.staged && (
                             <button className="lp-btn" onClick={unstageAnimal}>

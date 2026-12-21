@@ -213,7 +213,7 @@ const liveState = () => useLocalGame.getState().state!;
 function sendAnimal(m: AnimalAct, play: AnimalPlay, order: string[]): boolean {
     return sendChecked(liveState(), m.seat, animalMove({ ...m, order }, play), () => {
         if (m.kind === "animals") clearAct();
-        else setAct({ ...m, pick: null, order: [], staged: null });
+        else setAct({ ...m, pick: null, order: [], staged: null, boost: false });
     });
 }
 
@@ -341,7 +341,10 @@ export function animalPickCost(state: GameState, m: Extract<ActMode, { kind: "an
 export const animalBoostable = (state: GameState, m: Extract<ActMode, { kind: "animals" | "playAnimal" }>) => canBoostAnimal(animalView(state, m), m.seat);
 export const toggleBoost = () => {
     const m = useAct.getState().mode;
-    if (m?.kind === "animals" || m?.kind === "playAnimal") setAct({ ...m, boost: !m.boost });
+    if (m?.kind === "animals" || m?.kind === "playAnimal") {
+        const boost = !m.boost;
+        setAct({ ...m, boost, ...(m.staged ? { staged: { ...m.staged, boost } } : {}) });
+    }
 };
 
 export function animalOptions(state: GameState, m: Extract<ActMode, { kind: "animals" | "playAnimal" }>): AnimalPlay[] {
