@@ -1,14 +1,20 @@
 // 操作的人的五张行动卡（图标 + 强度，能点的叶绿边、正在用的黄边、II 面紫色底）、X 标记 − n +、X 标记行动、工具箱。
 // 原来在顶上那条里（M2-6），12-17 13:10 你说挪到底部悬浮框：放在名字那一栏的左边，单独一栏。
-import { overtimeTasks, validateMove, zooMap, type ActionType, type AssociationTaskType, type GameState, type Move, type Seat } from "@ark/engine";
+import { overtimeTasks, validateMove, zooMap, type ActionType, type AssociationTaskType, type GameState, type KeptTile, type Move, type Seat } from "@ark/engine";
 import type { ReactNode } from "react";
 
 import { playerColor } from "../colors";
 import { variantName } from "../actionArt";
-import { ACTION_LABEL } from "../labels";
+import { ACTION_LABEL, BONUS_TILE_IMG, BONUS_TILE_LABEL } from "../labels";
 import { send } from "../localGame";
 
 const TASK_SHORT: Record<AssociationTaskType, string> = { reputation: "声望", partnerZoo: "伙伴动物园", university: "大学", project: "保护项目" };
+const KEPT_SHORT: Record<KeptTile, string> = {
+    ignore3: "忽略3条件",
+    baseIcon: "基础项目+1",
+    overtime: "加班",
+    sponsorMoney: "钱赞",
+};
 import { toggleHarbor, useHarbor } from "./actMode";
 import { useBump, useFlipRow } from "./anim";
 import { useCardControls } from "./cardControls";
@@ -36,8 +42,10 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
     // 商业港口（地图 4，M5-6）：连上了、这回合没用过、有手牌才能点
     const hasHarbor = zooMap(p.map).harbor !== undefined;
     const canHarbor = p.hand.some((card) => validateMove(state, actor, { t: "harbor", card }) === null);
+    const kept = p.keptTiles ?? [];
     return (
-        <nav className="as" aria-label="行动卡" style={{ "--who": playerColor(actor) } as React.CSSProperties}>
+        <div className="as-wrap">
+            <nav className="as" aria-label="行动卡" style={{ "--who": playerColor(actor) } as React.CSSProperties}>
             {slots.map((s) => {
                 const t: ActionType = s.type;
                 const ready = c.ready(t);
@@ -110,6 +118,17 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                 </button>
             )}
             {extra}
-        </nav>
+            </nav>
+            {kept.length > 0 && (
+                <div className="as-kept" aria-label="已拿到的板块">
+                    {kept.map((tile, i) => (
+                        <span key={`${tile}-${i}`} className="as-kept-tile" title={BONUS_TILE_LABEL[tile]}>
+                            <img src={`/img/project-bonuses/${BONUS_TILE_IMG[tile]}.webp`} alt="" />
+                            <span>{KEPT_SHORT[tile]}</span>
+                        </span>
+                    ))}
+                </div>
+            )}
+        </div>
     );
 }

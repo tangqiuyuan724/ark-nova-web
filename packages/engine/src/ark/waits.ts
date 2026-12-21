@@ -1,19 +1,19 @@
 // 同一个人的几个待决定，先后随便挑；只有这几种要等别的先做完（decisionWait）。
-// 回合里排出来的决定分三层（M4-4）：
+// 回合里排出来的决定分四层（M4-4；2026-12-22 调整：先结算完"做完以后"的决定，再问倍数标记是否再做一次）：
 //   0 层：行动自己带出来的（再打一只动物、接着抽、动物能力要选的、协会接着做、保护点奖励……）
-//   1 层：倍数标记"再做一次"：0 层都做完才做（这一次行动的事都做完了才做下一次）
-//   2 层："当前行动做完以后"的（机灵、推动挪行动卡；催眠，M4-5）：0、1 层都做完才做
+//   1 层："当前行动做完以后"的（机灵、推动挪行动卡；催眠，M4-5；变体动物狩猎/标记 after；赞助商额外效果）：0 层都做完才做
+//   2 层：倍数标记"再做一次"：0、1 层都做完（且本次被偷的人已选完）才问要不要再做一次
 //   3 层：行动、果断、地图的「↻」再做一个行动：前面几层都做完、这次行动给别人排的（被偷的人选给什么）也做完才做（12-18 10:57）
 // 0 层里还有三条：动物能力要选的做完才打下一只动物；协会任务带出来的做完才接着做协会；
-// 赞助商 II 再打一张要等刚打出那张带出来的都做完，连 2 层的挪卡也先做（12-18 11:15）
+// 赞助商 II 再打一张要等刚打出那张带出来的都做完，连 1 层的挪卡也先做（12-18 11:15）
 import { isAbilityDecision } from "./effects/abilities/types.js";
 import type { ActionType, Decision, GameState, Seat } from "./types.js";
 
-/** "当前行动做完以后"那一层（2 层） */
+/** "当前行动做完以后"那一层（1 层） */
 export const isFollowUp = (d: Decision): boolean =>
     d.kind === "moveActionCard" || d.kind === "hypnosis" || (d.kind === "extraAction" && d.remaining === undefined) || (d.kind === "marine" && d.after === true) || d.kind === "sponsorExtra";
 /** 0 / 1 / 2 / 3 层 */
-const tierOf = (d: Decision): 0 | 1 | 2 | 3 => (d.kind === "extraAction" ? (d.remaining === undefined ? 3 : 1) : isFollowUp(d) ? 2 : 0);
+const tierOf = (d: Decision): 0 | 1 | 2 | 3 => (d.kind === "extraAction" ? (d.remaining === undefined ? 3 : 2) : isFollowUp(d) ? 1 : 0);
 
 /** seat 还有动物能力要选的决定没做（M4-2；"做完以后"那一层不算） */
 export const abilityPending = (state: GameState, seat: Seat): boolean => state.pending.some((d) => d.seat === seat && isAbilityDecision(d) && !isFollowUp(d));
@@ -38,15 +38,15 @@ export function decisionWait(state: GameState, d: Decision): DecisionWait | null
     if (d.kind === "moreAssociation" && others.some((x) => tierOf(x) === 0)) return "associationEffects";
     // 赞助商 II 再打一张：刚打出那张带出来的效果都做完（包括机灵这种"做完以后"的挪卡）才决定接着打还是结束（12-18 11:15）
     // （变体赞助商"行动之外"那一样不算：它本来就能在打完以后做，M7-5-3）
-    if (d.kind === "playSponsor" && others.some((x) => (tierOf(x) === 0 || tierOf(x) === 2) && x.kind !== "discardFinalScoring" && x.kind !== "sponsorExtra")) return "actionNotDone";
+    if (d.kind === "playSponsor" && others.some((x) => (tierOf(x) === 0 || tierOf(x) === 1) && x.kind !== "discardFinalScoring" && x.kind !== "sponsorExtra")) return "actionNotDone";
     // 倍数标记再做一次、"做完以后"的：这次行动带出来的都做完才做（M4-4）
     const tier = tierOf(d);
-    // 还在打赞助商时，挪卡这些（2 层）只等别的 0 层，不等"再打一张"和倍数的再做一次（不然三个互相等）
-    if (tier === 2 && others.some((x) => x.kind === "playSponsor")) {
+    // 还在打赞助商时，挪卡这些（1 层）只等别的 0 层，不等"再打一张"和倍数的再做一次（不然三个互相等）
+    if (tier === 1 && others.some((x) => x.kind === "playSponsor")) {
         if (others.some((x) => tierOf(x) === 0 && x.kind !== "playSponsor")) return "actionNotDone";
     } else if (tier > 0 && others.some((x) => tierOf(x) < tier)) return "actionNotDone";
-    // 果断这些再做一个行动：被偷的人还没选给钱还是给牌，也算这次行动没做完（12-18 10:57）
-    if (tier === 3 && state.pending.some((x) => x.kind === "pilfer" && x.thief === d.seat)) return "actionNotDone";
+    // 倍数标记再做一次、果断这些再做一个行动：被偷的人还没选给钱还是给牌，也算这次行动没做完（12-18 10:57）
+    if ((tier === 2 || tier === 3) && state.pending.some((x) => x.kind === "pilfer" && x.thief === d.seat)) return "actionNotDone";
     return null;
 }
 

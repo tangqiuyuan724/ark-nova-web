@@ -19,7 +19,7 @@ import { useAct } from "./actMode";
 import { StagedEffects, useEffectStage } from "./effectStage";
 import { boardPickSkip } from "./boardHot";
 import { usePlacingFor } from "./PlacePanel";
-import { blockedWhy, decisionShort, myDecisions, setFocus, useFocused, useLockedOut } from "./decisionFocus";
+import { blockedWhy, decisionBlocked, decisionShort, myDecisions, setFocus, useFocused, useLockedOut } from "./decisionFocus";
 
 export interface DockActions {
     /** 行动栏里的东西；什么都没有是 null（悬浮框就不留这一栏） */
@@ -43,7 +43,10 @@ export function useDockActions(state: GameState, actor: Seat | null, keepAction:
     const focused = useFocused(state, actor);
     const skip = boardPickSkip(state, actor, focused?.id ?? null);
     // 好几个待决定：一排按钮挑先做哪个（12-17 21:49）
-    const decisions = watching || auto ? [] : myDecisions(state, actor);
+    // 双重标记的"再做一次"要等这次行动的决定全部结算完再展示，不在还没做完时提前挂出来
+    const decisions = (watching || auto ? [] : myDecisions(state, actor)).filter(
+        (d) => !(d.kind === "extraAction" && d.remaining !== undefined && decisionBlocked(state, d)),
+    );
     const lockedOut = useLockedOut(state, actor);
     const switcher =
         decisions.length > 1 && actor !== null ? (

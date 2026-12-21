@@ -54,4 +54,32 @@ describe("赞助商 II 再打一张（12-18 11:15）", () => {
         s.pending = s.pending.filter((d) => d.id !== "dps");
         expect(wait("dm")).toBe(null);
     });
+
+    it("双重标记再做一次：被偷的人还没选给钱还是给牌时，也要等他选完", () => {
+        const s = started(2, "mult-wait-pilfer");
+        const me = s.turn!;
+        const other = (me + 1) % 2;
+        s.pending.push(
+            { id: "dm", seat: me, kind: "extraAction", cards: ["animals"], xToken: false, remaining: 1, xUsed: false },
+            { id: "dp", seat: other, kind: "pilfer", thief: me, from: { card: "x", keyword: "PILFERING_2" } } as Decision,
+        );
+        expect(decisionWait(s, s.pending.find((d) => d.id === "dm")!)).toBe("actionNotDone");
+        s.pending = s.pending.filter((d) => d.id !== "dp");
+        expect(decisionWait(s, s.pending.find((d) => d.id === "dm")!)).toBe(null);
+    });
+
+    it("双重标记再做一次：做完以后的决定（挪卡、海洋变体 after、赞助商额外效果）先结算完再问", () => {
+        const s = started(2, "mult-wait-followup");
+        const me = s.turn!;
+        const dm: Decision = { id: "dm", seat: me, kind: "extraAction", cards: ["animals"], xToken: false, remaining: 1, xUsed: false };
+        const dc: Decision = { id: "dc", seat: me, kind: "moveActionCard", cards: [...ACTION_TYPES], to: [1], card: "214", keyword: "CLEVER" };
+        const dh: Decision = { id: "dh", seat: me, kind: "marine", card: "V:animals_2", keyword: "HUNTER", value: 4, options: ["hunt"], after: true };
+        s.pending.push(dm, dc, dh);
+        const wait = (id: string) => decisionWait(s, s.pending.find((d) => d.id === id)!);
+        expect([wait("dc"), wait("dh"), wait("dm")]).toEqual([null, null, "actionNotDone"]);
+        s.pending = s.pending.filter((d) => d.id !== "dc");
+        expect([wait("dh"), wait("dm")]).toEqual([null, "actionNotDone"]);
+        s.pending = s.pending.filter((d) => d.id !== "dh");
+        expect(wait("dm")).toBe(null);
+    });
 });
