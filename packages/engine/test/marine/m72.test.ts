@@ -130,13 +130,14 @@ describe("海洋世界的动物能力（M7-2）", () => {
             expect(isAbilityAutomated(k), k).toBe(true);
     });
 
-    it("标示：别人拿走那张我拿 2 元；被弃掉的进我的手牌", () => {
+    it("标示：别人拿走那张我拿 2 元；被弃掉的进我的手牌；第一只珊瑚礁动物只触发一次", () => {
         const s = marine("m72-mark");
         const me = s.turn!;
         const you = s.turnOrder.find((x) => x !== me)!;
         toDisplay(s, 0, "401");
         toDisplay(s, 1, "402");
-        let r = playSea(s, "529", { first: "ability:0" }); // 海葵：标示（珊瑚礁也是标示）
+        expect(animalPlayItems(s, me, animalById("529")!).filter((i) => i.startsWith("ability:") || i.startsWith("reef:"))).toEqual(["reef:529"]);
+        let r = playSea(s, "529", { first: "reef:529" }); // 海葵：珊瑚礁标示（只触发一次）
         let st = r.state;
         const d = marineDecision(st)!;
         expect(d.keyword).toBe("MARK");
@@ -144,14 +145,14 @@ describe("海洋世界的动物能力（M7-2）", () => {
         r = answer(st, "marine", { kind: "marine", option: "slot:0" });
         st = r.state;
         expect(st.board.marks).toEqual([{ card: "401", seat: me }]);
-        // 401 被对手拿走：下一步做完我拿 2 元
+        expect(st.pending.filter((q) => q.kind === "animalEffects")).toEqual([]);
+        // 401 被对手拿走；再打一只珊瑚礁动物（530）再次触发 529 的珊瑚礁标示，结算拿 2 元并标示 slot:1
         st.board.display[0] = null;
         st.players[you].hand.push("401");
-        const money = st.players[me].money;
-        const effects = st.pending.find((q) => q.kind === "animalEffects")!;
-        r = applyMove(st, me, { t: "decide", id: effects.id, choice: { kind: "animalEffect", item: "reef:529" } } as Move); // 珊瑚礁那次标示
+        st.acted = false;
+        r = playSea(st, "530", { first: "reef:529" });
         st = r.state;
-        expect(st.players[me].money).toBe(money + 2);
+        expect(gains(r, "money")).toBe(2);
         expect(marineDecision(st)!.options).not.toContain("slot:0");
         st = answer(st, "marine", { kind: "marine", option: "slot:1" }).state;
         expect(st.board.marks).toEqual([{ card: "402", seat: me }]);
@@ -169,7 +170,7 @@ describe("海洋世界的动物能力（M7-2）", () => {
         const s = marine("m72-trade");
         const me = s.turn!;
         s.players[me].xTokens = 1;
-        const r = playSea(s, "531", { first: "ability:0" });
+        const r = playSea(s, "531", { first: "reef:531" });
         const d = marineDecision(r.state)!;
         expect(d.options).toEqual(["x2money", "money2x"]);
         const m = r.state.players[me].money;
@@ -189,7 +190,7 @@ describe("海洋世界的动物能力（M7-2）", () => {
         toDisplay(s, 0, "401");
         toDisplay(s, 1, "402");
         toDisplay(s, 2, "403");
-        const r = playSea(s, "544", { first: "ability:0" }); // 加勒比真鲨：鲨鱼袭击 1
+        const r = playSea(s, "544", { first: "reef:544" }); // 加勒比真鲨：鲨鱼袭击 1
         const d = marineDecision(r.state)!;
         expect(d.options).toEqual(["slot:0", "slot:1", "slot:2"].slice(0, range));
         const appeal = r.state.players[me].appeal;
@@ -234,7 +235,7 @@ describe("海洋世界的动物能力（M7-2）", () => {
         p.workers.active -= 1;
         p.workers.onBoard += 1;
         p.workersOnTask.project = 1;
-        const r = playSea(s, "542", { first: "ability:0" }); // 苏眉鱼：加班
+        const r = playSea(s, "542", { first: "reef:542" }); // 苏眉鱼：加班
         const d = marineDecision(r.state)!;
         expect(d.options).toEqual(["task:project"]);
         const a = answer(r.state, "marine", { kind: "marine", option: "task:project" });

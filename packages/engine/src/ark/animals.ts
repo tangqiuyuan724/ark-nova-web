@@ -408,8 +408,12 @@ export function animalEffectItems(card: AnimalCard): string[] {
     if ((card.appeal ?? 0) > 0) items.push("appeal");
     if ((card.conservationPoint ?? 0) > 0) items.push("conservation");
     if ((card.reputation ?? 0) > 0) items.push("reputation");
-    // 群集动物打出时没事做（住哪儿在选住处时定），不算一样（12-18 00:53）
-    (card.abilities ?? []).forEach((a, i) => a.keyword !== FLOCK && items.push(`ability:${i}`));
+    // 群集动物打出时没事做（住哪儿在选住处时定），不算一样（12-18 00:53）；
+    // 珊瑚礁住客的珊瑚礁效果在 E 神数据里同时写进了 abilities，这里跳过，由 reefItems 结算一次（共生仍读 abilities）
+    const reefKw = card.reefDwellerEffect?.[0]?.keyword;
+    (card.abilities ?? []).forEach((a, i) => {
+        if (a.keyword !== FLOCK && a.keyword !== reefKw) items.push(`ability:${i}`);
+    });
     return items;
 }
 
