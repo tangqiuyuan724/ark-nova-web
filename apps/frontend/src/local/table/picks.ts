@@ -308,7 +308,8 @@ export function usePicks(state: GameState, seat: Seat, actor: Seat | null): Pick
             if (d?.kind === "marine") {
                 const badge = d.keyword === "MARK" ? "标示" : "弃掉";
                 const pick = (option: string): CardPick | null => {
-                    if (!d.options.includes(option)) return null;
+                    // 标示排着时展示区可能已补牌/挪位，不拿旧 options 挡住新出现的动物格
+                    if (d.keyword === "MARK" ? !option.startsWith("slot:") : !d.options.includes(option)) return null;
                     // 排着的时候那一格可能已经被拿走了（M7-6）：引擎说不行就不让点
                     const move = abilityMove(m, { kind: "marine", option });
                     if (validateMove(state, actor, move) !== null) return null;

@@ -28,8 +28,11 @@ const canStop = (d: MarineDecision) => !(d.keyword === "GLIDE" && d.step === "re
  * 所以答的时候和现在的局面再对一遍；一个都不剩了就只能"到此为止"
  */
 function liveOptions(state: GameState, seat: Seat, d: MarineDecision): string[] {
-    const now = new Set(marineOptions(state, seat, d.keyword, d.step, d.card));
-    return d.options.filter((o) => now.has(o));
+    const now = marineOptions(state, seat, d.keyword, d.step, d.card);
+    // 标示排着时展示区可能先被补牌/挪位（刨挖、捕捉等），只要现在是没被标示的动物格就能标
+    if (d.keyword === "MARK") return now;
+    const allowed = new Set(now);
+    return d.options.filter((o) => allowed.has(o));
 }
 
 /** 再排一次同样的（还有能选的才排）；返回排了没有 */

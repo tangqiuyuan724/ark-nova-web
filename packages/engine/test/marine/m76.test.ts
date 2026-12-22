@@ -19,7 +19,7 @@ import {
     type Seat,
     type SetupOptions,
 } from "../../src/ark/index.js";
-import { LONG_TESTS, seeded, started, takeOut } from "../helpers.js";
+import { LONG_TESTS, seeded, started, takeOut, toDisplay } from "../helpers.js";
 
 const go = (s: GameState, seat: Seat, move: Move) => {
     const err = validateMove(s, seat, move);
@@ -59,6 +59,36 @@ describe("海洋能力排着的时候局面变了（M7-6，4 人局随机局第 
         const moves = getLegalMoves(s, me).filter((m) => m.t === "decide" && m.id === "dt");
         expect(moves).toEqual([{ t: "decide", id: "dt", choice: { kind: "marine", option: null } }]);
         go(s, me, moves[0]);
+    });
+
+    it("标示排着时展示区补了新动物（原格子不在旧 options 里）：现在是未标示动物的格子也能标，已标示/空位/赞助商仍不能标", () => {
+        const s = started(2, "m76-mark-refill", { marine: true });
+        const me = s.turn!;
+        s.acted = true;
+        // slot 0 放动物 401（在旧 options 里），slot 1 放动物 402（不在旧 options 里，模拟补牌/挪位后新出现）
+        // slot 2 放已标示动物 403，slot 3 放赞助商 201，slot 4 为空，slot 5 放动物 404
+        toDisplay(s, 0, "401");
+        toDisplay(s, 1, "402");
+        toDisplay(s, 2, "403");
+        toDisplay(s, 3, "201");
+        if (s.board.display[4] !== null) s.board.discard.push(s.board.display[4]!);
+        s.board.display[4] = null;
+        toDisplay(s, 5, "404");
+        s.board.marks = [{ card: "403", seat: ((me + 1) % 2) as Seat }];
+        s.pending = [{ id: "dm", seat: me, card: "529", keyword: "MARK", value: 1, kind: "marine", options: ["slot:0"] } as unknown as Decision];
+
+        const opts = getLegalMoves(s, me)
+            .filter((m) => m.t === "decide" && m.id === "dm")
+            .map((m) => (m.t === "decide" && m.choice.kind === "marine" ? m.choice.option : "?"));
+        expect(opts).toEqual(expect.arrayContaining(["slot:0", "slot:1", "slot:5", null]));
+        expect(opts).not.toContain("slot:2");
+        expect(opts).not.toContain("slot:3");
+        expect(opts).not.toContain("slot:4");
+        const r = go(s, me, { t: "decide", id: "dm", choice: { kind: "marine", option: "slot:1" } });
+        expect(r.state.board.marks).toEqual([
+            { card: "403", seat: ((me + 1) % 2) as Seat },
+            { card: "402", seat: me },
+        ]);
     });
 });
 
