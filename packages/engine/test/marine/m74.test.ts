@@ -4,8 +4,10 @@ import {
     animalById,
     applyMove,
     checkInvariants,
+    eventsForViewer,
     getLegalMoves,
     handLimit,
+    HIDDEN,
     iconCount,
     meetsConditions,
     pickRandomMove,
@@ -62,6 +64,9 @@ describe("新大学（M7-4）", () => {
         expect(iconCount(p, "primate")).toBe(pri + 1);
         expect(p.hand).toContain(ape);
         expect(r.state.board.deck.slice(-notPrimate.length)).toEqual(notPrimate);
+        // 对手能看到拿进手牌的那张，塞回牌库底的仍隐藏
+        const oppLook = eventsForViewer(r.events, you).find((e) => e.type === "lookedAtCards");
+        expect(oppLook?.type === "lookedAtCards" && oppLook.cards).toEqual([...notPrimate.map(() => HIDDEN), ape]);
         expect(r.state.board.universities.some((u) => u.startsWith("marine"))).toBe(false);
         expect(validateMove(r.state, you, { t: "association", x: 0, tasks: [{ task: "university", university: "marineBird" }] })).not.toBeNull();
     });

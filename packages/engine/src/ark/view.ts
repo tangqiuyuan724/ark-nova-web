@@ -126,7 +126,10 @@ export function eventsForViewer(events: readonly GameEvent[], viewer: Seat | nul
         if ((e.type === "drewCards" || e.type === "discardedCards") && e.privateTo !== viewer) return { ...e, cards: hide(e.cards) };
         if (e.type === "manual" && e.seat !== viewer) return { ...e, op: hideManualOp(e.op) };
         if (e.type === "finalScoringDiscarded" && e.privateTo !== viewer) return { ...e, card: HIDDEN };
-        if (e.type === "lookedAtCards" && e.privateTo !== null && e.privateTo !== viewer) return { ...e, cards: hide(e.cards) };
+        if (e.type === "lookedAtCards" && e.privateTo !== null && e.privateTo !== viewer) {
+            const cards = e.until?.found && e.until.publicFound ? [...hide(e.cards.slice(0, -1)), e.cards.at(-1)!] : hide(e.cards);
+            return { ...e, cards };
+        }
         if (e.type === "choseCards" && e.privateTo !== null && e.privateTo !== viewer) return { ...e, kept: hide(e.kept), discarded: hide(e.discarded) };
         if ((e.type === "soldCards" || e.type === "tuckedCards") && e.privateTo !== viewer) return { ...e, cards: hide(e.cards) };
         if (e.type === "tookBaseProject" && e.privateTo !== undefined && e.privateTo !== viewer) return { ...e, card: HIDDEN };

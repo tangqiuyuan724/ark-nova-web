@@ -558,10 +558,22 @@ function checkNoLeaks(
         });
         s.board.projects.forEach((p) => pub.add(p.card));
         s.board.baseProjects.forEach((p) => pub.add(p.card));
-        // 动物能力（M4-2）：狩猎翻开的、留下 / 弃掉的大家都看得到；洞察力、食腐、抵抗抽出来的只有本人
-        const lookedBy = (e: GameEvent): { to: Seat | null; cards: string[] } | null =>
-            e.type === "lookedAtCards" ? { to: e.privateTo, cards: e.cards } : e.type === "choseCards" ? { to: e.privateTo, cards: [...e.kept, ...e.discarded] } : null;
-        const looked = eventsAt[k].flatMap((e) => lookedBy(e) ?? []);
+        // 动物能力（M4-2）：狩猎翻开的、留下 / 弃掉的大家都看得到；洞察力、食腐、抵抗抽出来的只有本人；
+        // 物种大学翻到进手牌的那张公开，塞回牌库底的仍只有本人看得到
+        const lookedBy = (e: GameEvent): { to: Seat | null; cards: string[] }[] => {
+            if (e.type === "lookedAtCards") {
+                if (e.until?.found && e.until.publicFound) {
+                    return [
+                        { to: e.privateTo, cards: e.cards.slice(0, -1) },
+                        { to: null, cards: [e.cards.at(-1)!] },
+                    ];
+                }
+                return [{ to: e.privateTo, cards: e.cards }];
+            }
+            if (e.type === "choseCards") return [{ to: e.privateTo, cards: [...e.kept, ...e.discarded] }];
+            return [];
+        };
+        const looked = eventsAt[k].flatMap((e) => lookedBy(e));
         looked.forEach((l) => l.to === null && l.cards.forEach((c) => pub.add(c)));
         viewers.forEach((v, i) => {
             pub.forEach((c) => known[i].add(c));

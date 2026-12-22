@@ -123,6 +123,8 @@ export function revealUntil(
     events: GameEvent[],
     /** 没要的放哪：弃牌堆，或者塞回牌库底（猴群，M7-2） */
     rest: "discard" | "bottom" = "discard",
+    /** 找到并拿进手牌的那一张是否对所有人公开（物种大学） */
+    publicFound = false,
 ) {
     // 造建筑的检查在轻拷贝上试走（clone.ts 的 scratchFor：版图里的数组和原局面共用），换成新数组再改，不动到原局面
     state.board.deck = [...state.board.deck];
@@ -135,8 +137,17 @@ export function revealUntil(
         if (wanted(c)) found = c;
         else revealed.push(c);
     }
-    // 翻了哪几张只有自己看得到，别人只知道翻了几张、几张进了弃牌堆（12-18 13:23）
-    events.push({ type: "lookedAtCards", seat, card: source, keyword, cards: found ? [...revealed, found] : [...revealed], from: "deck", privateTo: seat, until: { found: found !== null, ...(rest === "bottom" ? { bottom: true } : {}) } });
+    // 翻了哪几张默认只有自己看得到；物种大学拿进手牌的那张（publicFound）对所有人公开
+    events.push({
+        type: "lookedAtCards",
+        seat,
+        card: source,
+        keyword,
+        cards: found ? [...revealed, found] : [...revealed],
+        from: "deck",
+        privateTo: seat,
+        until: { found: found !== null, ...(rest === "bottom" ? { bottom: true } : {}), ...(publicFound ? { publicFound: true } : {}) },
+    });
     if (rest === "bottom") state.board.deck.push(...revealed);
     else state.board.discard.push(...revealed);
     if (found !== null) {

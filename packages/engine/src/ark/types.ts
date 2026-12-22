@@ -1123,7 +1123,7 @@ export type GameEvent =
      * 抵抗抽终局计分卡（只有本人看得到）
      */
     /** until：从牌库顶一张张翻到要的那张为止（好莱坞山、推销团队、世界动物园协会特别任务）：找到的是最后一张、进手牌，别的进弃牌堆 */
-    | { type: "lookedAtCards"; seat: Seat; card: CardId; keyword: string; cards: CardId[]; from: "deck" | "discard" | "finalScoring"; privateTo: Seat | null; until?: { found: boolean; bottom?: boolean } }
+    | { type: "lookedAtCards"; seat: Seat; card: CardId; keyword: string; cards: CardId[]; from: "deck" | "discard" | "finalScoring"; privateTo: Seat | null; until?: { found: boolean; bottom?: boolean; publicFound?: boolean } }
     /** 从翻开、抽出的几张里留了哪几张，别的弃了（终局计分卡放回那叠底下）。privateTo 同上 */
     | { type: "choseCards"; seat: Seat; card: CardId; keyword: string; kept: CardId[]; discarded: CardId[]; finalScoring?: boolean; privateTo: Seat | null }
     /** 日光浴卖了几张手牌（进弃牌堆，只有本人看得到是哪几张；钱在 gain 事件里） */

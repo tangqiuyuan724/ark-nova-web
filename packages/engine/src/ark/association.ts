@@ -400,7 +400,7 @@ export function gainUniversity(state: GameState, seat: Seat, university: Univers
     // 新大学：从牌库一张张翻，第一张带那种动物图标的进手牌，翻过的按顺序放回牌库底
     if (isMarineUniversity(university)) {
         const tag = MARINE_UNIVERSITY_TAG[university];
-        revealUntil(state, seat, (c) => (animalById(c)?.tags ?? sponsorById(c)?.tags ?? []).includes(tag), "university", "MARINE_UNIVERSITY", events, "bottom");
+        revealUntil(state, seat, (c) => (animalById(c)?.tags ?? sponsorById(c)?.tags ?? []).includes(tag), "university", "MARINE_UNIVERSITY", events, "bottom", true);
     }
     const reputation = university === "handLimit" ? 1 : university === "science1reputation2" ? 2 : 0;
     const bonus = zooMap(p.map).universitySpaces[index];
