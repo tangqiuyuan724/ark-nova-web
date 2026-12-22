@@ -175,4 +175,23 @@ describe("管理员看的对局", () => {
         expect(outcomeOf("BROKE")).toMatchObject({ status: "broken", brokenAt: 1 });
         store.deleteGame("BROKE");
     });
+
+    it("pruneGames 只保留最近 10 局，保护开着的房间", () => {
+        const codes: string[] = [];
+        for (let i = 1; i <= 12; i++) {
+            const code = `PRN${String(i).padStart(2, "0")}`;
+            codes.push(code);
+            store.createGame(code, { playerCount: 2 }, `seed-${code}`, [{ seat: 0, nickname: "安", seatToken: "t", accountId: ann.id }]);
+            store.appendMove(code, 1, 0, { t: "endTurn" });
+        }
+        const protect = new Set(["PRN01"]);
+        const removed = store.pruneGames(10, protect);
+        expect(removed).toContain("PRN02");
+        expect(store.has("PRN01")).toBe(true);
+        expect(store.has("PRN02")).toBe(false);
+        expect(store.gamePlayers("PRN02")).toEqual([]);
+        for (let i = 3; i <= 12; i++) expect(store.has(`PRN${String(i).padStart(2, "0")}`)).toBe(true);
+        // 清理测试创建的对局，避免影响后续
+        for (const code of codes) store.deleteGame(code);
+    });
 });

@@ -12,7 +12,7 @@ import type { Seat } from "@ark/engine";
 import express, { type Application, type Response } from "express";
 import { requireAccount, siteGuard } from "./accounts/accountApi.js";
 import { accounts as defaultAccounts, type Account, type AccountStore } from "./accounts/accountStore.js";
-import { gameDetail, listGames, outcomeOf, type AdminGameSummary } from "./admin.js";
+import { forgetOutcomes, gameDetail, listGames, outcomeOf, type AdminGameSummary } from "./admin.js";
 import { isLive, lobbyGames, type LobbyGame } from "./rooms/GameRoom.js";
 import { store } from "./rooms/store.js";
 
@@ -132,6 +132,7 @@ export function gamesRoutes(app: Application, accounts: AccountStore = defaultAc
         if (r.live) return fail(res, 409, "房间还开着：等大家都离开以后再删");
         if (!r.canDelete) return fail(res, 403, r.humans > 1 ? "多人局不能自己删：可以弃局、隐藏；真要删找管理员" : "你不在这一局里");
         store.deleteGame(code);
+        forgetOutcomes([code]);
         console.log(`${me(res).nickname} 删了对局 ${code}`);
         res.json({ ok: true });
     });

@@ -31,10 +31,11 @@ import {
 import { Client, CloseCode, Room, validate, type Delayed } from "colyseus";
 import z from "zod";
 import { accounts } from "../accounts/accountStore.js";
+import { forgetOutcomes } from "../admin.js";
 import { MoveSchema } from "./moveSchema.js";
 import { replay } from "./replay.js";
 import { PlayerMeta, RoomMeta, SpectatorMeta } from "./schema/RoomMeta.js";
-import { store, type SavedSeat } from "./store.js";
+import { MAX_SAVED_GAMES, store, type SavedSeat } from "./store.js";
 
 /** 一局最多几个人 */
 export const MAX_PLAYERS = 4;
@@ -65,6 +66,16 @@ const liveRooms = new Map<string, GameRoom>();
 /** 这一局的房间现在开着吗（开着的局不能删） */
 export function isLive(code: string): boolean {
     return liveRooms.has(code);
+}
+
+/** 只保留最近 MAX_SAVED_GAMES 局存档，跳过当前仍开着的房间 */
+function pruneOldGames(): void {
+    try {
+        const removed = store.pruneGames(MAX_SAVED_GAMES, new Set(liveRooms.keys()));
+        if (removed.length > 0) forgetOutcomes(removed);
+    } catch (e) {
+        console.error("清理旧对局出错", e);
+    }
 }
 
 /** 首页"正在进行的对局"里的一局 */
@@ -277,6 +288,7 @@ export class GameRoom extends Room<{ state: RoomMeta }> {
                 console.error(e);
                 return ctx.reject("save-failed");
             }
+            pruneOldGames();
             this.game = game;
             this.state.phase = "playing";
             this.lastActivity = Date.now();
@@ -404,6 +416,7 @@ export class GameRoom extends Room<{ state: RoomMeta }> {
 
     onDispose() {
         if (liveRooms.get(this.roomId) === this) liveRooms.delete(this.roomId);
+        pruneOldGames();
     }
 
     /**

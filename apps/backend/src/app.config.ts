@@ -8,9 +8,10 @@ import { defineRoom, defineServer, monitor } from "colyseus";
 
 import { accountRoutes } from "./accounts/accountApi.js";
 import { adminUsersRoutes } from "./accounts/adminUsersApi.js";
-import { adminRoutes } from "./admin.js";
+import { adminRoutes, forgetOutcomes } from "./admin.js";
 import { gamesRoutes } from "./gamesApi.js";
 import { GameRoom } from "./rooms/GameRoom.js";
+import { MAX_SAVED_GAMES, store } from "./rooms/store.js";
 
 const server = defineServer({
     rooms: {
@@ -18,6 +19,9 @@ const server = defineServer({
     },
 
     express: (app) => {
+        // 启动时清理超出上限的旧对局，只保留最近 10 局
+        forgetOutcomes(store.pruneGames(MAX_SAVED_GAMES));
+
         app.get("/hi", (_req, res) => {
             res.send("方舟动物园的游戏服务器在跑");
         });

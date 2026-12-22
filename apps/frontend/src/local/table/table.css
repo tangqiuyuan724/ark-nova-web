@@ -870,6 +870,60 @@
   background-repeat: no-repeat;
 }
 
+/* 保护点轨：可点击展开完整计分板 */
+.ct-clickable {
+  cursor: pointer;
+}
+.ct-clickable:focus-visible {
+  outline: 2px solid var(--leaf);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 完整计分板弹层 */
+.sb-modal {
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  max-width: min(1400px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: visible;
+}
+.sb-modal::backdrop {
+  background: rgb(24 58 48 / 0.55);
+}
+.sb-box {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+}
+.sb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  border-bottom: 1px solid rgb(24 58 48 / 0.12);
+}
+.sb-close {
+  padding: 4px 12px;
+}
+.sb-img {
+  display: block;
+  width: 100%;
+  max-width: min(1360px, calc(100vw - 48px));
+  max-height: calc(100vh - 104px);
+  object-fit: contain;
+  background: #2b1d14;
+}
+
 /* 保护点轨上超过 10 的数 */
 .ct-over {
   fill: #fff;

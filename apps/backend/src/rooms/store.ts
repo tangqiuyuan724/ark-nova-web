@@ -18,6 +18,9 @@ import { CONTRACT_VERSION, type Move, type Seat, type SetupOptions } from "@ark/
 /** 存档格式是第几版（记在 meta 表的 schema_version）。以后给表加栏都在这里加一版。1：M3-1 */
 export const SCHEMA_VERSION = 1;
 
+/** 最多保留最近几局对局存档 */
+export const MAX_SAVED_GAMES = 10;
+
 /** 一局里的一个真人座位归谁 */
 export interface GamePlayer {
     code: string;
@@ -189,6 +192,29 @@ export class GameStore {
             this.db.prepare("DELETE FROM moves WHERE code = ?").run(code);
             this.db.prepare("DELETE FROM game_players WHERE code = ?").run(code);
             return this.db.prepare("DELETE FROM games WHERE code = ?").run(code).changes === 1;
+        });
+    }
+
+    /** 只保留最近 keep 局（按最后一步时间或开局时间倒序），protect 里的开着的对局不删；返回删掉的房间码 */
+    pruneGames(keep: number = MAX_SAVED_GAMES, protect: ReadonlySet<string> = new Set()): string[] {
+        return this.atomic(() => {
+            const rows = this.db.prepare(`
+                SELECT g.code
+                FROM games g
+                ORDER BY COALESCE((SELECT MAX(created_at) FROM moves WHERE code = g.code), g.created_at) DESC,
+                         g.created_at DESC,
+                         g.rowid DESC
+            `).all() as { code: string }[];
+            const toDelete = rows
+                .slice(Math.max(0, keep))
+                .map((r) => r.code)
+                .filter((code) => !protect.has(code));
+            for (const code of toDelete) {
+                this.db.prepare("DELETE FROM moves WHERE code = ?").run(code);
+                this.db.prepare("DELETE FROM game_players WHERE code = ?").run(code);
+                this.db.prepare("DELETE FROM games WHERE code = ?").run(code);
+            }
+            return toDelete;
         });
     }
 

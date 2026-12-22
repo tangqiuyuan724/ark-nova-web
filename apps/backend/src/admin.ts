@@ -147,6 +147,11 @@ function actingOf(state: GameState): Seat[] {
 const outcomes = new Map<string, { steps: number; outcome: GameOutcome }>();
 let running: Promise<AdminGameList> | null = null;
 
+/** 删掉对局存档后，清掉对应的重放缓存 */
+export function forgetOutcomes(codes: readonly string[]): void {
+    for (const code of codes) outcomes.delete(code);
+}
+
 const yieldToOthers = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 async function buildList(accounts: AccountStore): Promise<AdminGameList> {

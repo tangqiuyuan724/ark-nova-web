@@ -5,6 +5,7 @@
 //  - 休息轨：一格一格，标记走到哪了、还差几格
 // 计分轨不画（分数用一个数字，你 12-17 定的）。
 import { BREAK_TRACK_LENGTH, REPUTATION_BONUSES, type BonusTile, type GameState, type Seat } from "@ark/engine";
+import { useEffect, useRef, useState } from "react";
 
 import type { Names } from "../describe";
 import { BONUS_TILE_IMG, BONUS_TILE_LABEL, MAP_BONUS_LABEL } from "../labels";
@@ -79,6 +80,14 @@ export interface ConservationHot {
 }
 
 export function ConservationTrack({ view, names, hot }: { view: GameState; names: Names; hot?: ConservationHot }) {
+    const [showBoard, setShowBoard] = useState(false);
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    useEffect(() => {
+        const d = dialogRef.current;
+        if (!d) return;
+        if (showBoard && !d.open) d.showModal();
+        if (!showBoard && d.open) d.close();
+    }, [showBoard]);
     // 同一格的几个人左右错开；每个玩家用固定 key 渲染，保护点变化时圆柱平滑滑动
     const byCell = new Map<number, Seat[]>();
     for (const s of view.turnOrder) {
@@ -87,35 +96,75 @@ export function ConservationTrack({ view, names, hot }: { view: GameState; names
     }
     const size = 92;
     return (
-        <svg className="ct" viewBox={`0 0 ${CW} ${CH}`} role="img" aria-label="保护点轨">
-            <image href="/img/score-board-conservation.jpg" width={CW} height={CH} />
-            {([5, 8] as const).map((space) => (
-                <g key={space}>
-                    {view.board.bonusTiles[space].map((t, i) => (
-                        <Tile key={i} tile={t} x={cellX(space) + (i === 0 ? -1 : 1) * 160} y={CH * 0.78} hot={hot?.tile?.(space, i)} />
-                    ))}
-                    {hot?.money?.(space) && <HotRing x={cellX(space)} y={CH * 0.79} r={62} hot={hot.money(space)!} label="拿 5 元" />}
-                </g>
-            ))}
-            {view.turnOrder.map((s) => {
-                const cp = view.players[s].conservation;
-                const c = Math.min(cp, 10);
-                const seats = byCell.get(c) ?? [s];
-                const k = seats.indexOf(s);
-                const x = cellX(c) + (k - (seats.length - 1) / 2) * size * 0.75 - size / 2;
-                const y = CH * 0.2 - size / 2;
-                return (
-                    <g key={s} className="ct-piece" style={{ transform: `translate(${x}px, ${y}px)` }}>
-                        <Sprite sheet={CYLINDER_SPRITE} index={s} x={0} y={0} size={size} title={`${names[s]}：保护点 ${cp}`} />
-                        {cp > 10 && (
-                            <text className="ct-over" x={size / 2} y={size / 2 + 12}>
-                                {cp}
-                            </text>
-                        )}
+        <>
+            <svg
+                className="ct ct-clickable"
+                viewBox={`0 0 ${CW} ${CH}`}
+                role="button"
+                tabIndex={0}
+                aria-label="保护点轨（点击查看完整计分板）"
+                onClick={() => setShowBoard(true)}
+                onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                        e.preventDefault();
+                        setShowBoard(true);
+                    }
+                }}
+            >
+                <title>点击查看完整计分板</title>
+                <image href="/img/score-board-conservation.jpg" width={CW} height={CH} />
+                {([5, 8] as const).map((space) => (
+                    <g key={space}>
+                        {view.board.bonusTiles[space].map((t, i) => (
+                            <Tile key={i} tile={t} x={cellX(space) + (i === 0 ? -1 : 1) * 160} y={CH * 0.78} hot={hot?.tile?.(space, i)} />
+                        ))}
+                        {hot?.money?.(space) && <HotRing x={cellX(space)} y={CH * 0.79} r={62} hot={hot.money(space)!} label="拿 5 元" />}
                     </g>
-                );
-            })}
-        </svg>
+                ))}
+                {view.turnOrder.map((s) => {
+                    const cp = view.players[s].conservation;
+                    const c = Math.min(cp, 10);
+                    const seats = byCell.get(c) ?? [s];
+                    const k = seats.indexOf(s);
+                    const x = cellX(c) + (k - (seats.length - 1) / 2) * size * 0.75 - size / 2;
+                    const y = CH * 0.2 - size / 2;
+                    return (
+                        <g key={s} className="ct-piece" style={{ transform: `translate(${x}px, ${y}px)` }}>
+                            <Sprite sheet={CYLINDER_SPRITE} index={s} x={0} y={0} size={size} title={`${names[s]}：保护点 ${cp}`} />
+                            {cp > 10 && (
+                                <text className="ct-over" x={size / 2} y={size / 2 + 12}>
+                                    {cp}
+                                </text>
+                            )}
+                        </g>
+                    );
+                })}
+            </svg>
+            <dialog
+                ref={dialogRef}
+                className="sb-modal"
+                aria-label="完整计分板"
+                onCancel={(e) => {
+                    e.preventDefault();
+                    setShowBoard(false);
+                }}
+                onClick={(e) => {
+                    if (e.target === e.currentTarget) setShowBoard(false);
+                }}
+            >
+                {showBoard && (
+                    <div className="sb-box">
+                        <div className="sb-head">
+                            <span>完整计分板</span>
+                            <button type="button" className="lp-btn lp-btn-ghost sb-close" onClick={() => setShowBoard(false)} autoFocus>
+                                关闭
+                            </button>
+                        </div>
+                        <img className="sb-img" src="/img/score-board.jpg" alt="完整计分板" />
+                    </div>
+                )}
+            </dialog>
+        </>
     );
 }
 
@@ -141,8 +190,17 @@ function HotRing({ x, y, r, hot, label }: { x: number; y: number; r: number; hot
             role="button"
             tabIndex={0}
             aria-label={hot.title ?? label}
-            onClick={hot.onClick}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), hot.onClick())}
+            onClick={(e) => {
+                e.stopPropagation();
+                hot.onClick();
+            }}
+            onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    hot.onClick();
+                }
+            }}
         >
             <title>{hot.title ?? label}</title>
         </circle>
