@@ -1,4 +1,5 @@
-// 桌面行动动画的小工具：数字滚动、飘字 +n/−n、新出现的元素、行动卡 FLIP 归位。
+// 桌面行动动画的小工具：数字滚动、飘字 +n/−n、新出现的元素、行动卡 FLIP 归位、行动完成后再移动卡位。
+import type { ActionCardState, ActionType, GameState, Seat } from "@ark/engine";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 export function prefersReducedMotion(): boolean {
@@ -166,4 +167,38 @@ export function useFlipRow<T extends HTMLElement>(order: readonly string[]) {
     }, [used]);
 
     return { setRef, usedKey: used?.key ?? null };
+}
+
+/** 会直接操作/观察行动卡真实位置的决定：出现这些时立刻展示真实顺序 */
+const SLOT_DECISIONS = new Set(["moveActionCard", "placeMultiplier", "hypnosis"]);
+
+/** 这一位是否正处于"主行动还没全部结算完、可以先保留行动前卡位"的状态 */
+export function shouldHoldSlots(state: GameState | null, seat: Seat): boolean {
+    if (!state || state.phase !== "actions" || !state.acted) return false;
+    const mine = state.pending.filter((d) => d.seat === seat);
+    if (mine.length === 0) return false;
+    if (mine.some((d) => SLOT_DECISIONS.has(d.kind))) return false;
+    if (mine.every((d) => d.kind === "extraAction")) return false;
+    return true;
+}
+
+/** 行动卡行动尚未全部结算完时，暂时保留行动前的卡位顺序；全部结算完再切换为真实顺序并播放归位动画 */
+export function useDeferredSlots(state: GameState | null, seat: Seat, realSlots: readonly ActionCardState[]): { slots: ActionCardState[]; held: boolean } {
+    const held = shouldHoldSlots(state, seat);
+    const lastOrder = useRef<ActionType[]>(realSlots.map((c) => c.type));
+    const lastSeat = useRef<Seat>(seat);
+
+    if (lastSeat.current !== seat) {
+        lastSeat.current = seat;
+        lastOrder.current = realSlots.map((c) => c.type);
+    } else if (!held) {
+        lastOrder.current = realSlots.map((c) => c.type);
+    }
+
+    if (!held) return { slots: [...realSlots], held: false };
+    const byType = new Map(realSlots.map((c) => [c.type, c]));
+    const ordered = lastOrder.current.map((t) => byType.get(t)).filter((c): c is ActionCardState => c !== undefined);
+    // 防止新旧集合不一致时漏掉卡
+    if (ordered.length !== realSlots.length) return { slots: [...realSlots], held: false };
+    return { slots: ordered, held: true };
 }

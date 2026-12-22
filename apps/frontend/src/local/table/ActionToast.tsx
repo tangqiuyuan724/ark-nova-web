@@ -1,4 +1,5 @@
-// 行动播报（顶部浮条）：每走一步（自己和对手都播）从最新事件里提炼一句简短提示，2.5 秒后淡出。
+// 行动播报（浮条）：每走一步（自己和对手都播）从最新事件里提炼一句简短提示，2.5 秒后淡出。
+// 位置动态放到顶部行动栏下方，避免挡到行动栏。
 import type { ActionType, GameEvent } from "@ark/engine";
 import { useEffect, useRef, useState } from "react";
 
@@ -17,9 +18,18 @@ interface ToastInfo {
     verb: string;
     detail?: string;
     x?: number;
+    top: number;
 }
 
-function summarizeStep(step: Step, names: Names): Omit<ToastInfo, "id"> | null {
+function toastTopOffset(): number {
+    if (typeof document === "undefined") return 84;
+    const bar = document.querySelector<HTMLElement>(".top-acts");
+    if (!bar) return 14;
+    const bottom = bar.getBoundingClientRect().bottom;
+    return Math.max(14, Math.round(bottom + 10));
+}
+
+function summarizeStep(step: Step, names: Names): Omit<ToastInfo, "id" | "top"> | null {
     const who = names[step.seat] ?? `玩家${step.seat + 1}`;
     const color = playerColor(step.seat);
     const evs = step.events;
@@ -136,7 +146,7 @@ export function ActionToast({ names }: { names: Names }) {
         const info = summarizeStep(latest, names);
         if (!info) return;
         seq.current += 1;
-        setToast({ ...info, id: seq.current });
+        setToast({ ...info, id: seq.current, top: toastTopOffset() });
     }, [steps, names]);
 
     useEffect(() => {
@@ -150,7 +160,7 @@ export function ActionToast({ names }: { names: Names }) {
         <div
             key={toast.id}
             className="an-toast"
-            style={{ "--who": toast.color } as React.CSSProperties}
+            style={{ "--who": toast.color, top: `${toast.top}px` } as React.CSSProperties}
             role="status"
             aria-live="polite"
         >

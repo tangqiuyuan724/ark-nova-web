@@ -2,11 +2,11 @@
 // 下面五个格子插着行动卡（照实物：用过的卡挪到 1 号位）。
 // 建筑贴的是实物图（从 enclosures.jpg 裁，见 buildingArt.ts）；图集里找不到的退回色块加名字。
 import { actionCardImg, variantName } from "../actionArt";
-import { BUILDINGS, zooMap, type ActionType, type PlacedBuilding, type PlayerState, type ZooMapData } from "@ark/engine";
+import { BUILDINGS, zooMap, type ActionType, type GameState, type PlacedBuilding, type PlayerState, type ZooMapData } from "@ark/engine";
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SVGProps } from "react";
 
 import { ACTION_LABEL, buildingLabel } from "../labels";
-import { AnimRes, prefersReducedMotion, useBump, useNewKeys } from "./anim";
+import { AnimRes, prefersReducedMotion, useBump, useDeferredSlots, useNewKeys } from "./anim";
 import { UniTile, ZooTile, type Hot } from "./AssocBoard";
 import { CardTokens, Ico } from "./Icon";
 import { CUBE_SPRITE, Sprite, SpriteImg, WORKER_SPRITE } from "./sprites";
@@ -42,6 +42,8 @@ function kindOf(b: PlacedBuilding): string {
 
 export interface ZooBoardProps {
     p: PlayerState;
+    /** 当前局面（用来判断行动卡行动是否已完成，未完成前暂不移动行动卡位置） */
+    state?: GameState;
     color: string;
     /** 下面插不插行动卡 */
     cards?: boolean;
@@ -79,7 +81,7 @@ function SvgStrength({ x, y, n, boost }: { x: number; y: number; n: number; boos
     );
 }
 
-export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoard({ p, color, cards = true, title, overlay, cardReady, onCard, cardOn, xMode, tokenHot, cardStrength, cardBoosted, svgProps }, ref) {
+export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoard({ p, state, color, cards = true, title, overlay, cardReady, onCard, cardOn, xMode, tokenHot, cardStrength, cardBoosted, svgProps }, ref) {
     const map = zooMap(p.map);
     // 行动卡下面再留一条写强度（M2-6）
     const height = cards ? ACTION_SLOT_TOP + CARD_SHOW + STR_ROW : MAP_H;
@@ -97,13 +99,14 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
     const freshZoos = useNewKeys(p.partnerZoos);
     const freshUnis = useNewKeys(p.universities);
 
-    // 行动卡归位（SVG 用户坐标系水平滑动 + 1 号位金框闪烁）
+    // 行动卡归位（行动全部结算完再移到 1 号位；SVG 用户坐标系水平滑动 + 1 号位金框闪烁）
+    const { slots, held } = useDeferredSlots(state ?? null, p.seat, p.actionSlots);
     const slotRefs = useRef(new Map<ActionType, SVGGElement>());
     const prevOrder = useRef<ActionType[] | null>(null);
     const [usedCard, setUsedCard] = useState<ActionType | null>(null);
-    const orderKey = p.actionSlots.map((c) => c.type).join(",");
+    const orderKey = slots.map((c) => c.type).join(",");
     useLayoutEffect(() => {
-        const cur = p.actionSlots.map((c) => c.type);
+        const cur = slots.map((c) => c.type);
         if (prevOrder.current !== null && prevOrder.current.join(",") !== orderKey && !prefersReducedMotion()) {
             const old = prevOrder.current;
             cur.forEach((type, newIdx) => {
@@ -235,11 +238,11 @@ export const ZooBoard = forwardRef<SVGSVGElement, ZooBoardProps>(function ZooBoa
             </foreignObject>
 
             {cards &&
-                p.actionSlots.map((c, i) => {
+                slots.map((c, i) => {
                     const x = ACTION_SLOT_X[i] - CARD_W / 2;
                     const ready = cardReady?.(c.type) ?? false;
-                    const n = cardStrength?.(c.type) ?? i + 1;
-                    const boost = cardBoosted?.(c.type) ?? false;
+                    const n = held ? i + 1 : (cardStrength?.(c.type) ?? i + 1);
+                    const boost = !held && (cardBoosted?.(c.type) ?? false);
                     return (
                         <g
                             key={c.type}

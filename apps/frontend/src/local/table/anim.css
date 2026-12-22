@@ -278,19 +278,9 @@
 
 /* ---------- 行动播报 ---------- */
 
-.an-toast-host {
-  position: fixed;
-  top: 14px;
-  left: 50%;
-  z-index: 90;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
 .an-toast {
   position: fixed;
-  top: 14px;
+  top: 84px;
   left: 50%;
   z-index: 90;
   display: inline-flex;

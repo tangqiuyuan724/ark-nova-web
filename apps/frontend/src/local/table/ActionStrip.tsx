@@ -16,7 +16,7 @@ const KEPT_SHORT: Record<KeptTile, string> = {
     sponsorMoney: "钱赞",
 };
 import { toggleHarbor, useHarbor } from "./actMode";
-import { useBump, useFlipRow } from "./anim";
+import { useBump, useDeferredSlots, useFlipRow } from "./anim";
 import { useCardControls } from "./cardControls";
 import { ACTION_ICON, CardTokens, Ico, VariantBadge } from "./Icon";
 
@@ -34,11 +34,11 @@ function StripStrength({ value, boosted }: { value: number; boosted: boolean }) 
 export function ActionStrip({ state, actor, extra }: { state: GameState; actor: Seat | null; extra?: ReactNode }) {
     const c = useCardControls(state, actor, actor);
     const harborOn = useHarbor((s) => s.seat) === actor;
-    const slotOrder = actor !== null && state.phase === "actions" ? state.players[actor].actionSlots.map((s) => s.type) : [];
-    const flip = useFlipRow<HTMLButtonElement>(slotOrder);
+    const realSlots = actor !== null && state.phase === "actions" ? state.players[actor].actionSlots : [];
+    const { slots, held } = useDeferredSlots(state, actor ?? (0 as Seat), realSlots);
+    const flip = useFlipRow<HTMLButtonElement>(slots.map((s) => s.type));
     if (c === null || actor === null || state.phase !== "actions") return null;
     const p = state.players[actor];
-    const slots = p.actionSlots;
     // 商业港口（地图 4，M5-6）：连上了、这回合没用过、有手牌才能点
     const hasHarbor = zooMap(p.map).harbor !== undefined;
     const canHarbor = p.hand.some((card) => validateMove(state, actor, { t: "harbor", card }) === null);
@@ -48,10 +48,11 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
     return (
         <div className="as-wrap">
             <nav className="as" aria-label="行动卡" style={{ "--who": playerColor(actor) } as React.CSSProperties}>
-            {slots.map((s) => {
+            {slots.map((s, i) => {
                 const t: ActionType = s.type;
                 const ready = c.ready(t);
                 const used = flip.usedKey === t;
+                const shownStr = held ? i + 1 : c.strength(t);
                 return (
                     <button
                         key={t}
@@ -59,12 +60,12 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                         className={`as-card${s.upgraded ? " up" : ""}${ready ? " ready" : ""}${ready && c.xMode ? " x" : ""}${c.on === t ? " on" : ""}${used ? " anim-card-used" : ""}`}
                         disabled={!ready}
                         onClick={() => c.click(t)}
-                        title={`${variantName(t, s.variant) ?? ACTION_LABEL[t]}${s.upgraded ? " II" : " I"}，强度 ${c.strength(t)}`}
+                        title={`${variantName(t, s.variant) ?? ACTION_LABEL[t]}${s.upgraded ? " II" : " I"}，强度 ${shownStr}`}
                         aria-pressed={c.on === t}
                     >
                         <Ico name={ACTION_ICON[t]} size={24} />
                         <VariantBadge type={t} variant={s.variant} upgraded={s.upgraded} size={22} />
-                        <StripStrength value={c.strength(t)} boosted={c.boosted(t)} />
+                        <StripStrength value={shownStr} boosted={!held && c.boosted(t)} />
                         <CardTokens c={s} />
                     </button>
                 );
@@ -123,11 +124,6 @@ export function ActionStrip({ state, actor, extra }: { state: GameState; actor: 
                 >
                     <Ico name="money" size={16} n="-2" /> → <Ico name="appeal" size={16} n="+1" />
                     {boostLeft > 1 ? ` ×${boostLeft}` : ""}
-                </button>
-            )}
-            {c.canTool && (
-                <button className="lp-btn" onClick={c.openTool} title="手动结算工具箱">
-                    工具箱
                 </button>
             )}
             {extra}

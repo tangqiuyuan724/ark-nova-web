@@ -7,7 +7,7 @@ import { variantName } from "../actionArt";
 import { ACTION_LABEL, tagLabel } from "../labels";
 import { scoreOf } from "../score";
 import { CardThumb } from "../TablePanels";
-import { AnimRes, useBump, useFlipRow } from "./anim";
+import { AnimRes, useBump, useDeferredSlots, useFlipRow } from "./anim";
 import { ACTION_ICON, CardTokens, Ico, TagBadge, VariantBadge } from "./Icon";
 import type { CardPick } from "./picks";
 import { SpriteImg, WORKER_SPRITE } from "./sprites";
@@ -132,6 +132,7 @@ function MiniStrength({ n }: { n: number }) {
 }
 
 function PlayerMiniRow({
+    view,
     p,
     name,
     on,
@@ -139,6 +140,7 @@ function PlayerMiniRow({
     marine,
     onPick,
 }: {
+    view: GameState;
     p: PlayerState;
     name: string;
     on: boolean;
@@ -149,7 +151,8 @@ function PlayerMiniRow({
     const seat = p.seat;
     const income = appealIncome(p.appeal) + kioskIncome(p) + mapIncome(p);
     const score = scoreOf(p);
-    const flip = useFlipRow<HTMLSpanElement>(p.actionSlots.map((c) => c.type));
+    const { slots } = useDeferredSlots(view, seat, p.actionSlots);
+    const flip = useFlipRow<HTMLSpanElement>(slots.map((c) => c.type));
     return (
         <li>
             <button
@@ -202,7 +205,7 @@ function PlayerMiniRow({
                 </span>
                 {/* 行动卡的顺序：位置就是强度 1~5，II 面紫色底（12-17 18:07） */}
                 <span className="pm-acts" aria-label="行动卡顺序">
-                    {p.actionSlots.map((c, i) => (
+                    {slots.map((c, i) => (
                         <span
                             key={c.type}
                             ref={flip.setRef(c.type)}
@@ -233,7 +236,7 @@ export function PlayerMini({ view, names, focus, onPick, order }: { view: GameSt
     return (
         <ol className="pm">
             {(order ?? view.turnOrder).map((seat) => (
-                <PlayerMiniRow key={seat} p={view.players[seat]} name={names[seat]} on={seat === focus} turn={view.turn === seat} marine={marine} onPick={onPick} />
+                <PlayerMiniRow key={seat} view={view} p={view.players[seat]} name={names[seat]} on={seat === focus} turn={view.turn === seat} marine={marine} onPick={onPick} />
             ))}
         </ol>
     );

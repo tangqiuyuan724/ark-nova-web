@@ -355,6 +355,7 @@ export function ZooTable({ state, view, seat, actor, color }: { state: GameState
             <ZooBoard
                 ref={svg}
                 p={view.players[seat]}
+                state={view}
                 color={color}
                 overlay={overlay}
                 cardReady={cards?.ready}
