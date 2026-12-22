@@ -14,6 +14,7 @@ import { DEFAULT_MAP_SETUP, mapOptions } from "../../local/mapSetup";
 import "../../local/local.css";
 import { addBot, clearError, enterRoom, leaveRoom, removeBot, setSpectate, startGame, useOnline } from "../../online/net";
 import type { BotSpeed, RoomMetaJson } from "../../online/types";
+import { RoomChat } from "./RoomChat";
 import "./room.css";
 
 export function RoomPage({ code, watch }: { code: string; watch: boolean }) {
@@ -52,6 +53,7 @@ export function RoomPage({ code, watch }: { code: string; watch: boolean }) {
             <div className="lp">
                 <Reconnecting />
                 <GameScreen />
+                <RoomChat mode="dock" />
             </div>
         );
     }
@@ -325,6 +327,7 @@ function WaitingRoom({ code, meta, me }: { code: string; meta: RoomMetaJson; me:
                     </>
                 )}
             </section>
+            <RoomChat mode="panel" />
         </div>
     );
 }

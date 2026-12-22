@@ -26,7 +26,7 @@ import { showOnline, useLocalGame, type Step } from "../local/localGame";
 import type { MapOptions } from "../local/mapSetup";
 import { openAccountDialog, sessionToken, loginExpired, useAccount } from "../app/account";
 import { navigate } from "../app/router";
-import type { BotSpeed, LoggedStep, RoomMetaJson, Snapshot, SyncReply, Undone } from "./types";
+import type { BotSpeed, ChatItem, LoggedStep, RoomMetaJson, Snapshot, SyncReply, Undone } from "./types";
 
 /**
  * 游戏服务器的地址：
@@ -61,10 +61,12 @@ interface Online {
     reconnecting: boolean;
     /** 进不了房间、被请出房间时的提示（显示在房间页上） */
     error: string | null;
+    /** 房间聊天消息 */
+    chat: ChatItem[];
 }
 
 export const useOnline = create<Online>(() => ({
-    room: null, code: null, meta: null, you: null, joining: false, reconnecting: false, error: null,
+    room: null, code: null, meta: null, you: null, joining: false, reconnecting: false, error: null, chat: [],
 }));
 
 const set = useOnline.setState;
@@ -188,7 +190,7 @@ async function connect(join: () => Promise<GameRoom>): Promise<GameRoom | null> 
 /** 离开房间：回到不在房间里的样子。error 是要给人看的提示 */
 function outOfRoom(error: string | null) {
     current = null;
-    set({ room: null, meta: null, you: null, reconnecting: false, error });
+    set({ room: null, meta: null, you: null, reconnecting: false, error, chat: [] });
     if (useLocalGame.getState().online !== null) showOnline({ start: null, state: null, steps: [], notice: null, viewer: "all", online: null });
 }
 
@@ -211,7 +213,7 @@ function leaveToHome() {
 function attach(room: GameRoom, entry: Entry) {
     current = { ...entry, code: room.roomId };
     rememberToken(room.roomId, entry.seatToken);
-    set({ room, code: room.roomId, meta: null, you: null, reconnecting: false });
+    set({ room, code: room.roomId, meta: null, you: null, reconnecting: false, chat: [] });
     useLocalGame.setState({ steps: [] });
 
     if (entry.spectate) room.reconnection.enabled = false;   // 旁观的断线不留名额：不等重连，直接重新进
@@ -221,6 +223,7 @@ function attach(room: GameRoom, entry: Entry) {
     });
     room.onMessage("snapshot", (s: Snapshot) => onSnapshot(room, s));
     room.onMessage("undone", (u: Undone) => onUndone(room, u));
+    room.onMessage("chat", (item: ChatItem) => onChat(room, item));
     room.onDrop(() => set({ reconnecting: true }));   // SDK 自己会先试着重连
     room.onReconnect(() => {
         set({ reconnecting: false });
@@ -293,7 +296,7 @@ async function sync(room: GameRoom) {
         if (get().room !== room) return;
         // 等回复的时候有人撤销了：这份回复过时了，再拿一次
         if (undoCount !== undosBefore) return void sync(room);
-        set({ you: reply.you });
+        set({ you: reply.you, chat: reply.chat ?? [] });
         if (reply.state === null) return;   // 还没开局
         // 等回复的时候又收到了更新的 snapshot：不要用旧的盖掉新的
         const now = useLocalGame.getState().state;
@@ -432,6 +435,30 @@ function undoMove() {
     if (reconnecting) return tableNotice(RECONNECTING_TEXT);
     useLocalGame.setState({ notice: null });
     room.request("undo", { version: state.version }).catch((e: unknown) => tableNotice(requestErrorText(e)));
+}
+
+function onChat(room: GameRoom, item: ChatItem) {
+    if (get().room !== room) return;
+    const prev = get().chat;
+    if (prev.some((x) => x.id === item.id)) return;
+    set({ chat: [...prev, item].slice(-100) });
+}
+
+/** 发送一条房间聊天消息。成功返回 null，失败返回错误文案 */
+export async function sendChat(text: string): Promise<string | null> {
+    const { room, reconnecting } = get();
+    const trimmed = text.trim();
+    if (!room) return "还没连上房间";
+    if (reconnecting) return RECONNECTING_TEXT;
+    if (!trimmed) return null;
+    try {
+        await room.request("chat", { text: trimmed });
+        return null;
+    } catch (e) {
+        const msg = errorMessage(e);
+        if (msg.includes("too-fast")) return "发得太快了，稍等一下";
+        return requestErrorText(e);
+    }
 }
 
 export function clearError() {

@@ -47,10 +47,19 @@ export interface Undone {
     state: GameState;
 }
 
+export interface ChatItem {
+    id: number;
+    name: string;
+    seat: Seat | null;
+    text: string;
+    at: number;
+}
+
 export interface SyncReply {
     state: GameState | null;
     steps: LoggedStep[];
     you: Seat | null;
+    chat: ChatItem[];
 }
 
 /** 房间里大家都看得到的（Colyseus 同步过来的 RoomMeta，转成普通对象） */

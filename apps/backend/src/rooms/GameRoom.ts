@@ -155,6 +155,21 @@ const MoveMessage = z.object({
 /** "undo" 的消息：客户端看到的局面版本号。撤销的是这个版本的最后一步 */
 const UndoMessage = z.object({ version: z.number().int().min(0) });
 
+/** 房间聊天：单条最多 200 字，房间里保留最近 100 条（不进存档） */
+export const MAX_CHAT_LENGTH = 200;
+const MAX_CHAT = 100;
+const CHAT_COOLDOWN_MS = 300;
+const ChatMessage = z.object({ text: z.string().trim().min(1).max(MAX_CHAT_LENGTH) });
+
+export interface ChatItem {
+    id: number;
+    name: string;
+    /** 座位号；旁观者为 null */
+    seat: Seat | null;
+    text: string;
+    at: number;
+}
+
 /** 执行过的一步：谁、什么指令、引擎说发生了什么。前端拿来写日志 */
 export interface LoggedStep {
     seat: Seat;
@@ -177,11 +192,12 @@ export interface Undone {
     state: GameState;
 }
 
-/** "sync" 的回复：现在的局面（还没开局是 null）、从开局到现在的每一步（都按这个人过滤过），他坐哪个座位 */
+/** "sync" 的回复：现在的局面（还没开局是 null）、从开局到现在的每一步（都按这个人过滤过），他坐哪个座位，以及最近聊天 */
 export interface SyncReply {
     state: GameState | null;
     steps: LoggedStep[];
     you: Seat | null;
+    chat: ChatItem[];
 }
 
 /** 一步按座位过滤：别人留了、弃了哪几张，抽到的是什么，都换成看不到的 */
@@ -223,6 +239,10 @@ export class GameRoom extends Room<{ state: RoomMeta }> {
     private watchers = new Map<string, { accountId: string; admin: boolean }>();
     /** 刚被请出去、连接还没关完的旁观的人（onDrop、onLeave 里认出来，不当成玩家掉线） */
     private leaving = new Set<string>();
+    /** 房间聊天记录（只在内存里留最近 100 条） */
+    private chat: ChatItem[] = [];
+    private chatSeq = 0;
+    private lastChatAt = new Map<string, number>();
 
     messages = {
         // 房主开始游戏
@@ -336,6 +356,28 @@ export class GameRoom extends Room<{ state: RoomMeta }> {
             return { version: state.version };
         }),
 
+        // 房间聊天（开局前、开局后、旁观都能发）
+        chat: validate(ChatMessage, (client, msg, ctx) => {
+            const player = this.state.players.get(client.sessionId);
+            const spec = this.state.spectators.get(client.sessionId);
+            if (!player && !spec) return ctx.reject("not-in-room");
+            const now = Date.now();
+            const prev = this.lastChatAt.get(client.sessionId) ?? 0;
+            if (now - prev < CHAT_COOLDOWN_MS) return ctx.reject("too-fast");
+            this.lastChatAt.set(client.sessionId, now);
+            const item: ChatItem = {
+                id: ++this.chatSeq,
+                name: player?.nickname ?? spec!.nickname,
+                seat: player ? (player.seat as Seat) : null,
+                text: msg.text,
+                at: now,
+            };
+            this.chat.push(item);
+            if (this.chat.length > MAX_CHAT) this.chat.shift();
+            this.broadcast("chat", item);
+            return { ok: true };
+        }),
+
         // 客户端加入、重连以后用它拿到现在的局面和全部日志（都按他过滤过）
         sync: (client: Client): SyncReply => {
             const you = this.viewerOf(client.sessionId);
@@ -343,6 +385,7 @@ export class GameRoom extends Room<{ state: RoomMeta }> {
                 state: this.game ? toPlayerView(this.game, you) : null,
                 steps: this.steps.map((s) => stepForViewer(s, you)),
                 you,
+                chat: [...this.chat],
             };
         },
     };

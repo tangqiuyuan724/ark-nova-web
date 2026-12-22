@@ -431,6 +431,33 @@ describe("GameRoom", () => {
         await expect(colyseus.sdk.create("game", { resume: code, ...join("Ya") })).rejects.toThrow();
     });
 
+    it("房间聊天：座位上的人和旁观的人都能发，大家都能收到，sync 带回历史消息", async () => {
+        const { room, clients: [alice, bob] } = await roomWith("Ca", "Cb");
+        const watcher = await colyseus.connectTo(room as never, join("Cw", { spectate: true }));
+        const gotA: unknown[] = [];
+        const gotB: unknown[] = [];
+        const gotW: unknown[] = [];
+        alice.onMessage("chat", (m) => gotA.push(m));
+        bob.onMessage("chat", (m) => gotB.push(m));
+        watcher.onMessage("chat", (m) => gotW.push(m));
+
+        await alice.request("chat", { text: "  大家好  " });
+        await watcher.request("chat", { text: "来看看" });
+        await until(() => gotA.length === 2 && gotB.length === 2 && gotW.length === 2, "聊天消息");
+        expect(gotB).toMatchObject([
+            { name: "Ca", seat: 0, text: "大家好" },
+            { name: "Cw", seat: null, text: "来看看" },
+        ]);
+        const synced = (await bob.request("sync")) as { chat: { text: string; seat: number | null }[] };
+        expect(synced.chat.map((m) => [m.seat, m.text])).toEqual([
+            [0, "大家好"],
+            [null, "来看看"],
+        ]);
+        // 空消息拒收；连发太快拒收
+        await expect(alice.request("chat", { text: "   " })).rejects.toThrow();
+        await expect(alice.request("chat", { text: "再发一条" })).rejects.toMatchObject({ reason: "too-fast" });
+    });
+
     // 平时打 200 步就停（12-17 你说测试太慢）；ARK_LONG_TESTS=1（npm run test:long）时打完整局，连终局翻开的牌一起查
     const LONG = process.env.ARK_LONG_TESTS === "1";
     it(`随机打${LONG ? "完整局" : " 200 步"}（2 个人 + 2 个电脑 + 1 个旁观）：每个人收到的消息里没有他不该知道的牌；存档重放出一样的结果`, async () => {
