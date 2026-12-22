@@ -150,6 +150,28 @@ describe("变体行动卡轮抽（M7-5）", () => {
         }
     });
 
+    it("开启自己选地图 + 变体行动卡：先选地图，再轮抽变体卡，最后留牌", () => {
+        let s = createGame({ playerCount: 2, variantCards: true, chooseMaps: true }, "m75-map-first");
+        expect(s.pending.every((d) => d.kind === "chooseMap")).toBe(true);
+        expect(s.draft).toBeUndefined();
+        for (const seat of s.turnOrder) {
+            const d = s.pending.find((x) => x.seat === seat && x.kind === "chooseMap")!;
+            s = go(s, seat, { t: "decide", id: d.id, choice: { kind: "chooseMap", map: "m1" } });
+        }
+        expect(s.pending.every((d) => d.kind === "draftPick")).toBe(true);
+        expect(s.draft?.round).toBe(1);
+        const rnd = seeded(99);
+        while (s.draft) {
+            const seat = seatsToAct(s)[0];
+            s = go(s, seat, pickRandomMove(getLegalMoves(s, seat), rnd));
+        }
+        expect(s.pending.every((d) => d.kind === "keepCards")).toBe(true);
+        for (const p of s.players) {
+            expect(p.map).toBe("m1");
+            expect(p.actionSlots.filter((c) => c.variant !== undefined)).toHaveLength(2);
+        }
+    });
+
     it("开了变体，轮抽完照常留牌开打；随机走几步不出错", () => {
         const s = started(4, "m75-e", { variantCards: true, marine: true });
         expect(s.phase).toBe("actions");

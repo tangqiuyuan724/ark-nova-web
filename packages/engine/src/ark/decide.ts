@@ -1,7 +1,7 @@
 // 待决定。按 id 认；同一个人的几个决定可以自己挑先后。
 // 现在有：从声望范围内的展示区拿 1 张、卡牌 II 继续抽、弃手牌。
 import { dealStartingHands, setMap } from "./setup.js";
-import { applyDraftPick, validateDraftPick } from "./draft.js";
+import { applyDraftPick, startDraft, validateDraftPick } from "./draft.js";
 import { variantUsed } from "./variants.js";
 import { applyCardsChoice, validateCardsChoice } from "./cardsAction.js";
 import { applySponsorExtra, sponsorExtraOptions, sponsorLevelNow, validateSponsorExtra } from "./sponsorVariants.js";
@@ -257,11 +257,14 @@ export function applyDecide(state: GameState, seat: Seat, id: string, choice: De
         applyDraftPick(state, seat, d, choice.cards, events);
         return events;
     }
-    // 开局选地图（12-18 11:39）：都选完了再发 8 张
+    // 开局选地图（12-18 11:39）：都选完了再发 8 张；开了变体卡的话先轮抽变体卡，抽完再留牌
     if (d.kind === "chooseMap" && choice.kind === "chooseMap") {
         setMap(state.players[seat], choice.map);
         events.push({ type: "mapChosen", seat, map: choice.map });
-        if (!state.pending.some((x) => x.kind === "chooseMap")) dealStartingHands(state);
+        if (!state.pending.some((x) => x.kind === "chooseMap")) {
+            dealStartingHands(state);
+            if (state.options.variantCards) startDraft(state);
+        }
         return events;
     }
     if (choice.kind === "takeFromDisplay" && choice.slot !== null) {

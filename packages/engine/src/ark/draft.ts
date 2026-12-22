@@ -5,7 +5,7 @@
 //  - 第 3 轮：手上 3 张（留的 2 张 + 收到的 1 张）留 2 张，要不同种；3 张同种的话先从没发的里随机补一张别的种类
 //  - 大家同时挑，互相看不到；一轮都挑完才传
 //  - 留下的两张换掉同种的基础卡（位置不动，变体号记在 actionSlots 上）
-// 轮抽完了才排选地图 / 留牌（开局时先收在 deferred 里）
+// 开启自己选地图时，先选地图，都选完再轮抽；轮抽完了才排留牌（开局时先收在 deferred 里）
 import { ACTION_TYPES } from "./constants.js";
 import { shuffle } from "./rng.js";
 import type { ActionType, Decision, DecisionChoice, DraftState, GameEvent, GameState, RuleError, Seat, VariantCardId } from "./types.js";

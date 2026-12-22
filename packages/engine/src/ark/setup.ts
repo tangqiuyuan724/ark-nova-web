@@ -170,7 +170,7 @@ export function createGame(options: SetupOptions, seed: string): GameState {
         endGame: null,
         result: null,
     };
-    // 变体行动卡（M7-5）：先轮抽，抽完才选地图 / 留牌。放在最后洗，前面的发牌不受影响
-    if (options.variantCards) startDraft(state);
+    // 变体行动卡（M7-5）：开了自己选地图就先选地图，都选完再轮抽；不然直接轮抽，抽完才留牌。放在最后洗，前面的发牌不受影响
+    if (options.variantCards && !options.chooseMaps) startDraft(state);
     return state;
 }
